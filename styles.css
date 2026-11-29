@@ -1294,7 +1294,7 @@ textarea {
 .dash-row:hover { transform: translateX(-3px); background: var(--bg); }
 .dash-list-row { transition: padding 160ms ease; }
 .dash-list-row:hover { padding-inline-start: 6px; }
-@media (max-width: 480px) { .status-legend { grid-template-columns: minmax(0,1fr); } }
+@media (max-width: 639px) { .status-legend { grid-template-columns: minmax(0,1fr); } }
 @media (prefers-reduced-motion: reduce) { .dash-anim, .dash-row, .status-progress .status-dot { animation: none; } }
 
 /* ===== ظهور تدريجي موحّد لكل الأقسام (نفس تقنية لوحة التحكم: CSS فقط، بلا مؤقتات ولا تأخير حقيقي) ===== */
@@ -1371,3 +1371,41 @@ textarea {
 .gp-line small.is-good { color: var(--success); font-weight: 700; }
 .gp-line.is-credit { padding-top: 5px; border-top: 1px dashed var(--card-border); }
 .gp-line.is-credit b, .gp-line.is-credit span { color: var(--success); }
+
+/* ===== الشريط الجانبي: نظيف، ويبقى ظاهرًا على الشاشات المتوسطة ===== */
+.side-menu-wrap { display: none; }
+@media (max-width: 1023px) {
+  /* الشاشات المتوسطة: الأزرار الأربعة تُجمع في قائمة الثلاث نقاط */
+  .side-actions-full { display: none; }
+  .side-menu-wrap { display: block; }
+}
+@media (min-width: 480px) and (max-width: 639px) {
+  /* بدل التحول إلى شريط سفلي، يبقى الشريط الجانبي من 480px فصاعدًا (الهواتف الضيقة فقط تستخدم الشريط السفلي) */
+  .app-sidebar { display: flex !important; }
+  .mobile-bottom-nav, .mobile-more-menu, .mobile-header-card { display: none !important; }
+  .app-main { padding: 1rem 1rem 1.5rem !important; }
+}
+@media (min-width: 480px) and (max-width: 1023px) {
+  .app-sidebar { width: 200px; }
+}
+.side-more {
+  width: 100%; height: 40px; display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 12px; border: 1px solid var(--sidebar-border); color: var(--sidebar-text);
+  transition: background 160ms ease, color 160ms ease, border-color 160ms ease;
+}
+.side-more:hover, .side-more[aria-expanded="true"] { background: rgba(255, 255, 255, 0.07); color: #fff; border-color: color-mix(in srgb, var(--accent) 55%, var(--sidebar-border)); }
+.side-more:focus-visible, .side-menu-item:focus-visible, .side-logout:focus-visible { outline: 2px solid color-mix(in srgb, var(--accent) 60%, transparent); outline-offset: 2px; }
+.side-menu {
+  position: fixed; z-index: 70; display: flex; flex-direction: column; gap: 2px; padding: 6px;
+  border-radius: 14px; border: 1px solid var(--card-border); background: var(--card-bg);
+  box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.45); animation: tab-in 160ms ease both;
+}
+.side-menu-item {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 12px; border-radius: 10px;
+  font-size: 13px; text-align: start; color: var(--text-body); transition: background 140ms ease;
+}
+.side-menu-item:hover:not(:disabled) { background: var(--divider); color: var(--text-strong); }
+.side-menu-item:disabled { opacity: 0.45; cursor: default; }
+.side-logout { padding: 8px 12px; font-size: 12px; text-align: start; color: var(--sidebar-text); border-radius: 10px; transition: color 160ms ease, background 160ms ease; }
+.side-logout:hover { color: #fff; background: rgba(255, 255, 255, 0.06); }
+@media (prefers-reduced-motion: reduce) { .side-menu { animation: none; } }

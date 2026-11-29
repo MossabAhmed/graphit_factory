@@ -54,6 +54,8 @@ npm test        # أو: node tests/run-all.js
 - **ألوان الموردين:** `supplierColorMap` (`src/domain/suppliers.js`) يعطي كل مورد لونًا مختلفًا بترتيب أول ظهور له، فلا يتغير لون مورد قديم عند إضافة مورد جديد. 16 لونًا بنسخة للوضع المظلم (`--sup-0..15` في `styles.css`).
 - **الظهور التدريجي:** كل قسم (عدا لوحة التحكم التي لها تحريكها) يُغلَّف بـ`div.tab-view`، وCSS فقط (`@keyframes tab-in`) يُظهر العناوين ثم البطاقات والصفوف تباعًا. بلا مؤقتات ولا تأخير حقيقي، ويحترم `prefers-reduced-motion`.
 
+- **الشريط الجانبي المتجاوب:** أقل من 480px شريط سفلي (هواتف)، ومن 480px ظاهر دائمًا. من 1024px فما فوق تظهر الأزرار الأربعة، وأقل من ذلك تُجمع في قائمة ثلاث نقاط (`.side-more` و`.side-menu` في `styles.css`). لجعل القائمة هي الأساس في كل المقاسات احذف قاعدة `@media (max-width: 1023px)` المسؤولة عن `.side-actions-full` واجعل `.side-menu-wrap { display: block; }` و`.side-actions-full { display: none; }` دائمًا.
+
 ## النشر على Netlify
 
 - الموقع ثابت ولا يحتاج أمر بناء. اترك Build command فارغًا، وPublish directory هو الجذر `.`.

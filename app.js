@@ -2033,6 +2033,42 @@
       const missing = FD.invoiceNumber.assignMissingSerials(x);
       if (missing.length) l({ upserts: missing.map((p) => ({ collection: "projects", record: p })) });
     }, [i, d, b, m, x]);
+    const [__menuPos, __setMenuPos] = y(null);
+    be(() => {
+      if (!__menuPos) return undefined;
+      const onDown = (ev) => {
+        if (!(ev.target.closest && (ev.target.closest(".side-menu") || ev.target.closest(".side-more")))) __setMenuPos(null);
+      };
+      const onKey = (ev) => {
+        if (ev.key === "Escape") __setMenuPos(null);
+      };
+      const onResize = () => __setMenuPos(null);
+      document.addEventListener("mousedown", onDown);
+      document.addEventListener("keydown", onKey);
+      window.addEventListener("resize", onResize);
+      return () => {
+        document.removeEventListener("mousedown", onDown);
+        document.removeEventListener("keydown", onKey);
+        window.removeEventListener("resize", onResize);
+      };
+    }, [__menuPos]);
+    const __menuItem = (iconName, label, onClick, disabled, hint) =>
+      React.createElement(
+        "button",
+        {
+          type: "button",
+          role: "menuitem",
+          disabled,
+          title: hint,
+          className: "side-menu-item",
+          onClick: () => {
+            __setMenuPos(null);
+            onClick();
+          },
+        },
+        React.createElement(D, { name: iconName, size: 15 }),
+        label,
+      );
     const ee = ke(
         () =>
           S.filter((z) => Number(z.quantity) <= Number(z.minThreshold || 0)),
@@ -2261,116 +2297,81 @@
                   );
                 }),
               ),
+            React.createElement(
+              "div",
+              { className: "mt-auto pt-3 flex flex-col gap-2" },
               React.createElement(
                 "div",
-                { className: "mt-auto pt-3 flex flex-col gap-2" },
+                { className: "side-actions-full flex flex-col gap-2" },
                 React.createElement(
                   "button",
-                  {
-                    onClick: () => W(A === "dark" ? "light" : "dark"),
-                    className:
-                      "flex items-center gap-2 px-3 py-2 rounded-xl text-xs border border-stone-600 text-stone-300 hover:text-white transition",
-                  },
-                  React.createElement(D, {
-                    name: A === "dark" ? "sun" : "moon",
-                    size: 14,
-                  }),
+                  { onClick: () => W(A === "dark" ? "light" : "dark"), className: "flex items-center gap-2 px-3 py-2 rounded-xl text-xs border border-stone-600 text-stone-300 hover:text-white transition" },
+                  React.createElement(D, { name: A === "dark" ? "sun" : "moon", size: 14 }),
                   " ",
-                  A === "dark"
-                    ? "\u0627\u0644\u0648\u0636\u0639 \u0627\u0644\u0641\u0627\u062A\u062D"
-                    : "\u0627\u0644\u0648\u0636\u0639 \u0627\u0644\u0644\u064A\u0644\u064A",
+                  A === "dark" ? "الوضع الفاتح" : "الوضع الليلي",
                 ),
                 React.createElement(
                   "button",
-                  {
-                    disabled: !d,
-                    onClick: () => tt(p, v),
-                    className:
-                      "flex items-center gap-2 px-3 py-2.5 rounded-xl text-xs border border-stone-600 text-stone-300 hover:text-white transition disabled:opacity-50 disabled:cursor-not-allowed",
-                  },
+                  { disabled: !d, onClick: () => tt(p, v), className: "flex items-center gap-2 px-3 py-2.5 rounded-xl text-xs border border-stone-600 text-stone-300 hover:text-white transition disabled:opacity-50 disabled:cursor-not-allowed" },
                   React.createElement(D, { name: "download", size: 14 }),
-                  " \u062A\u0642\u0631\u064A\u0631 Excel (\u0645\u0644\u062E\u0635)",
+                  " تقرير Excel (ملخص)",
                 ),
                 React.createElement(
                   "button",
-                  {
-                    disabled: !d,
-                    onClick: () => Ve(v),
-                    className:
-                      "flex items-center gap-2 px-3 py-2.5 rounded-xl text-xs border border-stone-600 text-stone-300 hover:text-white transition disabled:opacity-50 disabled:cursor-not-allowed",
-                  },
+                  { disabled: !d, onClick: () => Ve(v), title: "تحفظ بيانات التطبيق فقط، ولا تشمل حسابات المستخدمين أو إعدادات Supabase", className: "flex items-center gap-2 px-3 py-2.5 rounded-xl text-xs border border-stone-600 text-stone-300 hover:text-white transition disabled:opacity-50 disabled:cursor-not-allowed" },
                   React.createElement(D, { name: "download", size: 14 }),
-                  " \u0646\u0633\u062E\u0629 \u0627\u062D\u062A\u064A\u0627\u0637\u064A\u0629 \u0643\u0627\u0645\u0644\u0629 (JSON)",
+                  " نسخة احتياطية كاملة (JSON)",
                 ),
                 React.createElement(
                   "button",
-                  {
-                    disabled: !d,
-                    onClick: () => {
-                      var z;
-                      return (z = Q.current) == null ? void 0 : z.click();
-                    },
-                    className:
-                      "flex items-center gap-2 px-3 py-2.5 rounded-xl text-xs border border-stone-600 text-stone-300 hover:text-white transition disabled:opacity-50 disabled:cursor-not-allowed",
-                  },
+                  { disabled: !d, onClick: () => { var z; return (z = Q.current) == null ? void 0 : z.click(); }, title: "يدمج البيانات ويحدّث السجلات ذات المعرف نفسه", className: "flex items-center gap-2 px-3 py-2.5 rounded-xl text-xs border border-stone-600 text-stone-300 hover:text-white transition disabled:opacity-50 disabled:cursor-not-allowed" },
                   React.createElement(D, { name: "upload", size: 14 }),
-                  " \u0627\u0633\u062A\u064A\u0631\u0627\u062F \u0646\u0633\u062E\u0629 JSON",
+                  " استيراد نسخة JSON",
                 ),
-                React.createElement("input", {
-                  ref: Q,
-                  type: "file",
-                  accept: ".json,application/json",
-                  onChange: Xe,
-                  className: "hidden",
-                }),
+              ),
+              React.createElement(
+                "div",
+                { className: "side-menu-wrap" },
                 React.createElement(
-                  "div",
+                  "button",
                   {
-                    className:
-                      "px-2 text-[10px] leading-relaxed text-stone-500",
+                    type: "button",
+                    className: "side-more",
+                    "aria-haspopup": "menu",
+                    "aria-expanded": __menuPos != null,
+                    title: "المزيد",
+                    "aria-label": "المزيد",
+                    onClick: (ev) => {
+                      if (__menuPos) {
+                        __setMenuPos(null);
+                        return;
+                      }
+                      const rc = ev.currentTarget.getBoundingClientRect();
+                      __setMenuPos({ right: Math.max(8, window.innerWidth - rc.right), bottom: window.innerHeight - rc.top + 8, width: Math.max(244, rc.width) });
+                    },
                   },
-                  "\u0627\u0644\u0627\u0633\u062A\u064A\u0631\u0627\u062F \u064A\u062F\u0645\u062C \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u0648\u064A\u062D\u062F\u0651\u062B \u0627\u0644\u0633\u062C\u0644\u0627\u062A \u0630\u0627\u062A \u0627\u0644\u0645\u0639\u0631\u0641 \u0646\u0641\u0633\u0647.",
+                  React.createElement(D, { name: "more", size: 18 }),
                 ),
-                React.createElement(
-                  "div",
-                  {
-                    className:
-                      "px-2 text-[10px] leading-relaxed text-stone-500",
-                  },
-                  "\u0646\u0633\u062E\u0629 JSON \u062A\u062D\u0641\u0638 \u0628\u064A\u0627\u0646\u0627\u062A \u0627\u0644\u062A\u0637\u0628\u064A\u0642 \u0648\u062D\u0642\u0648\u0644\u0647\u0627\u061B \u0644\u0627 \u062A\u0634\u0645\u0644 \u062D\u0633\u0627\u0628\u0627\u062A \u0627\u0644\u0645\u0633\u062A\u062E\u062F\u0645\u064A\u0646 \u0623\u0648 \u0625\u0639\u062F\u0627\u062F\u0627\u062A Supabase.",
-                ),
-                b &&
+                __menuPos &&
                   React.createElement(
                     "div",
-                    {
-                      className:
-                        "px-2 text-[10px] leading-relaxed text-stone-500",
-                    },
-                    "\u064A\u0639\u0645\u0644 \u0627\u0644\u062A\u0637\u0628\u064A\u0642 \u062D\u0627\u0644\u064A\u064B\u0627 \u0628\u062A\u062E\u0632\u064A\u0646 \u0645\u062D\u0644\u064A \u0639\u0644\u0649 \u0647\u0630\u0627 \u0627\u0644\u0645\u062A\u0635\u0641\u062D \u0641\u0642\u0637.",
-                  ),
-                a &&
-                  React.createElement(
-                    "div",
-                    {
-                      className:
-                        "px-2 text-[10px] leading-relaxed text-stone-400",
-                    },
-                    "\u0631\u0645\u0632 \u0645\u0634\u0627\u0631\u0643\u0629 \u0627\u0644\u0634\u0631\u0643\u0629: ",
-                    a,
-                  ),
-                t &&
-                  React.createElement(
-                    "button",
-                    {
-                      onClick: r,
-                      className:
-                        "px-3 py-2 text-xs text-right text-stone-300 hover:text-white",
-                    },
-                    "\u062A\u0633\u062C\u064A\u0644 \u0627\u0644\u062E\u0631\u0648\u062C (",
-                    t,
-                    ")",
+                    { className: "side-menu", role: "menu", style: { right: __menuPos.right, bottom: __menuPos.bottom, width: __menuPos.width } },
+                    __menuItem(A === "dark" ? "sun" : "moon", A === "dark" ? "الوضع الفاتح" : "الوضع الليلي", () => W(A === "dark" ? "light" : "dark"), false),
+                    __menuItem("download", "تقرير Excel (ملخص)", () => tt(p, v), !d),
+                    __menuItem("download", "نسخة احتياطية كاملة (JSON)", () => Ve(v), !d, "تحفظ بيانات التطبيق فقط، ولا تشمل حسابات المستخدمين أو إعدادات Supabase"),
+                    __menuItem("upload", "استيراد نسخة JSON", () => { var z; return (z = Q.current) == null ? void 0 : z.click(); }, !d, "يدمج البيانات ويحدّث السجلات ذات المعرف نفسه"),
                   ),
               ),
+              React.createElement("input", { ref: Q, type: "file", accept: ".json,application/json", onChange: Xe, className: "hidden" }),
+              b &&
+                React.createElement("div", { className: "px-2 text-[10px] leading-relaxed text-stone-500" }, "يعمل التطبيق حاليًا بتخزين محلي على هذا المتصفح فقط."),
+              t &&
+                React.createElement(
+                  "button",
+                  { onClick: r, title: t, className: "side-logout" },
+                  "تسجيل الخروج",
+                ),
+            ),
             ),
             React.createElement(
               "div",
@@ -2434,7 +2435,7 @@
                 "div",
                 {
                   className:
-                    "sm:hidden fixed bottom-[68px] left-3 z-50 w-[min(300px,calc(100vw-24px))] rounded-2xl border p-3 shadow-xl flex flex-col gap-2",
+                    "mobile-more-menu sm:hidden fixed bottom-[68px] left-3 z-50 w-[min(300px,calc(100vw-24px))] rounded-2xl border p-3 shadow-xl flex flex-col gap-2",
                   style: {
                     background: "var(--card-bg)",
                     borderColor: "var(--card-border)",
@@ -2531,12 +2532,12 @@
               ),
             React.createElement(
               "main",
-              { className: "flex-1 min-w-0 overflow-x-hidden p-4 sm:p-6 pb-24 sm:pb-6" },
+              { className: "app-main flex-1 min-w-0 overflow-x-hidden p-4 sm:p-6 pb-24 sm:pb-6" },
               React.createElement(
                 "div",
                 {
                   className:
-                    "sm:hidden mb-4 rounded-xl border px-3 py-3 flex items-center gap-3",
+                    "mobile-header-card sm:hidden mb-4 rounded-xl border px-3 py-3 flex items-center gap-3",
                   style: {
                     background: "var(--card-bg)",
                     borderColor: "var(--card-border)",
