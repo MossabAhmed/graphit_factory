@@ -1,7 +1,8 @@
 (() => {
   const { useState: y, useEffect: be, useMemo: ke, useRef: ye } = React;
   const FD = window.FactoryDomain;
-  if (!FD || !FD.money || !FD.projects || !FD.suppliers || !FD.invoiceNumber) {
+  const __r3 = (v) => Math.round(Number(v || 0) * 1e3) / 1e3; /* تقريب المجاميع المعروضة إلى 3 خانات */
+  if (!FD || !FD.money || !FD.projects || !FD.suppliers || !FD.invoiceNumber || !FD.backup) {
     const __root = document.getElementById("root");
     if (__root) __root.textContent = "تعذر تحميل ملفات الحسابات (src/domain). تأكد من رفع مجلد src كاملًا مع الموقع.";
     throw new Error("FactoryDomain modules are missing");
@@ -28,7 +29,7 @@
       !!((dt = window.supabase) != null && dt.createClient),
     de = _e && window.supabase ? window.supabase.createClient(it, ct) : null,
     Pe =
-      "\u0634\u0631\u0643\u0629 \u0627\u0644\u0634\u0631\u0642 \u0627\u0644\u0643\u0628\u0631\u0649 \u0644\u0644\u0637\u0644\u0627\u0621 \u0627\u0644\u062E\u0627\u0631\u062C\u064A",
+      "شركة الشرق الكبرى للطلاء الخارجي",
     Ee = "Africa/Tripoli",
     ht = {
       dashboard: React.createElement(
@@ -374,8 +375,18 @@
       ht[e],
     );
   }
-  const ne = () =>
-      Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+  /* بادئة الوقت تُبقي المعرّفات مرتبة زمنيًا (يعتمد عليها ترتيب التعادل في الحسابات)، والجزء العشوائي من crypto. */
+  const ne = () => {
+      let s = "";
+      try {
+        if (typeof crypto != "undefined" && crypto.getRandomValues) {
+          const b = crypto.getRandomValues(new Uint32Array(2));
+          s = (b[0].toString(36) + b[1].toString(36)).slice(0, 7);
+        }
+      } catch (e) {}
+      if (s.length < 7) s = Math.random().toString(36).slice(2, 9);
+      return Date.now().toString(36) + s;
+    },
     Z = () => {
       const e = new Intl.DateTimeFormat("en-CA", {
           timeZone: Ee,
@@ -433,7 +444,7 @@
           });
     },
     Nt = (e) => {
-      if (!e) return "\u0628\u062F\u0648\u0646 \u062A\u0627\u0631\u064A\u062E";
+      if (!e) return "بدون تاريخ";
       const a = mt(Be(e));
       return Number.isNaN(a.getTime())
         ? e.slice(0, 10)
@@ -493,55 +504,55 @@
       );
   function Fe(e) {
     const a = Math.round(Number(e) || 0);
-    if (a === 0) return "\u0635\u0641\u0631";
-    if (a < 0) return "\u0633\u0627\u0644\u0628 " + Fe(-a);
+    if (a === 0) return "صفر";
+    if (a < 0) return "سالب " + Fe(-a);
     const t = [
         "",
-        "\u0648\u0627\u062D\u062F",
-        "\u0627\u062B\u0646\u0627\u0646",
-        "\u062B\u0644\u0627\u062B\u0629",
-        "\u0623\u0631\u0628\u0639\u0629",
-        "\u062E\u0645\u0633\u0629",
-        "\u0633\u062A\u0629",
-        "\u0633\u0628\u0639\u0629",
-        "\u062B\u0645\u0627\u0646\u064A\u0629",
-        "\u062A\u0633\u0639\u0629",
+        "واحد",
+        "اثنان",
+        "ثلاثة",
+        "أربعة",
+        "خمسة",
+        "ستة",
+        "سبعة",
+        "ثمانية",
+        "تسعة",
       ],
       r = [
-        "\u0639\u0634\u0631\u0629",
-        "\u0623\u062D\u062F \u0639\u0634\u0631",
-        "\u0627\u062B\u0646\u0627 \u0639\u0634\u0631",
-        "\u062B\u0644\u0627\u062B\u0629 \u0639\u0634\u0631",
-        "\u0623\u0631\u0628\u0639\u0629 \u0639\u0634\u0631",
-        "\u062E\u0645\u0633\u0629 \u0639\u0634\u0631",
-        "\u0633\u062A\u0629 \u0639\u0634\u0631",
-        "\u0633\u0628\u0639\u0629 \u0639\u0634\u0631",
-        "\u062B\u0645\u0627\u0646\u064A\u0629 \u0639\u0634\u0631",
-        "\u062A\u0633\u0639\u0629 \u0639\u0634\u0631",
+        "عشرة",
+        "أحد عشر",
+        "اثنا عشر",
+        "ثلاثة عشر",
+        "أربعة عشر",
+        "خمسة عشر",
+        "ستة عشر",
+        "سبعة عشر",
+        "ثمانية عشر",
+        "تسعة عشر",
       ],
       i = [
         "",
         "",
-        "\u0639\u0634\u0631\u0648\u0646",
-        "\u062B\u0644\u0627\u062B\u0648\u0646",
-        "\u0623\u0631\u0628\u0639\u0648\u0646",
-        "\u062E\u0645\u0633\u0648\u0646",
-        "\u0633\u062A\u0648\u0646",
-        "\u0633\u0628\u0639\u0648\u0646",
-        "\u062B\u0645\u0627\u0646\u0648\u0646",
-        "\u062A\u0633\u0639\u0648\u0646",
+        "عشرون",
+        "ثلاثون",
+        "أربعون",
+        "خمسون",
+        "ستون",
+        "سبعون",
+        "ثمانون",
+        "تسعون",
       ],
       d = [
         "",
-        "\u0645\u0627\u0626\u0629",
-        "\u0645\u0626\u062A\u0627\u0646",
-        "\u062B\u0644\u0627\u062B\u0645\u0627\u0626\u0629",
-        "\u0623\u0631\u0628\u0639\u0645\u0627\u0626\u0629",
-        "\u062E\u0645\u0633\u0645\u0627\u0626\u0629",
-        "\u0633\u062A\u0645\u0627\u0626\u0629",
-        "\u0633\u0628\u0639\u0645\u0627\u0626\u0629",
-        "\u062B\u0645\u0627\u0646\u0645\u0627\u0626\u0629",
-        "\u062A\u0633\u0639\u0645\u0627\u0626\u0629",
+        "مائة",
+        "مئتان",
+        "ثلاثمائة",
+        "أربعمائة",
+        "خمسمائة",
+        "ستمائة",
+        "سبعمائة",
+        "ثمانمائة",
+        "تسعمائة",
       ],
       b = (c) => {
         const p = [],
@@ -553,28 +564,28 @@
           else {
             const w = Math.floor(u / 10),
               x = u % 10;
-            p.push(x > 0 ? t[x] + " \u0648" + i[w] : i[w]);
+            p.push(x > 0 ? t[x] + " و" + i[w] : i[w]);
           }
-        return p.join(" \u0648");
+        return p.join(" و");
       },
       v = [
         {
           value: 1e9,
-          singular: "\u0645\u0644\u064A\u0627\u0631",
-          dual: "\u0645\u0644\u064A\u0627\u0631\u0627\u0646",
-          plural: "\u0645\u0644\u064A\u0627\u0631\u0627\u062A",
+          singular: "مليار",
+          dual: "ملياران",
+          plural: "مليارات",
         },
         {
           value: 1e6,
-          singular: "\u0645\u0644\u064A\u0648\u0646",
-          dual: "\u0645\u0644\u064A\u0648\u0646\u0627\u0646",
-          plural: "\u0645\u0644\u0627\u064A\u064A\u0646",
+          singular: "مليون",
+          dual: "مليونان",
+          plural: "ملايين",
         },
         {
           value: 1e3,
-          singular: "\u0623\u0644\u0641",
-          dual: "\u0623\u0644\u0641\u0627\u0646",
-          plural: "\u0622\u0644\u0627\u0641",
+          singular: "ألف",
+          dual: "ألفان",
+          plural: "آلاف",
         },
       ];
     let o = a;
@@ -591,7 +602,7 @@
                 ? l.push(b(p) + " " + c.plural)
                 : l.push(b(p) + " " + c.singular)));
     }
-    return (o > 0 && l.push(b(o)), l.join(" \u0648"));
+    return (o > 0 && l.push(b(o)), l.join(" و"));
   }
   function St(e) {
     const a = Math.round(Math.abs(Number(e) || 0) * 1e3),
@@ -599,9 +610,9 @@
       r = a % 1e3,
       i = [];
     return (
-      (t || !r) && i.push(Fe(t) + " \u062F\u064A\u0646\u0627\u0631"),
-      r && i.push(Fe(r) + " \u062F\u0631\u0647\u0645"),
-      (Number(e) < 0 ? "\u0633\u0627\u0644\u0628 " : "") + i.join(" \u0648")
+      (t || !r) && i.push(Fe(t) + " دينار"),
+      r && i.push(Fe(r) + " درهم"),
+      (Number(e) < 0 ? "سالب " : "") + i.join(" و")
     );
   }
   const $e = FD.projects.projectPayments,
@@ -625,18 +636,18 @@
     Se = FD.suppliers.supplierStatement,
     At = FD.suppliers.allocatePayment,
     bt = [
-      "\u062A\u0643\u0633",
-      "\u0633\u064A\u0644\u064A\u0643\u0627\u062A",
-      "\u0643\u0644\u0627\u0647\u0645\u0627",
+      "تكس",
+      "سيليكات",
+      "كلاهما",
     ],
     ft = [
-      "\u062C\u062F\u064A\u062F",
-      "\u0642\u064A\u062F \u0627\u0644\u062A\u0646\u0641\u064A\u0630",
-      "\u0645\u0643\u062A\u0645\u0644",
+      "جديد",
+      "قيد التنفيذ",
+      "مكتمل",
     ],
     Ze = {
       جديد: { bg: "var(--new-bg)", fg: "var(--new-fg)" },
-      "\u0642\u064A\u062F \u0627\u0644\u062A\u0646\u0641\u064A\u0630": {
+      "قيد التنفيذ": {
         bg: "var(--progress-bg)",
         fg: "var(--progress-fg)",
       },
@@ -645,37 +656,37 @@
     },
     je = (e) => Ze[e] || Ze.__fallback,
     xt = [
-      "\u062A\u0643\u0633",
-      "\u0633\u064A\u0644\u064A\u0643\u0627\u062A",
-      "\u0627\u0633\u0645\u0646\u062A",
-      "\u0643\u0648\u0644\u0629",
-      "\u0644\u0635\u0642\u0629",
-      "\u062C\u0648\u062A\u0646",
-      "\u0646\u0627\u064A\u0644\u0648\u0646",
-      "\u0634\u0631\u0648\u0637\u064A",
+      "تكس",
+      "سيليكات",
+      "اسمنت",
+      "كولة",
+      "لصقة",
+      "جوتن",
+      "نايلون",
+      "شروطي",
     ],
     Qe = [
-      "\u0646\u0641\u0637",
-      "\u062D\u0648\u0627\u0644\u0627\u062A",
-      "\u0631\u0648\u0627\u062A\u0628",
-      "\u0625\u064A\u062C\u0627\u0631",
-      "\u0623\u062C\u0631\u0629 \u0633\u064A\u0627\u0631\u0629",
-      "\u0623\u062E\u0631\u0649",
+      "نفط",
+      "حوالات",
+      "رواتب",
+      "إيجار",
+      "أجرة سيارة",
+      "أخرى",
     ],
     De = [
-      "\u0645\u0648\u0627\u062F \u062E\u0627\u0645",
-      "\u0645\u0648\u0627\u062F \u0628\u0646\u0627\u0621",
-      "\u0643\u0647\u0631\u0628\u0627\u0621",
-      "\u0623\u062E\u0631\u0649",
+      "مواد خام",
+      "مواد بناء",
+      "كهرباء",
+      "أخرى",
     ],
     Pt = [
-      "\u062D\u0627\u0636\u0631",
-      "\u0646\u0635\u0641 \u064A\u0648\u0645",
-      "\u063A\u0627\u0626\u0628",
+      "حاضر",
+      "نصف يوم",
+      "غائب",
     ],
     Ue = {
       حاضر: { bg: "#EEF3EC", fg: "var(--success)" },
-      "\u0646\u0635\u0641 \u064A\u0648\u0645": {
+      "نصف يوم": {
         bg: "var(--new-bg)",
         fg: "var(--warning)",
       },
@@ -696,6 +707,8 @@
     Je = "factory_app_",
     Te = Je + "__all__",
     __uiStateKey = "factory_ui_state_v1";
+  /* مجموعة meta داخلية (عدّاد الفواتير): تُحمَّل وتُزامَن لكنها ليست ضمن النسخ الاحتياطي ولا الواجهة. */
+  const __cols = ie.concat(["meta"]);
   function __readUiState() {
     try {
       const e = JSON.parse(localStorage.getItem(__uiStateKey) || "{}");
@@ -863,7 +876,7 @@
                 id: i,
                 message:
                   ((b = r.detail) == null ? void 0 : b.message) ||
-                  "\u062D\u062F\u062B \u0623\u0645\u0631 \u063A\u064A\u0631 \u0645\u062A\u0648\u0642\u0639",
+                  "حدث أمر غير متوقع",
                 type: ((v = r.detail) == null ? void 0 : v.type) || "error",
               },
             ];
@@ -1100,7 +1113,7 @@
       React.createElement(
         "span",
         { className: "text-xs", style: { color: "var(--text-muted)" } },
-        t || "\u062D\u0630\u0641\u061F",
+        t || "حذف؟",
       ),
       React.createElement(
         "button",
@@ -1109,7 +1122,7 @@
           className: "text-xs px-2 py-1 rounded text-white",
           style: { background: "var(--danger)" },
         },
-        "\u062A\u0623\u0643\u064A\u062F",
+        "تأكيد",
       ),
       React.createElement(
         "button",
@@ -1121,7 +1134,7 @@
             color: "var(--text-body)",
           },
         },
-        "\u0625\u0644\u063A\u0627\u0621",
+        "إلغاء",
       ),
     );
   }
@@ -1195,19 +1208,42 @@
     }
     return { error: null };
   }
-  async function Lt(e, a) {
-    const r = [];
-    for (let i = 0; ; i += 500) {
-      const { data: d, error: b } = await e
-        .from("app_records")
-        .select("collection,id,payload")
-        .eq("organization_id", a)
-        .order("collection", { ascending: !0 })
-        .order("id", { ascending: !0 })
-        .range(i, i + 500 - 1);
-      if (b) throw b;
-      if ((r.push(...(d || [])), !d || d.length < 500)) return r;
+  function __canon(v) {
+    if (Array.isArray(v)) return "[" + v.map(__canon).join(",") + "]";
+    if (v && typeof v === "object")
+      return "{" + Object.keys(v).sort().filter((k) => v[k] !== undefined).map((k) => JSON.stringify(k) + ":" + __canon(v[k])).join(",") + "}";
+    const s = JSON.stringify(v);
+    return s === undefined ? "null" : s;
+  }
+  function __sig(v) {
+    const s = __canon(v);
+    let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+    for (let i = 0; i < s.length; i++) {
+      const c = s.charCodeAt(i);
+      h1 = Math.imul(h1 ^ c, 2654435761);
+      h2 = Math.imul(h2 ^ c, 1597334677);
     }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return s.length + ":" + (h2 >>> 0).toString(36) + (h1 >>> 0).toString(36);
+  }
+  /* تحميل كل مجموعة على حدة وبالتوازي (بدل التحميل المتتابع لكل السجلات). */
+  async function Lt(e, a) {
+    const one = async (col) => {
+      const r = [];
+      for (let i = 0; ; i += 500) {
+        const { data: d, error: b } = await e
+          .from("app_records")
+          .select("collection,id,payload")
+          .eq("organization_id", a)
+          .eq("collection", col)
+          .order("id", { ascending: !0 })
+          .range(i, i + 500 - 1);
+        if (b) throw b;
+        if ((r.push(...(d || [])), !d || d.length < 500)) return r;
+      }
+    };
+    return (await Promise.all(__cols.map(one))).flat();
   }
   function It(e) {
     const [a, t] = y(null),
@@ -1216,9 +1252,18 @@
       [v, o] = y(!1),
       [l, c] = y(!1),
       [p, m] = y(""),
-      u = Object.fromEntries(ie.map((n) => [n, []])),
+      u = Object.fromEntries(__cols.map((n) => [n, []])),
       [w, x] = y(u),
       h = ye(u),
+      __own = ye(new Map()),
+      __remember = (c, A) => {
+        try {
+          const m = __own.current, key = c + "\0" + A.id, now = Date.now();
+          const arr = (m.get(key) || []).filter((x) => now - x.t < 120000);
+          arr.push({ s: __sig(A), t: now });
+          m.set(key, arr.slice(-6));
+        } catch (_) {}
+      },
       $ = ye(Promise.resolve()),
       B = (n) => {
         const k = $.current.then(n, n);
@@ -1251,7 +1296,7 @@
             }
           } catch (P) {
             g.push(
-              "\u0627\u0644\u062D\u0632\u0645\u0629 \u0627\u0644\u0645\u0648\u062D\u062F\u0629",
+              "الحزمة الموحدة",
             );
           }
           if (!A) {
@@ -1281,7 +1326,7 @@
             S(A),
             m(
               g.length
-                ? "\u062A\u0639\u0630\u0631\u062A \u0642\u0631\u0627\u0621\u0629 \u0628\u0639\u0636 \u0628\u064A\u0627\u0646\u0627\u062A \u0627\u0644\u062A\u062E\u0632\u064A\u0646 \u0627\u0644\u0645\u062D\u0644\u064A: " +
+                ? "تعذرت قراءة بعض بيانات التخزين المحلي: " +
                     g.join(", ")
                 : "",
             ),
@@ -1299,7 +1344,7 @@
             try {
               const g = await Lt(de, e);
               if (n) break;
-              const A = Object.fromEntries(ie.map((W) => [W, []]));
+              const A = Object.fromEntries(__cols.map((W) => [W, []]));
               ((g || []).forEach((W) => {
                 var P;
                 A[W.collection] &&
@@ -1324,23 +1369,66 @@
             n = !0;
           }
         );
+      const __onEvent = (ev) => {
+        if (n) return;
+        if (k) {
+          j = !0;
+          return;
+        }
+        const et = ev && ev.eventType,
+          o = (ev && ev.old) || {},
+          nw = (ev && ev.new) || {};
+        const drop = (col, id) =>
+          S((cur) => ({ ...cur, [col]: (cur[col] || []).filter((x) => x.id !== id) }));
+        if (et === "DELETE") {
+          if (!o.collection || o.id == null || !__cols.includes(o.collection)) return M();
+          if (o.organization_id && o.organization_id !== e) return;
+          return drop(o.collection, o.id);
+        }
+        if ((et !== "INSERT" && et !== "UPDATE") || ev.errors || !nw.payload || typeof nw.payload != "object" || !__cols.includes(nw.collection) || nw.organization_id !== e)
+          return M();
+        if (nw.payload.__deleted) return drop(nw.collection, nw.id);
+        const rec = { id: nw.id, ...nw.payload },
+          mine = __own.current.get(nw.collection + "\0" + nw.id),
+          sg = __sig(rec);
+        if (mine && mine.some((x) => x.s === sg)) return;
+        S((cur) => {
+          const list = cur[nw.collection] || [];
+          return {
+            ...cur,
+            [nw.collection]: list.some((x) => x.id === rec.id)
+              ? list.map((x) => (x.id === rec.id ? rec : x))
+              : [rec, ...list],
+          };
+        });
+      };
+      let __once = !1,
+        __hiddenAt = 0;
       const s = de
-        .channel("factory-records-" + e)
-        .on(
-          "postgres_changes",
-          {
-            event: "*",
-            schema: "public",
-            table: "app_records",
-            filter: "organization_id=eq." + e,
-          },
-          M,
-        )
-        .subscribe();
+          .channel("factory-records-" + e)
+          .on(
+            "postgres_changes",
+            { event: "*", schema: "public", table: "app_records", filter: "organization_id=eq." + e },
+            __onEvent,
+          )
+          .subscribe((st) => {
+            if (st === "SUBSCRIBED") {
+              if (__once) M();
+              __once = !0;
+            }
+          }),
+        __vis = () => {
+          if (document.hidden) __hiddenAt = Date.now();
+          else if (__hiddenAt && Date.now() - __hiddenAt > 300000) {
+            __hiddenAt = 0;
+            M();
+          }
+        };
+      document.addEventListener("visibilitychange", __vis);
       return (
         M(),
         () => {
-          ((n = !0), de.removeChannel(s));
+          ((n = !0), document.removeEventListener("visibilitychange", __vis), de.removeChannel(s));
         }
       );
     }, [e, r]);
@@ -1357,7 +1445,7 @@
       f = async (n, k = {}) => {
         const j = new Map();
         n.filter(
-          (M) => M && ie.includes(M.collection) && M.record && M.record.id,
+          (M) => M && __cols.includes(M.collection) && M.record && M.record.id,
         ).forEach((M) => j.set(`${M.collection}\0${M.record.id}`, M));
         const I = Array.from(j.values());
         return I.length
@@ -1369,6 +1457,7 @@
                   id: A.id,
                   payload: A,
                 }));
+                M.forEach(({ collection: g, payload: A }) => __remember(g, A));
                 const __dels = I.filter(({ record: A }) => A.__deleted).map(({ collection: g, record: A }) => ({ collection: g, id: A.id }));
                 let s;
                 try {
@@ -1388,7 +1477,7 @@
                 } catch (s) {
                   if (
                     (m(
-                      "\u062A\u0639\u0630\u0631 \u062D\u0641\u0638 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u0645\u062D\u0644\u064A\u064B\u0627: " +
+                      "تعذر حفظ البيانات محليًا: " +
                         (s.message || String(s)),
                     ),
                     k.throwOnError)
@@ -1414,7 +1503,7 @@
           j,
         ),
       q = async (n) => {
-        const k = n.filter((j) => j && ie.includes(j.collection) && j.id);
+        const k = n.filter((j) => j && __cols.includes(j.collection) && j.id);
         return k.length
           ? B(async () => {
               if (de && e) {
@@ -1447,7 +1536,7 @@
                 } catch (I) {
                   return (
                     m(
-                      "\u062A\u0639\u0630\u0631 \u062D\u0641\u0638 \u0627\u0644\u062D\u0630\u0641 \u0645\u062D\u0644\u064A\u064B\u0627: " +
+                      "تعذر حفظ الحذف محليًا: " +
                         (I.message || String(I)),
                     ),
                     !1
@@ -1485,17 +1574,40 @@
       downloadsNs: a,
       error: p,
       reload: U,
-      importBackup: async (n) => {
-        const k = Tt(n);
-        if (k) throw new Error(k);
+      importBackup: async (n, opts = {}) => {
+        const vr = FD.backup.validateBackup(n, ie);
+        if (vr.errors.length) throw new Error(vr.errors[0]);
+        const plan = FD.backup.planImport(n, w, ie);
+        if (!plan.changes.length) return { added: 0, updated: 0, unchanged: plan.unchanged, chunks: 0 };
+        if (opts.confirm && !(await opts.confirm({ ...plan, warnings: vr.warnings })))
+          return { cancelled: !0, added: 0, updated: 0, unchanged: plan.unchanged, chunks: 0 };
         Ve(
           w,
-          "\u0646\u0633\u062E\u0629-\u0627\u062D\u062A\u064A\u0627\u0637\u064A\u0629-\u0643\u0627\u0645\u0644\u0629-\u0627\u0644\u0645\u0635\u0646\u0639-" +
+          "نسخة-احتياطية-كاملة-المصنع-" +
             Z() +
-            "-\u0642\u0628\u0644-\u0627\u0644\u0627\u0633\u062A\u064A\u0631\u0627\u062F.json",
+            "-قبل-الاستيراد.json",
         );
-        const j = await _t(n, w, f);
-        return (U(), j);
+        /* دفعات من 200 سجل مع إعادة المحاولة؛ الكتابة بالمعرّف فإعادة الاستيراد آمنة ولا تنشئ نسخًا مكررة. */
+        const parts = FD.backup.chunk(plan.changes, 200);
+        for (let i = 0; i < parts.length; i++) {
+          let ok = !1,
+            last = null;
+          for (let a = 0; a < 3 && !ok; a++) {
+            try {
+              await f(parts[i], { throwOnError: !0 });
+              ok = !0;
+            } catch (err) {
+              last = err;
+              await new Promise((res) => setTimeout(res, 600 * (a + 1)));
+            }
+          }
+          if (!ok)
+            throw new Error(
+              "نجحت " + i + " من " + parts.length + " دفعات قبل التوقف (" + ((last && last.message) || last) + "). أعد استيراد الملف نفسه لإكمال الباقي؛ التكرار آمن.",
+            );
+          opts.onProgress && opts.onProgress(i + 1, parts.length);
+        }
+        return (U(), { added: plan.added, updated: plan.updated, unchanged: plan.unchanged, chunks: parts.length });
       },
     };
   }
@@ -1506,7 +1618,7 @@
       if (!t) throw new Error("XLSX unavailable");
     } catch (o) {
       G(
-        "\u062A\u0639\u0630\u0631 \u062A\u062D\u0645\u064A\u0644 \u0645\u0643\u062A\u0628\u0629 \u0627\u0644\u062A\u0635\u062F\u064A\u0631\u060C \u062A\u062D\u0642\u0642 \u0645\u0646 \u0627\u0644\u0627\u062A\u0635\u0627\u0644 \u062B\u0645 \u062D\u0627\u0648\u0644 \u0645\u062C\u062F\u062F\u064B\u0627.",
+        "تعذر تحميل مكتبة التصدير، تحقق من الاتصال ثم حاول مجددًا.",
       );
       return;
     }
@@ -1518,15 +1630,15 @@
           الموقع: o.location,
           النوع: o.productType,
           الحالة: o.status,
-          "\u062A\u0627\u0631\u064A\u062E \u0627\u0644\u0625\u0646\u0634\u0627\u0621":
+          "تاريخ الإنشاء":
             o.dateCreated,
-          "\u062A\u0627\u0631\u064A\u062E \u0627\u0644\u0625\u0643\u0645\u0627\u0644":
+          "تاريخ الإكمال":
             o.completedAt || "",
           "رقم الفاتورة": FD.invoiceNumber.formatInvoiceNumber(o.invoiceSerial),
           الإجمالي: Ye(o),
           ملاحظات: o.notes,
         })),
-        "\u0628\u0636\u0627\u0639\u0629 \u0627\u0644\u0645\u0634\u0627\u0631\u064A\u0639":
+        "بضاعة المشاريع":
           a.projects.flatMap((o) =>
             (o.items || []).map((l) => ({
               الزبون: o.customerName,
@@ -1537,7 +1649,7 @@
               التاريخ: l.date,
             })),
           ),
-        "\u0645\u0643\u0627\u064A\u064A\u0644 \u0627\u0644\u0645\u0634\u0627\u0631\u064A\u0639":
+        "مكاييل المشاريع":
           a.projects.flatMap((o) =>
             (o.measurements || []).flatMap((l) =>
               (l.entries || []).map((c) => ({
@@ -1554,16 +1666,16 @@
         الفواتير: a.invoices.map((o) => {
           var l;
           return {
-            "\u0631\u0642\u0645 \u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629":
+            "رقم الفاتورة":
               o.invoiceNumber || "",
             النوع: o.type,
             المورد: o.supplierName || "",
-            "\u0627\u0644\u0625\u062C\u0645\u0627\u0644\u064A \u0642\u0628\u0644 \u0627\u0644\u062E\u0635\u0645":
+            "الإجمالي قبل الخصم":
               (l = o.grossAmount) != null
                 ? l
                 : Number(o.amount || 0) + Number(o.discountAmount || 0),
             الخصم: o.discountAmount || 0,
-            "\u0627\u0644\u0635\u0627\u0641\u064A \u0627\u0644\u0645\u0633\u062A\u062D\u0642":
+            "الصافي المستحق":
               o.amount,
             التاريخ: o.date,
             الوصف: o.description,
@@ -1583,14 +1695,14 @@
               ((l = a.projects.find((c) => c.id === o.projectId)) == null
                 ? void 0
                 : l.customerName) || "",
-            "\u0645\u0639\u0631\u0641 \u0627\u0644\u0645\u0634\u0631\u0648\u0639":
+            "معرف المشروع":
               o.projectId || "",
             المبلغ: o.amount,
             التاريخ: o.date,
             الوصف: o.description,
           };
         }),
-        "\u062F\u0641\u0639\u0627\u062A \u0627\u0644\u0645\u0634\u0627\u0631\u064A\u0639":
+        "دفعات المشاريع":
           Array.from(
             new Map(
               a.projects.flatMap((o) =>
@@ -1598,12 +1710,12 @@
                   l.paymentId || l.id,
                   {
                     الزبون: o.customerName,
-                    "\u0645\u0639\u0631\u0641 \u0627\u0644\u0645\u0634\u0631\u0648\u0639":
+                    "معرف المشروع":
                       o.id,
-                    "\u062A\u0627\u0631\u064A\u062E \u0627\u0644\u062F\u0641\u0639\u0629":
+                    "تاريخ الدفعة":
                       l.date,
                     المبلغ: l.amount,
-                    "\u0648\u0635\u0641 \u0627\u0644\u062F\u0641\u0639\u0629":
+                    "وصف الدفعة":
                       l.description || "",
                   },
                 ]),
@@ -1614,7 +1726,7 @@
           المادة: o.name,
           الكمية: o.quantity,
           الوحدة: o.unit,
-          "\u062D\u062F \u0627\u0644\u062A\u0646\u0628\u064A\u0647":
+          "حد التنبيه":
             o.minThreshold,
         })),
         العملاء: a.customers.map((o) => ({
@@ -1640,7 +1752,7 @@
           التاريخ: o.date,
           الحالة: o.status,
         })),
-        "\u0633\u062C\u0644\u064A \u0627\u0644\u0634\u062E\u0635\u064A":
+        "سجلي الشخصي":
           a.personalLog.map((o) => ({
             النوع: o.type,
             المبلغ: o.amount,
@@ -1654,7 +1766,7 @@
           ? l
           : [
               {
-                "\u0644\u0627 \u062A\u0648\u062C\u062F \u0628\u064A\u0627\u0646\u0627\u062A":
+                "لا توجد بيانات":
                   "",
               },
             ],
@@ -1666,7 +1778,7 @@
         type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
       }),
       v =
-        "\u062A\u0642\u0631\u064A\u0631-\u0627\u0644\u0645\u0635\u0646\u0639-\u0645\u0644\u062E\u0635-" +
+        "تقرير-المصنع-ملخص-" +
         Z() +
         ".xlsx";
     if (e)
@@ -1692,7 +1804,7 @@
       ie.map((a) => {
         if (!e || !Array.isArray(e[a]))
           throw new Error(
-            `\u0628\u064A\u0627\u0646\u0627\u062A \u0645\u062C\u0645\u0648\u0639\u0629 ${a} \u063A\u064A\u0631 \u0645\u0643\u062A\u0645\u0644\u0629\u061B \u0644\u0645 \u064A\u062A\u0645 \u0625\u0646\u0634\u0627\u0621 \u0627\u0644\u0646\u0633\u062E\u0629.`,
+            `بيانات مجموعة ${a} غير مكتملة؛ لم يتم إنشاء النسخة.`,
           );
         return [a, e[a]];
       }),
@@ -1700,70 +1812,16 @@
   });
   function Ve(
     e,
-    a = "\u0646\u0633\u062E\u0629-\u0627\u062D\u062A\u064A\u0627\u0637\u064A\u0629-\u0643\u0627\u0645\u0644\u0629-\u0627\u0644\u0645\u0635\u0646\u0639-" +
+    a = "نسخة-احتياطية-كاملة-المصنع-" +
       Z() +
       ".json",
   ) {
     const t = JSON.stringify(Mt(e), null, 2);
     Ke(new Blob([t], { type: "application/json;charset=utf-8" }), a);
   }
+  /* التحقق من النسخة الاحتياطية في src/domain/backup.js؛ تُرجع أول خطأ أو نصًا فارغًا. */
   function Tt(e) {
-    if (!e || typeof e != "object" || Array.isArray(e))
-      return "\u0645\u0644\u0641 \u0627\u0644\u0646\u0633\u062E\u0629 \u064A\u062C\u0628 \u0623\u0646 \u064A\u062D\u062A\u0648\u064A \u0639\u0644\u0649 \u0643\u0627\u0626\u0646 JSON.";
-    if (e.schemaVersion !== 1)
-      return "\u0625\u0635\u062F\u0627\u0631 \u0627\u0644\u0646\u0633\u062E\u0629 \u063A\u064A\u0631 \u0645\u062F\u0639\u0648\u0645.";
-    if (
-      !e.collections ||
-      typeof e.collections != "object" ||
-      Array.isArray(e.collections)
-    )
-      return "\u0642\u0633\u0645 collections \u063A\u064A\u0631 \u0645\u0648\u062C\u0648\u062F \u0623\u0648 \u063A\u064A\u0631 \u0635\u0627\u0644\u062D.";
-    const a = Object.keys(e.collections).filter((t) => !ie.includes(t));
-    if (a.length)
-      return `\u0627\u0644\u0646\u0633\u062E\u0629 \u062A\u062D\u062A\u0648\u064A \u0645\u062C\u0645\u0648\u0639\u0627\u062A \u0644\u0627 \u064A\u062F\u0639\u0645\u0647\u0627 \u0647\u0630\u0627 \u0627\u0644\u0625\u0635\u062F\u0627\u0631: ${a.join(", ")}.`;
-    for (const t of ie) {
-      const r = e.collections[t];
-      if (!Array.isArray(r))
-        return `\u0645\u062C\u0645\u0648\u0639\u0629 ${t} \u063A\u064A\u0631 \u0645\u0648\u062C\u0648\u062F\u0629 \u0623\u0648 \u0644\u064A\u0633\u062A \u0645\u0635\u0641\u0648\u0641\u0629.`;
-      const i = new Set();
-      for (const d of r) {
-        if (!d || typeof d != "object" || Array.isArray(d))
-          return `\u064A\u0648\u062C\u062F \u0633\u062C\u0644 \u062A\u0627\u0644\u0641 \u0641\u064A \u0645\u062C\u0645\u0648\u0639\u0629 ${t}.`;
-        if (typeof d.id != "string" || !d.id.trim())
-          return `\u064A\u0648\u062C\u062F \u0633\u062C\u0644 \u0628\u0644\u0627 \u0645\u0639\u0631\u0641 \u0641\u064A \u0645\u062C\u0645\u0648\u0639\u0629 ${t}.`;
-        if (i.has(d.id))
-          return `\u0627\u0644\u0645\u0639\u0631\u0641 ${d.id} \u0645\u0643\u0631\u0631 \u062F\u0627\u062E\u0644 \u0645\u062C\u0645\u0648\u0639\u0629 ${t}.`;
-        if (
-          (i.add(d.id),
-          ["invoices", "expenses", "income", "personalLog"].includes(t) &&
-            !H(d.amount))
-        )
-          return `\u0627\u0644\u0645\u0628\u0644\u063A \u0641\u064A \u0645\u062C\u0645\u0648\u0639\u0629 ${t} \u064A\u062C\u0628 \u0623\u0646 \u064A\u0643\u0648\u0646 \u0645\u0648\u062C\u0628\u064B\u0627.`;
-        if (t === "projects") {
-          for (const b of d.payments || [])
-            if (!b || !H(b.amount))
-              return `\u062F\u0641\u0639\u0629 \u063A\u064A\u0631 \u0635\u0627\u0644\u062D\u0629 \u0641\u064A \u0627\u0644\u0645\u0634\u0631\u0648\u0639 ${d.id}.`;
-        }
-        for (const b of d.transactions || [])
-          if (!b || !H(b.amount))
-            return `\u0645\u0639\u0627\u0645\u0644\u0629 \u063A\u064A\u0631 \u0635\u0627\u0644\u062D\u0629 \u0641\u064A \u0627\u0644\u0633\u062C\u0644 ${d.id}.`;
-      }
-    }
-    const __dup = FD.invoiceNumber.findDuplicateSerials(e.collections.projects || []);
-    if (__dup.length) return "أرقام فواتير مكررة بين مشاريع في النسخة: " + __dup.join("، ");
-    return "";
-  }
-  async function _t(e, a, t) {
-    let r = 0,
-      i = 0;
-    const d = [];
-    for (const b of ie) {
-      const v = new Set((a[b] || []).map((o) => o.id));
-      for (const o of e.collections[b])
-        (v.has(o.id) ? (i += 1) : (r += 1),
-          d.push({ collection: b, record: b === "projects" && !o.invoiceSerial && (a.projects || []).some((__p) => __p.id === o.id && __p.invoiceSerial) ? { ...o, invoiceSerial: (a.projects || []).find((__p) => __p.id === o.id).invoiceSerial } : o }));
-    }
-    return (await t(d, { throwOnError: !0 }), { added: r, updated: i });
+    return FD.backup.validateBackup(e, ie).errors[0] || "";
   }
   function Ft() {
     const [e, a] = y(null),
@@ -1781,7 +1839,7 @@
             (($ = m.user.user_metadata) == null
               ? void 0
               : $.organization_name) ||
-            "\u0634\u0631\u0643\u0629 \u0627\u0644\u0634\u0631\u0642 \u0627\u0644\u0643\u0628\u0631\u0649 \u0644\u0644\u0637\u0644\u0627\u0621 \u0627\u0644\u062E\u0627\u0631\u062C\u064A",
+            "شركة الشرق الكبرى للطلاء الخارجي",
           w =
             ((B = m.user.user_metadata) == null
               ? void 0
@@ -1820,7 +1878,7 @@
       [r, i] = y(""),
       [d, b] = y(""),
       [v, o] = y(
-        "\u0634\u0631\u0643\u0629 \u0627\u0644\u0634\u0631\u0642 \u0627\u0644\u0643\u0628\u0631\u0649 \u0644\u0644\u0637\u0644\u0627\u0621 \u0627\u0644\u062E\u0627\u0631\u062C\u064A",
+        "شركة الشرق الكبرى للطلاء الخارجي",
       ),
       [l, c] = y(""),
       [p, m] = y(""),
@@ -1850,14 +1908,14 @@
               color: "var(--text-strong)",
             },
           },
-          "\u0634\u0631\u0643\u0629 \u0627\u0644\u0634\u0631\u0642 \u0627\u0644\u0643\u0628\u0631\u0649 \u0644\u0644\u0637\u0644\u0627\u0621 \u0627\u0644\u062E\u0627\u0631\u062C\u064A",
+          "شركة الشرق الكبرى للطلاء الخارجي",
         ),
         React.createElement(
           "p",
           { className: "text-sm mb-5", style: { color: "var(--text-muted)" } },
           a === "signin"
-            ? "\u0633\u062C\u0651\u0644 \u0627\u0644\u062F\u062E\u0648\u0644 \u0644\u0644\u0648\u0635\u0648\u0644 \u0625\u0644\u0649 \u0628\u064A\u0627\u0646\u0627\u062A \u0627\u0644\u0634\u0631\u0643\u0629"
-            : "\u0623\u0646\u0634\u0626 \u062D\u0633\u0627\u0628 \u0627\u0644\u0634\u0631\u0643\u0629 \u0627\u0644\u0623\u0648\u0644",
+            ? "سجّل الدخول للوصول إلى بيانات الشركة"
+            : "أنشئ حساب الشركة الأول",
         ),
         React.createElement(
           "div",
@@ -1872,7 +1930,7 @@
                 React.createElement(
                   R,
                   null,
-                  "\u0627\u0633\u0645 \u0627\u0644\u0634\u0631\u0643\u0629",
+                  "اسم الشركة",
                 ),
                 React.createElement(E, {
                   value: v,
@@ -1885,7 +1943,7 @@
                 React.createElement(
                   R,
                   null,
-                  "\u0631\u0645\u0632 \u0627\u0644\u0634\u0631\u0643\u0629 \u0644\u0644\u0627\u0646\u0636\u0645\u0627\u0645 (\u0627\u062A\u0631\u0643\u0647 \u0641\u0627\u0631\u063A\u064B\u0627 \u0639\u0646\u062F \u0625\u0646\u0634\u0627\u0621 \u0634\u0631\u0643\u0629 \u062C\u062F\u064A\u062F\u0629)",
+                  "رمز الشركة للانضمام (اتركه فارغًا عند إنشاء شركة جديدة)",
                 ),
                 React.createElement(E, {
                   value: l,
@@ -1899,7 +1957,7 @@
             React.createElement(
               R,
               null,
-              "\u0627\u0644\u0628\u0631\u064A\u062F \u0627\u0644\u0625\u0644\u0643\u062A\u0631\u0648\u0646\u064A",
+              "البريد الإلكتروني",
             ),
             React.createElement(E, {
               type: "email",
@@ -1913,7 +1971,7 @@
             React.createElement(
               R,
               null,
-              "\u0643\u0644\u0645\u0629 \u0627\u0644\u0645\u0631\u0648\u0631",
+              "كلمة المرور",
             ),
             React.createElement(E, {
               type: "password",
@@ -1938,17 +1996,17 @@
                     : false &&
                       !h.data.session &&
                       m(
-                        "\u062A\u0645 \u0625\u0646\u0634\u0627\u0621 \u0627\u0644\u062D\u0633\u0627\u0628. \u0627\u0641\u062D\u0635 \u0628\u0631\u064A\u062F\u0643 \u0644\u062A\u0623\u0643\u064A\u062F \u0627\u0644\u062D\u0633\u0627\u0628 \u062B\u0645 \u0633\u062C\u0651\u0644 \u0627\u0644\u062F\u062E\u0648\u0644.",
+                        "تم إنشاء الحساب. افحص بريدك لتأكيد الحساب ثم سجّل الدخول.",
                       ));
               },
               full: !0,
               disabled: u || !r.trim() || d.length < 6,
             },
             u
-              ? "\u062C\u0627\u0631\u064D \u0627\u0644\u062A\u0646\u0641\u064A\u0630..."
+              ? "جارٍ التنفيذ..."
               : a === "signin"
-                ? "\u062A\u0633\u062C\u064A\u0644 \u0627\u0644\u062F\u062E\u0648\u0644"
-                : "\u0625\u0646\u0634\u0627\u0621 \u0627\u0644\u062D\u0633\u0627\u0628",
+                ? "تسجيل الدخول"
+                : "إنشاء الحساب",
           ),
           p &&
             React.createElement(
@@ -2026,13 +2084,23 @@
         localStorage.setItem(__uiStateKey, JSON.stringify({ section: F, subSection: X }));
       } catch (z) {}
     }, [F, X]);
-    const __serialsDone = ye(!1);
+    const __serialsDone = ye(!1),
+      __lastSerial = FD.invoiceNumber.lastIssuedSerial(v.meta || []);
     be(() => {
       if (!i || !(d || b) || m || __serialsDone.current) return;
       __serialsDone.current = !0;
-      const missing = FD.invoiceNumber.assignMissingSerials(x);
-      if (missing.length) l({ upserts: missing.map((p) => ({ collection: "projects", record: p })) });
+      const missing = FD.invoiceNumber.assignMissingSerials(x, __lastSerial),
+        top = Math.max(FD.invoiceNumber.maxSerial(x), FD.invoiceNumber.maxSerial(missing));
+      const ups = missing.map((p) => ({ collection: "projects", record: p }));
+      if (top > __lastSerial) ups.push({ collection: "meta", record: FD.invoiceNumber.counterRecord(top) });
+      if (ups.length) l({ upserts: ups });
     }, [i, d, b, m, x]);
+    /* العدّاد لا ينزل أبدًا: يلحق بأعلى رقم موجود (بعد استيراد مثلًا) فلا يُعاد رقم حُذف مشروعه. */
+    be(() => {
+      if (!i || !(d || b) || m || !__serialsDone.current) return;
+      const top = FD.invoiceNumber.maxSerial(x);
+      if (top > __lastSerial) l({ upserts: [{ collection: "meta", record: FD.invoiceNumber.counterRecord(top) }] });
+    }, [i, d, b, m, x, __lastSerial]);
     const [__menuPos, __setMenuPos] = y(null);
     be(() => {
       if (!__menuPos) return undefined;
@@ -2080,20 +2148,20 @@
         () =>
           ue
             .filter((z) => re(z.date) === V)
-            .reduce((z, J) => z + Number(J.amount || 0), 0),
+            .reduce((z, J) => __r3(z + Number(J.amount || 0)), 0),
         [ue, V],
       ),
       Me = ke(
         () =>
           $.filter((z) => re(z.date) === V).reduce(
-            (z, J) => z + Number(J.amount || 0),
+            (z, J) => __r3(z + Number(J.amount || 0)),
             0,
           ),
         [$, V],
       ),
       fe = ke(() => He(h, f, V), [h, f, V]),
       Re = ke(
-        () => T.reduce((z, J) => z + Math.max(0, Oe(J, x, B).total), 0),
+        () => T.reduce((z, J) => __r3(z + Math.max(0, Oe(J, x, B).total)), 0),
         [T, x, B],
       ),
       Xe = async (z) => {
@@ -2102,16 +2170,32 @@
         if (((z.target.value = ""), !!J))
           try {
             const le = JSON.parse(await J.text()),
-              xe = await w(le);
-            G(
-              `\u062A\u0645 \u0627\u0633\u062A\u064A\u0631\u0627\u062F \u0627\u0644\u0646\u0633\u062E\u0629 \u0628\u0646\u062C\u0627\u062D: ${xe.added} \u0633\u062C\u0644 \u062C\u062F\u064A\u062F \u0648${xe.updated} \u0633\u062C\u0644 \u0645\u062D\u062F\u062B.`,
-              "success",
-            );
+              xe = await w(le, {
+                confirm: async (pl) =>
+                  window.confirm(
+                    "استيراد النسخة الاحتياطية:\n• سجلات جديدة: " + pl.added +
+                      "\n• سجلات ستُحدَّث: " + pl.updated +
+                      "\n• بلا تغيير (تُتخطى): " + pl.unchanged +
+                      (pl.warnings.length ? "\n\nتنبيهات للمراجعة (لا تمنع الاستيراد):\n- " + pl.warnings.join("\n- ") : "") +
+                      "\n\nستُنزَّل نسخة احتياطية من بياناتك الحالية أولًا. هل تريد المتابعة؟",
+                  ),
+                onProgress: (a, b2) => {
+                  if (a === 1 && b2 > 1) G("جارٍ الاستيراد على " + b2 + " دفعات، لا تغلق الصفحة حتى تظهر رسالة النجاح.", "success");
+                },
+              });
+            xe.cancelled
+              ? G("أُلغي الاستيراد ولم يتغير شيء.", "success")
+              : xe.added + xe.updated === 0
+                ? G("النسخة مطابقة لبياناتك الحالية؛ لم يتغير شيء.", "success")
+                : G(
+                    `تم استيراد النسخة بنجاح: ${xe.added} سجل جديد و${xe.updated} سجل محدث، وتخطّينا ${xe.unchanged} سجلًا لم يتغير.`,
+                    "success",
+                  );
           } catch (le) {
             G(
-              "\u0644\u0645 \u064A\u0643\u062A\u0645\u0644 \u0627\u0644\u0627\u0633\u062A\u064A\u0631\u0627\u062F \u0648\u0642\u062F \u062A\u0643\u0648\u0646 \u0628\u0639\u0636 \u0627\u0644\u0633\u062C\u0644\u0627\u062A \u062D\u064F\u0641\u0638\u062A. \u0623\u0639\u062F \u0627\u0633\u062A\u064A\u0631\u0627\u062F \u0627\u0644\u0645\u0644\u0641 \u0646\u0641\u0633\u0647 \u0628\u0639\u062F \u0645\u0639\u0627\u0644\u062C\u0629 \u0627\u0644\u0633\u0628\u0628\u061B \u0627\u0644\u0627\u0633\u062A\u064A\u0631\u0627\u062F \u064A\u0636\u064A\u0641 \u0623\u0648 \u064A\u062D\u062F\u0651\u062B \u062D\u0633\u0628 \u0627\u0644\u0645\u0639\u0631\u0651\u0641 \u0648\u0644\u0627 \u064A\u0646\u0634\u0626 \u0646\u0633\u062E\u064B\u0627 \u0645\u0643\u0631\u0631\u0629." +
+              "لم يكتمل الاستيراد وقد تكون بعض السجلات حُفظت. أعد استيراد الملف نفسه بعد معالجة السبب؛ الاستيراد يضيف أو يحدّث حسب المعرّف ولا ينشئ نسخًا مكررة." +
                 (le != null && le.message
-                  ? " \u0627\u0644\u062A\u0641\u0627\u0635\u064A\u0644: " +
+                  ? " التفاصيل: " +
                     le.message
                   : ""),
             );
@@ -2122,52 +2206,52 @@
         {
           key: "dashboard",
           label:
-            "\u0644\u0648\u062D\u0629 \u0627\u0644\u062A\u062D\u0643\u0645",
+            "لوحة التحكم",
           icon: "dashboard",
         },
         {
           key: "projects",
-          label: "\u0627\u0644\u0645\u0634\u0627\u0631\u064A\u0639",
+          label: "المشاريع",
           icon: "factory",
         },
         {
           key: "invoices",
-          label: "\u0627\u0644\u0641\u0648\u0627\u062A\u064A\u0631",
+          label: "الفواتير",
           icon: "receipt",
         },
         {
           key: "finance",
           label:
-            "\u0627\u0644\u0645\u0635\u0627\u0631\u064A\u0641 \u0648\u0627\u0644\u0648\u0627\u0631\u062F\u0627\u062A",
+            "المصاريف والواردات",
           icon: "wallet",
         },
         {
           key: "accounts",
           label:
-            "\u0627\u0644\u062D\u0633\u0627\u0628\u0627\u062A \u0648\u0627\u0644\u062F\u064A\u0648\u0646",
+            "الحسابات والديون",
           icon: "users",
         },
         {
           key: "attendance",
           label:
-            "\u062D\u0636\u0648\u0631 \u0627\u0644\u0639\u0645\u0627\u0644",
+            "حضور العمال",
           icon: "calendar",
         },
         {
           key: "inventory",
-          label: "\u0627\u0644\u0645\u062E\u0632\u0648\u0646",
+          label: "المخزون",
           icon: "package",
         },
         {
           key: "reports",
           label:
-            "\u0627\u0644\u062A\u0642\u0627\u0631\u064A\u0631 \u0627\u0644\u0634\u0647\u0631\u064A\u0629",
+            "التقارير الشهرية",
           icon: "barChart",
         },
         {
           key: "personal",
           label:
-            "\u0633\u062C\u0644\u064A \u0627\u0644\u0634\u062E\u0635\u064A",
+            "سجلي الشخصي",
           icon: "wallet",
         },
       ];
@@ -2199,12 +2283,12 @@
                   className: "text-lg font-bold",
                   style: { color: "var(--text-strong)" },
                 },
-                "\u062A\u0639\u0630\u0631 \u062A\u062D\u0645\u064A\u0644 \u0628\u064A\u0627\u0646\u0627\u062A \u0627\u0644\u0634\u0631\u0643\u0629",
+                "تعذر تحميل بيانات الشركة",
               ),
               React.createElement(
                 "p",
                 { className: "text-sm", style: { color: "var(--text-body)" } },
-                "\u0644\u0645 \u062A\u0643\u062A\u0645\u0644 \u0645\u0632\u0627\u0645\u0646\u0629 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u0645\u0646 \u0627\u0644\u0633\u062D\u0627\u0628\u0629\u060C \u0644\u0630\u0644\u0643 \u0623\u0648\u0642\u0641\u0646\u0627 \u0627\u0644\u062A\u0639\u062F\u064A\u0644 \u0644\u062A\u062C\u0646\u0628 \u0627\u0644\u0643\u062A\u0627\u0628\u0629 \u0641\u0648\u0642 \u0628\u064A\u0627\u0646\u0627\u062A \u063A\u064A\u0631 \u0645\u062D\u0645\u0651\u0644\u0629.",
+                "لم تكتمل مزامنة البيانات من السحابة، لذلك أوقفنا التعديل لتجنب الكتابة فوق بيانات غير محمّلة.",
               ),
               React.createElement(
                 "p",
@@ -2221,12 +2305,12 @@
                   K,
                   { onClick: u },
                   React.createElement(D, { name: "rotate", size: 14 }),
-                  " \u0625\u0639\u0627\u062F\u0629 \u0627\u0644\u0645\u062D\u0627\u0648\u0644\u0629",
+                  " إعادة المحاولة",
                 ),
                 React.createElement(
                   he,
                   { onClick: r },
-                  "\u062A\u0633\u062C\u064A\u0644 \u0627\u0644\u062E\u0631\u0648\u062C",
+                  "تسجيل الخروج",
                 ),
               ),
             ),
@@ -2253,7 +2337,7 @@
                 { className: "px-2 pb-5 flex items-center gap-2" },
                 React.createElement("img", {
                   src: "Earthlog.jpeg",
-                  alt: "\u0634\u0639\u0627\u0631 \u0627\u0644\u0634\u0631\u0643\u0629",
+                  alt: "شعار الشركة",
                   className: "w-9 h-9 rounded-xl object-cover shrink-0",
                   onError: (ev) => { ev.currentTarget.style.display = "none"; },
                 }),
@@ -2266,12 +2350,12 @@
                       className: "text-white font-bold text-sm",
                       style: { fontFamily: "'El Messiri', sans-serif" },
                     },
-                    "\u0634\u0631\u0643\u0629 \u0627\u0644\u0634\u0631\u0642 \u0627\u0644\u0643\u0628\u0631\u0649 \u0644\u0644\u0637\u0644\u0627\u0621 \u0627\u0644\u062E\u0627\u0631\u062C\u064A",
+                    "شركة الشرق الكبرى للطلاء الخارجي",
                   ),
                   React.createElement(
                     "div",
                     { className: "text-[11px] text-stone-400" },
-                    "\u0625\u062F\u0627\u0631\u0629 \u0627\u0644\u0645\u062D\u0627\u0633\u0628\u0629",
+                    "إدارة المحاسبة",
                   ),
                 ),
               ),
@@ -2413,7 +2497,7 @@
                   onClick: () => g((z) => !z),
                   className:
                     "flex flex-col items-center justify-center gap-0.5 px-1 py-1.5 min-w-[64px] min-h-[58px] shrink-0",
-                  "aria-label": "\u0627\u0644\u0645\u0632\u064A\u062F",
+                  "aria-label": "المزيد",
                 },
                 React.createElement(D, {
                   name: "more",
@@ -2426,7 +2510,7 @@
                     className: "text-[9px]",
                     style: { color: s ? "var(--accent)" : "#aaa69e" },
                   },
-                  "\u0627\u0644\u0645\u0632\u064A\u062F",
+                  "المزيد",
                 ),
               ),
             ),
@@ -2447,7 +2531,7 @@
                     className: "text-xs font-semibold px-1",
                     style: { color: "var(--text-body)" },
                   },
-                  "\u0627\u0644\u0623\u062F\u0648\u0627\u062A",
+                  "الأدوات",
                 ),
                 React.createElement(
                   "button",
@@ -2466,8 +2550,8 @@
                   }),
                   " ",
                   A === "dark"
-                    ? "\u0627\u0644\u0648\u0636\u0639 \u0627\u0644\u0641\u0627\u062A\u062D"
-                    : "\u0627\u0644\u0648\u0636\u0639 \u0627\u0644\u0644\u064A\u0644\u064A",
+                    ? "الوضع الفاتح"
+                    : "الوضع الليلي",
                 ),
                 React.createElement(
                   "button",
@@ -2484,7 +2568,7 @@
                     },
                   },
                   React.createElement(D, { name: "download", size: 15 }),
-                  " \u062A\u0642\u0631\u064A\u0631 Excel (\u0645\u0644\u062E\u0635)",
+                  " تقرير Excel (ملخص)",
                 ),
                 React.createElement(
                   "button",
@@ -2501,7 +2585,7 @@
                     },
                   },
                   React.createElement(D, { name: "download", size: 15 }),
-                  " \u0646\u0633\u062E\u0629 \u0627\u062D\u062A\u064A\u0627\u0637\u064A\u0629 \u0643\u0627\u0645\u0644\u0629 (JSON)",
+                  " نسخة احتياطية كاملة (JSON)",
                 ),
                 React.createElement(
                   "button",
@@ -2519,7 +2603,7 @@
                     },
                   },
                   React.createElement(D, { name: "upload", size: 15 }),
-                  " \u0627\u0633\u062A\u064A\u0631\u0627\u062F \u0646\u0633\u062E\u0629 JSON",
+                  " استيراد نسخة JSON",
                 ),
                 React.createElement(
                   "div",
@@ -2527,7 +2611,7 @@
                     className: "text-[10px] leading-relaxed px-1",
                     style: { color: "var(--text-muted)" },
                   },
-                  "\u0627\u0644\u0646\u0633\u062E\u0629 \u062A\u062D\u0641\u0638 \u0628\u064A\u0627\u0646\u0627\u062A \u0627\u0644\u062A\u0637\u0628\u064A\u0642 \u0648\u0644\u0627 \u062A\u0634\u0645\u0644 \u062D\u0633\u0627\u0628\u0627\u062A \u0627\u0644\u0645\u0633\u062A\u062E\u062F\u0645\u064A\u0646 \u0623\u0648 \u0625\u0639\u062F\u0627\u062F\u0627\u062A Supabase.",
+                  "النسخة تحفظ بيانات التطبيق ولا تشمل حسابات المستخدمين أو إعدادات Supabase.",
                 ),
               ),
             React.createElement(
@@ -2545,7 +2629,7 @@
                 },
                 React.createElement("img", {
                   src: "Earthlog.jpeg",
-                  alt: "\u0634\u0639\u0627\u0631 \u0627\u0644\u0634\u0631\u0643\u0629",
+                  alt: "شعار الشركة",
                   className: "w-9 h-9 rounded-xl object-cover shrink-0",
                   onError: (ev) => { ev.currentTarget.style.display = "none"; },
                 }),
@@ -2561,7 +2645,7 @@
                         color: "var(--text-strong)",
                       },
                     },
-                    "\u0634\u0631\u0643\u0629 \u0627\u0644\u0634\u0631\u0642 \u0627\u0644\u0643\u0628\u0631\u0649 \u0644\u0644\u0637\u0644\u0627\u0621 \u0627\u0644\u062E\u0627\u0631\u062C\u064A",
+                    "شركة الشرق الكبرى للطلاء الخارجي",
                   ),
                   React.createElement(
                     "div",
@@ -2570,9 +2654,9 @@
                       style: { color: "var(--text-muted)" },
                     },
                     t ||
-                      "\u062D\u0633\u0627\u0628 \u0627\u0644\u0634\u0631\u0643\u0629",
+                      "حساب الشركة",
                     a
-                      ? " \xB7 \u0631\u0645\u0632 \u0627\u0644\u0634\u0631\u0643\u0629: " +
+                      ? " \xB7 رمز الشركة: " +
                           a
                       : "",
                   ),
@@ -2584,8 +2668,8 @@
                     className: "shrink-0 p-2 rounded-lg border",
                     "aria-label":
                       A === "dark"
-                        ? "\u062A\u0641\u0639\u064A\u0644 \u0627\u0644\u0648\u0636\u0639 \u0627\u0644\u0641\u0627\u062A\u062D"
-                        : "\u062A\u0641\u0639\u064A\u0644 \u0627\u0644\u0648\u0636\u0639 \u0627\u0644\u0644\u064A\u0644\u064A",
+                        ? "تفعيل الوضع الفاتح"
+                        : "تفعيل الوضع الليلي",
                     style: {
                       color: "var(--text-body)",
                       borderColor: "var(--card-border)",
@@ -2608,7 +2692,7 @@
                         borderColor: "var(--card-border)",
                       },
                     },
-                    "\u062A\u0633\u062C\u064A\u0644 \u0627\u0644\u062E\u0631\u0648\u062C",
+                    "تسجيل الخروج",
                   ),
               ),
               m &&
@@ -2621,7 +2705,7 @@
                       color: "var(--danger)",
                     },
                   },
-                  "\u062A\u0639\u0630\u0631 \u0645\u0632\u0627\u0645\u0646\u0629 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A: ",
+                  "تعذر مزامنة البيانات: ",
                   m,
                 ),
               F === "dashboard" &&
@@ -2730,6 +2814,7 @@
                   });
                 },
                 onDelete: () => {
+                  if (FD.projects.projectDeleteBlockers(Ne, B).length) return;
                   const z = [
                     { collection: "projects", id: Ne.id },
                     ...B.filter((J) => J.projectId === Ne.id).map((J) => ({
@@ -2765,7 +2850,7 @@
               React.createElement(qt, {
                 onClose: () => M(!1),
                 onCreate: async (__z0) => {
-                  const z = { ...__z0, invoiceSerial: FD.invoiceNumber.nextInvoiceSerial(x) };
+                  const z = { ...__z0, invoiceSerial: FD.invoiceNumber.nextInvoiceSerial(x, __lastSerial) };
                   const J = (z.payments || []).map((le) => ({
                     collection: "income",
                     record: {
@@ -2780,7 +2865,7 @@
                     },
                   }));
                   (await l({
-                    upserts: [{ collection: "projects", record: z }, ...J],
+                    upserts: [{ collection: "projects", record: z }, { collection: "meta", record: FD.invoiceNumber.counterRecord(z.invoiceSerial) }, ...J],
                   })) && (M(!1), j(z.id));
                 },
                 customers: T,
@@ -2800,7 +2885,7 @@
           React.createElement(
             "div",
             { className: "text-sm", style: { color: "var(--text-muted)" } },
-            "\u062C\u0627\u0631\u0650 \u062A\u062D\u0645\u064A\u0644 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A...",
+            "جارِ تحميل البيانات...",
           ),
         );
   }
@@ -3323,7 +3408,7 @@
             if (__projectFilterList.includes(s)) return s;
           }
         } catch (z) {}
-        return "\u0627\u0644\u0643\u0644";
+        return "الكل";
       }),
       v = oe(r),
       o = e.filter((l) => {
@@ -3351,7 +3436,7 @@
                 color: "var(--text-strong)",
               },
             },
-            "\u0627\u0644\u0645\u0634\u0627\u0631\u064A\u0639",
+            "المشاريع",
           ),
           React.createElement(
             "p",
@@ -3359,14 +3444,14 @@
               className: "text-sm mt-0.5",
               style: { color: "var(--text-muted)" },
             },
-            "\u0625\u062F\u0627\u0631\u0629 \u0627\u0644\u0632\u0628\u0627\u0626\u0646\u060C \u0627\u0644\u0628\u0636\u0627\u0639\u0629 \u0627\u0644\u0645\u0631\u0633\u0644\u0629\u060C \u0648\u0627\u0644\u0645\u0643\u0627\u064A\u064A\u0644",
+            "إدارة الزبائن، البضاعة المرسلة، والمكاييل",
           ),
         ),
         React.createElement(
           K,
           { onClick: t },
           React.createElement(D, { name: "plus", size: 16 }),
-          " \u0645\u0634\u0631\u0648\u0639 \u062C\u062F\u064A\u062F",
+          " مشروع جديد",
         ),
       ),
       React.createElement(
@@ -3387,7 +3472,7 @@
             value: r,
             onChange: (l) => i(l.target.value),
             placeholder:
-              "\u0628\u062D\u062B \u0628\u0627\u0633\u0645 \u0627\u0644\u0632\u0628\u0648\u0646 \u0623\u0648 \u0627\u0644\u0645\u0648\u0642\u0639 \u0623\u0648 \u0627\u0644\u0639\u0627\u0645\u0644...",
+              "بحث باسم الزبون أو الموقع أو العامل...",
             className:
               "w-full rounded-lg border pr-9 pl-3 py-2 text-sm outline-none",
             style: {
@@ -3429,8 +3514,8 @@
         ? React.createElement(ae, {
             icon: "factory",
             title:
-              "\u0644\u0627 \u062A\u0648\u062C\u062F \u0645\u0634\u0627\u0631\u064A\u0639 \u0645\u0637\u0627\u0628\u0642\u0629",
-            sub: "\u0623\u0636\u0641 \u0645\u0634\u0631\u0648\u0639\u064B\u0627 \u062C\u062F\u064A\u062F\u064B\u0627 \u0644\u0644\u0628\u062F\u0621",
+              "لا توجد مشاريع مطابقة",
+            sub: "أضف مشروعًا جديدًا للبدء",
           })
         : React.createElement(
             "div",
@@ -3474,7 +3559,7 @@
                       React.createElement(D, { name: "mappin", size: 11 }),
                       " ",
                       l.location ||
-                        "\u0628\u062F\u0648\u0646 \u0645\u0648\u0642\u0639",
+                        "بدون موقع",
                     ),
                   ),
                   React.createElement(
@@ -3499,13 +3584,13 @@
                     "span",
                     null,
                     c > 0
-                      ? N(c) + " \u0625\u062C\u0645\u0627\u0644\u064A"
+                      ? N(c) + " إجمالي"
                       : l.dateCreated,
                     sm.completed && sm.remaining > 0
                       ? React.createElement(
                           "span",
                           { className: "card-remaining" },
-                          " \xB7 \u0628\u0627\u0642\u064A " + N(sm.remaining),
+                          " \xB7 باقي " + N(sm.remaining),
                         )
                       : null,
                   ),
@@ -3523,7 +3608,7 @@
     getSearchText: i,
     placeholder: d,
     emptyText:
-      b = "\u0644\u0627 \u062A\u0648\u062C\u062F \u0646\u062A\u0627\u0626\u062C \u0645\u0637\u0627\u0628\u0642\u0629",
+      b = "لا توجد نتائج مطابقة",
   }) {
     const [v, o] = y(""),
       [l, c] = y(!1),
@@ -3597,7 +3682,7 @@
             className: "absolute left-2 top-1/2 -translate-y-1/2 text-xs",
             style: { color: "var(--text-muted)" },
           },
-          "\u0645\u0633\u062D",
+          "مسح",
         ),
     );
   }
@@ -3620,8 +3705,8 @@
           value: a,
           onSelect: r,
           placeholder:
-            "\u0627\u0628\u062D\u062B \u0628\u0627\u0633\u0645 \u0627\u0644\u0639\u0645\u064A\u0644 \u0623\u0648 \u0627\u0644\u0647\u0627\u062A\u0641...",
-          getLabel: (m) => m.name + (m.phone ? " \u2014 " + m.phone : ""),
+            "ابحث باسم العميل أو الهاتف...",
+          getLabel: (m) => m.name + (m.phone ? " — " + m.phone : ""),
           getSearchText: (m) => [m.name, m.phone].filter(Boolean).join(" "),
         }),
       !d &&
@@ -3635,7 +3720,7 @@
             className: "text-xs self-start",
             style: { color: "var(--accent)" },
           },
-          "+ \u0625\u0636\u0627\u0641\u0629 \u0639\u0645\u064A\u0644 \u062C\u062F\u064A\u062F",
+          "+ إضافة عميل جديد",
         ),
       d &&
         React.createElement(
@@ -3646,13 +3731,13 @@
           },
           React.createElement(E, {
             placeholder:
-              "\u0627\u0633\u0645 \u0627\u0644\u0639\u0645\u064A\u0644 \u0627\u0644\u062C\u062F\u064A\u062F",
+              "اسم العميل الجديد",
             value: v,
             onChange: (m) => o(m.target.value),
           }),
           React.createElement(E, {
             placeholder:
-              "\u0631\u0642\u0645 \u0627\u0644\u0647\u0627\u062A\u0641 (\u0627\u062E\u062A\u064A\u0627\u0631\u064A)",
+              "رقم الهاتف (اختياري)",
             value: l,
             onChange: (m) => c(m.target.value),
           }),
@@ -3665,7 +3750,7 @@
                 onClick: () => {
                   if (!v.trim() || qe(e, v)) {
                     G(
-                      "\u0627\u0633\u0645 \u0627\u0644\u0639\u0645\u064A\u0644 \u0645\u0648\u062C\u0648\u062F \u0645\u0633\u0628\u0642\u064B\u0627 \u0623\u0648 \u063A\u064A\u0631 \u0635\u0627\u0644\u062D.",
+                      "اسم العميل موجود مسبقًا أو غير صالح.",
                     );
                     return;
                   }
@@ -3681,12 +3766,12 @@
                 disabled: !v.trim(),
               },
               React.createElement(D, { name: "plus", size: 14 }),
-              " \u0625\u0636\u0627\u0641\u0629 \u0648\u0627\u062E\u062A\u064A\u0627\u0631",
+              " إضافة واختيار",
             ),
             React.createElement(
               he,
               { onClick: () => b(!1) },
-              "\u0625\u0644\u063A\u0627\u0621",
+              "إلغاء",
             ),
           ),
         ),
@@ -3696,9 +3781,9 @@
         React.createElement(
           "div",
           { className: "text-xs", style: { color: "var(--text-muted)" } },
-          "\u0647\u0630\u0627 \u0627\u0644\u0645\u0634\u0631\u0648\u0639 \u0645\u0631\u062A\u0628\u0637 \u0628\u0627\u0633\u0645 \u0642\u062F\u064A\u0645 \u063A\u064A\u0631 \u0645\u0633\u062C\u0651\u0644 \u0643\u0639\u0645\u064A\u0644 \u0628\u0639\u062F: \xAB",
+          "هذا المشروع مرتبط باسم قديم غير مسجّل كعميل بعد: \xAB",
           t,
-          "\xBB \u2014 \u0627\u062E\u062A\u0631 \u0639\u0645\u064A\u0644\u0627\u064B \u0645\u0646 \u0627\u0644\u0642\u0627\u0626\u0645\u0629 \u0623\u0639\u0644\u0627\u0647 \u0644\u0631\u0628\u0637\u0647.",
+          "\xBB — اختر عميلاً من القائمة أعلاه لربطه.",
         ),
     );
   }
@@ -3711,7 +3796,7 @@
       [w, x] = y(Le()),
       [h, $] = y(""),
       [B, S] = y(""),
-      [T, f] = y("\u062A\u0643\u0633"),
+      [T, f] = y("تكس"),
       [O, C] = y(""),
       [q, F] = y(null),
       U = (n) => {
@@ -3722,26 +3807,26 @@
         if (!n) return;
         if (c !== "" && !H(c)) {
           G(
-            "\u0645\u0628\u0644\u063A \u0627\u0644\u062F\u0641\u0639\u0629 \u0627\u0644\u0623\u0648\u0644\u0649 \u064A\u062C\u0628 \u0623\u0646 \u064A\u0643\u0648\u0646 \u0645\u0648\u062C\u0628\u064B\u0627.",
+            "مبلغ الدفعة الأولى يجب أن يكون موجبًا.",
           );
           return;
         }
         if (H(c)) {
           if (!w) {
             G(
-              "\u0627\u062E\u062A\u0631 \u062A\u0627\u0631\u064A\u062E \u0627\u0644\u062F\u0641\u0639\u0629 \u0627\u0644\u0623\u0648\u0644\u0649.",
+              "اختر تاريخ الدفعة الأولى.",
             );
             return;
           }
           if (!o) {
             G(
-              "\u0627\u062E\u062A\u0631 \u062A\u0627\u0631\u064A\u062E \u0625\u0646\u0634\u0627\u0621 \u0627\u0644\u0645\u0634\u0631\u0648\u0639.",
+              "اختر تاريخ إنشاء المشروع.",
             );
             return;
           }
           if (w < o) {
             G(
-              "\u0644\u0627 \u064A\u0645\u0643\u0646 \u0623\u0646 \u062A\u0633\u0628\u0642 \u0627\u0644\u062F\u0641\u0639\u0629 \u062A\u0627\u0631\u064A\u062E \u0625\u0646\u0634\u0627\u0621 \u0627\u0644\u0645\u0634\u0631\u0648\u0639.",
+              "لا يمكن أن تسبق الدفعة تاريخ إنشاء المشروع.",
             );
             return;
           }
@@ -3754,7 +3839,7 @@
               includeInIncome: m,
               description:
                 h.trim() ||
-                "\u062F\u0641\u0639\u0629 \u0639\u0646\u062F \u0625\u0646\u0634\u0627\u0621 \u0627\u0644\u0645\u0634\u0631\u0648\u0639",
+                "دفعة عند إنشاء المشروع",
             }
           : null;
         a({
@@ -3764,7 +3849,7 @@
           phone: b.trim() || n.phone || "",
           location: B.trim(),
           productType: T,
-          status: "\u062C\u062F\u064A\u062F",
+          status: "جديد",
           dateCreated: o,
           notes: O.trim(),
           items: [],
@@ -3776,7 +3861,7 @@
     return React.createElement(
       ce,
       {
-        title: "\u0645\u0634\u0631\u0648\u0639 \u062C\u062F\u064A\u062F",
+        title: "مشروع جديد",
         onClose: e,
       },
       React.createElement(
@@ -3785,7 +3870,7 @@
         React.createElement(
           "div",
           null,
-          React.createElement(R, null, "\u0627\u0644\u0639\u0645\u064A\u0644"),
+          React.createElement(R, null, "العميل"),
           React.createElement(yt, {
             customers: t,
             customerId: i,
@@ -3799,13 +3884,13 @@
           React.createElement(
             R,
             null,
-            "\u0631\u0642\u0645 \u0647\u0627\u062A\u0641 \u062E\u0627\u0635 \u0628\u0647\u0630\u0627 \u0627\u0644\u0645\u0634\u0631\u0648\u0639 (\u0627\u062E\u062A\u064A\u0627\u0631\u064A)",
+            "رقم هاتف خاص بهذا المشروع (اختياري)",
           ),
           React.createElement(E, {
             value: b,
             onChange: (n) => v(n.target.value),
             placeholder:
-              "\u0627\u062A\u0631\u0643\u0647 \u0641\u0627\u0631\u063A\u064B\u0627 \u0644\u0627\u0633\u062A\u062E\u062F\u0627\u0645 \u0647\u0627\u062A\u0641 \u0627\u0644\u0639\u0645\u064A\u0644",
+              "اتركه فارغًا لاستخدام هاتف العميل",
           }),
         ),
         React.createElement(
@@ -3817,7 +3902,7 @@
             React.createElement(
               R,
               null,
-              "\u062A\u0627\u0631\u064A\u062E \u0625\u0646\u0634\u0627\u0621 \u0627\u0644\u0645\u0634\u0631\u0648\u0639",
+              "تاريخ إنشاء المشروع",
             ),
             React.createElement(E, {
               type: "date",
@@ -3831,7 +3916,7 @@
             React.createElement(
               R,
               null,
-              "\u062A\u0627\u0631\u064A\u062E \u0648\u0648\u0642\u062A \u0627\u0644\u062F\u0641\u0639\u0629 \u0627\u0644\u0623\u0648\u0644\u0649",
+              "تاريخ ووقت الدفعة الأولى",
             ),
             React.createElement(E, {
               type: "datetime-local",
@@ -3846,14 +3931,14 @@
           React.createElement(
             R,
             null,
-            "\u0627\u0644\u0648\u0627\u0635\u0644 \u0645\u0646 \u0627\u0644\u0632\u0628\u0648\u0646 \u0639\u0646\u062F \u0625\u0646\u0634\u0627\u0621 \u0627\u0644\u0645\u0634\u0631\u0648\u0639 (\u0627\u062E\u062A\u064A\u0627\u0631\u064A)",
+            "الواصل من الزبون عند إنشاء المشروع (اختياري)",
           ),
           React.createElement(E, {
             type: "number",
             value: c,
             onChange: (n) => p(n.target.value),
             placeholder:
-              "\u0627\u062A\u0631\u0643\u0647 \u0641\u0627\u0631\u063A\u064B\u0627 \u0625\u0630\u0627 \u0644\u0645 \u064A\u062F\u0641\u0639",
+              "اتركه فارغًا إذا لم يدفع",
           }),
         ),
         H(c) &&
@@ -3868,7 +3953,7 @@
               checked: m,
               onChange: (n) => u(n.target.checked),
             }),
-            " \u0627\u062D\u062A\u0633\u0627\u0628 \u0627\u0644\u062F\u0641\u0639\u0629 \u0636\u0645\u0646 \u0627\u0644\u0648\u0627\u0631\u062F\u0627\u062A",
+            " احتساب الدفعة ضمن الواردات",
           ),
         H(c) &&
           React.createElement(
@@ -3877,7 +3962,7 @@
             React.createElement(
               R,
               null,
-              "\u0645\u0644\u0627\u062D\u0638\u0629 \u0627\u0644\u062F\u0641\u0639\u0629 (\u0627\u062E\u062A\u064A\u0627\u0631\u064A)",
+              "ملاحظة الدفعة (اختياري)",
             ),
             React.createElement(E, {
               value: h,
@@ -3890,13 +3975,13 @@
           React.createElement(
             R,
             null,
-            "\u0645\u0648\u0642\u0639 \u0627\u0644\u0645\u0634\u0631\u0648\u0639",
+            "موقع المشروع",
           ),
           React.createElement(E, {
             value: B,
             onChange: (n) => S(n.target.value),
             placeholder:
-              "\u0627\u0644\u062D\u064A / \u0627\u0644\u0645\u0646\u0637\u0642\u0629",
+              "الحي / المنطقة",
           }),
         ),
         React.createElement(
@@ -3905,7 +3990,7 @@
           React.createElement(
             R,
             null,
-            "\u0646\u0648\u0639 \u0627\u0644\u0645\u0646\u062A\u062C \u0627\u0644\u0645\u0637\u0644\u0648\u0628",
+            "نوع المنتج المطلوب",
           ),
           React.createElement(
             me,
@@ -3919,7 +4004,7 @@
           React.createElement(
             R,
             null,
-            "\u0645\u0644\u0627\u062D\u0638\u0627\u062A (\u0627\u062E\u062A\u064A\u0627\u0631\u064A)",
+            "ملاحظات (اختياري)",
           ),
           React.createElement("textarea", {
             value: O,
@@ -3938,7 +4023,7 @@
           K,
           { onClick: X, full: !0, disabled: !i },
           React.createElement(D, { name: "plus", size: 16 }),
-          " \u0625\u0646\u0634\u0627\u0621 \u0627\u0644\u0645\u0634\u0631\u0648\u0639",
+          " إنشاء المشروع",
         ),
       ),
     );
@@ -3949,10 +4034,10 @@
       i = Math.max(0, t.remaining),
       d = t.settled || (r > 0 && i === 0 && t.surplus === 0),
       b = d
-        ? "\u062E\u0627\u0644\u0635"
+        ? "خالص"
         : t.surplus > 0
-          ? "\u062E\u0627\u0644\u0635 \u2014 \u0631\u0635\u064A\u062F \u0644\u0644\u0632\u0628\u0648\u0646"
-          : "\u063A\u064A\u0631 \u062E\u0627\u0644\u0635",
+          ? "خالص — رصيد للزبون"
+          : "غير خالص",
       v = St(r),
       o = FD.invoiceNumber.formatInvoiceNumber(e.invoiceSerial) || "—",
       l = (e.measurements || []).flatMap((h) =>
@@ -3960,7 +4045,7 @@
           label:
             $.label ||
             $.name ||
-            "\u0628\u0646\u062F \u0642\u064A\u0627\u0633 \u0646\u0647\u0627\u0626\u064A",
+            "بند قياس نهائي",
           quantity: Number($.quantity || 0),
           unitPrice: Number($.unitPrice || 0),
           total: Number($.total || $.totalAmount || 0),
@@ -3973,16 +4058,16 @@
                 `<tr><td class="index">${$ + 1}</td><td class="item-name">${Y(h.label)}</td><td>${N(h.quantity)}</td><td>${N(h.unitPrice)}</td><td class="num">${N(h.total)}</td></tr>`,
             )
             .join("")
-        : '<tr><td colspan="5" class="empty-row">\u0644\u0627 \u062A\u0648\u062C\u062F \u0642\u064A\u0627\u0633\u0627\u062A \u0646\u0647\u0627\u0626\u064A\u0629 \u0645\u0633\u062C\u0644\u0629</td></tr>',
+        : '<tr><td colspan="5" class="empty-row">لا توجد قياسات نهائية مسجلة</td></tr>',
       p = new URL("Earthlog.jpeg", window.location.href).href,
       m = window.open("", "_blank", "width=900,height=1000");
     if (!m) {
       G(
-        "\u064A\u0631\u062C\u0649 \u0627\u0644\u0633\u0645\u0627\u062D \u0628\u0627\u0644\u0646\u0648\u0627\u0641\u0630 \u0627\u0644\u0645\u0646\u0628\u062B\u0642\u0629 \u0644\u0637\u0628\u0627\u0639\u0629 \u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629.",
+        "يرجى السماح بالنوافذ المنبثقة لطباعة الفاتورة.",
       );
       return;
     }
-    const u = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><title>\u0641\u0627\u062A\u0648\u0631\u0629 \u0642\u064A\u0627\u0633 \u0646\u0647\u0627\u0626\u064A - ${Y(e.customerName || "")}</title><style>
+    const u = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><title>فاتورة قياس نهائي - ${Y(e.customerName || "")}</title><style>
     @page{size:A4 portrait;margin:0}
     *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
     :root{--ink:#17212b;--muted:#64727d;--brand:#125b5f;--brand-dark:#0b3e42;--gold:#d8a84e;--line:#dce6e7;--soft:#f1f7f6;--paper:#fff}
@@ -4041,12 +4126,12 @@
     .footer{position:absolute;bottom:0;right:0;left:0;padding:8px 14mm;background:var(--brand-dark);color:#fff;text-align:center;font-size:11px;font-weight:700;letter-spacing:.1px}
     @media print{body{background:#fff}.page{margin:0;box-shadow:none}}
   </style></head><body><main class="page"><div class="topline"></div><div class="shape"></div><div class="shape2"></div><div class="content">
-    <header class="header"><div><div class="identity"><img class="logo" onerror="this.style.display='none'" src="${p}" alt="\u0634\u0639\u0627\u0631 \u0627\u0644\u0634\u0631\u0643\u0629" /><div><div class="company">${Pe}</div><div class="address">\u0644\u064A\u0628\u064A\u0627 - \u0637\u0631\u0627\u0628\u0644\u0633 - \u0639\u064A\u0646 \u0632\u0627\u0631\u0629 - \u0628\u062C\u0627\u0646\u0628 \u0634\u064A\u0644 \u0627\u0644\u0628\u0631\u0642\u0627\u0646</div></div></div><div class="managers"><span class="manager"><b>\u0639\u0628\u062F\u0648</b>0913551514</span><span class="manager"><b>\u0645\u062D\u0645\u062F</b>0925881514</span><span class="manager"><b>\u0645\u062D\u0645\u062F</b>0935001514</span></div></div><div class="meta"><div class="meta-card"><span class="meta-label">\u0627\u0644\u062A\u0627\u0631\u064A\u062E</span><span class="meta-value">${Z()}</span></div><div class="meta-card"><span class="meta-label">\u0631\u0642\u0645 \u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629</span><span class="meta-value">${o}</span></div><div class="meta-card wide"><span class="meta-label">\u062A\u0627\u0631\u064A\u062E \u0625\u0646\u0634\u0627\u0621 \u0627\u0644\u0645\u0634\u0631\u0648\u0639</span><span class="meta-value">${Y(e.dateCreated || "\u063A\u064A\u0631 \u0645\u062D\u062F\u062F")}</span></div></div></header>
-    <section class="customer-grid"><div class="customer-card"><div class="label">\u0627\u0633\u0645 \u0627\u0644\u0632\u0628\u0648\u0646</div><div class="value">${Y(e.customerName || "\u063A\u064A\u0631 \u0645\u062D\u062F\u062F")}</div></div><div class="customer-card"><div class="label">\u0645\u0648\u0642\u0639 \u0627\u0644\u0645\u0634\u0631\u0648\u0639</div><div class="value">${Y(e.location || "\u063A\u064A\u0631 \u0645\u062D\u062F\u062F")}</div></div></section>
-    <table><thead><tr><th>#</th><th>\u0627\u0644\u0628\u0646\u062F / \u0627\u0644\u0642\u064A\u0627\u0633 \u0627\u0644\u0646\u0647\u0627\u0626\u064A</th><th>\u0627\u0644\u0643\u0645\u064A\u0629</th><th>\u0633\u0639\u0631 \u0627\u0644\u0648\u062D\u062F\u0629</th><th>\u0627\u0644\u0625\u062C\u0645\u0627\u0644\u064A</th></tr></thead><tbody>${c}</tbody></table>
-    <section class="summary"><div class="words-card"><div class="section-label">\u0635\u0627\u0641\u064A \u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629 \u0628\u0627\u0644\u062D\u0631\u0648\u0641</div><div class="words">${Y(v)} \u0644\u064A\u0628\u064A \u0641\u0642\u0637 \u0644\u0627 \u063A\u064A\u0631</div><div class="status">\u0627\u0644\u062D\u0627\u0644\u0629: ${b}</div></div><div class="total-card"><div class="total-row"><span>\u0627\u0644\u0625\u062C\u0645\u0627\u0644\u064A \u0642\u0628\u0644 \u0627\u0644\u062E\u0635\u0645</span><strong>${N(t.cost)}</strong></div>${t.waived > 0 ? `<div class="total-row discount"><span>\u0627\u0644\u062E\u0635\u0645</span><strong>\u2212${N(t.waived)}</strong></div>` : ""}<div class="total-row main"><span>\u0635\u0627\u0641\u064A \u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629</span><strong>${N(r)}</strong></div><div class="total-row"><span>\u0627\u0644\u0645\u062F\u0641\u0648\u0639</span><strong>${N(t.paid)}</strong></div><div class="total-row balance"><span>${t.surplus > 0 ? "\u0631\u0635\u064A\u062F \u0644\u0644\u0632\u0628\u0648\u0646" : "\u0627\u0644\u0628\u0627\u0642\u064A"}</span><strong>${t.surplus > 0 ? N(t.surplus) : N(i)}</strong></div></div></section>
-    <div class="signatures"><div>\u0625\u0639\u062F\u0627\u062F \u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629<div class="signature-line">\u0627\u0644\u062A\u0648\u0642\u064A\u0639</div></div><div>\u0627\u0639\u062A\u0645\u0627\u062F \u0627\u0644\u0625\u062F\u0627\u0631\u0629<div class="signature-line">\u0627\u0644\u062A\u0648\u0642\u064A\u0639 \u0648\u0627\u0644\u062E\u062A\u0645</div></div></div>
-  </div><div class="footer">${Pe} \u2014 \u0634\u0643\u0631\u0627 \u0644\u062A\u0639\u0627\u0645\u0644\u0643\u0645 \u0645\u0639\u0646\u0627</div></main></body></html>`;
+    <header class="header"><div><div class="identity"><img class="logo" onerror="this.style.display='none'" src="${p}" alt="شعار الشركة" /><div><div class="company">${Pe}</div><div class="address">ليبيا - طرابلس - عين زارة - بجانب شيل البرقان</div></div></div><div class="managers"><span class="manager"><b>عبدو</b>0913551514</span><span class="manager"><b>محمد</b>0925881514</span><span class="manager"><b>محمد</b>0935001514</span></div></div><div class="meta"><div class="meta-card"><span class="meta-label">التاريخ</span><span class="meta-value">${Z()}</span></div><div class="meta-card"><span class="meta-label">رقم الفاتورة</span><span class="meta-value">${o}</span></div><div class="meta-card wide"><span class="meta-label">تاريخ إنشاء المشروع</span><span class="meta-value">${Y(e.dateCreated || "غير محدد")}</span></div></div></header>
+    <section class="customer-grid"><div class="customer-card"><div class="label">اسم الزبون</div><div class="value">${Y(e.customerName || "غير محدد")}</div></div><div class="customer-card"><div class="label">موقع المشروع</div><div class="value">${Y(e.location || "غير محدد")}</div></div></section>
+    <table><thead><tr><th>#</th><th>البند / القياس النهائي</th><th>الكمية</th><th>سعر الوحدة</th><th>الإجمالي</th></tr></thead><tbody>${c}</tbody></table>
+    <section class="summary"><div class="words-card"><div class="section-label">صافي الفاتورة بالحروف</div><div class="words">${Y(v)} ليبي فقط لا غير</div><div class="status">الحالة: ${b}</div></div><div class="total-card"><div class="total-row"><span>الإجمالي قبل الخصم</span><strong>${N(t.cost)}</strong></div>${t.waived > 0 ? `<div class="total-row discount"><span>الخصم</span><strong>−${N(t.waived)}</strong></div>` : ""}<div class="total-row main"><span>صافي الفاتورة</span><strong>${N(r)}</strong></div><div class="total-row"><span>المدفوع</span><strong>${N(t.paid)}</strong></div><div class="total-row balance"><span>${t.surplus > 0 ? "رصيد للزبون" : "الباقي"}</span><strong>${t.surplus > 0 ? N(t.surplus) : N(i)}</strong></div></div></section>
+    <div class="signatures"><div>إعداد الفاتورة<div class="signature-line">التوقيع</div></div><div>اعتماد الإدارة<div class="signature-line">التوقيع والختم</div></div></div>
+  </div><div class="footer">${Pe} — شكرا لتعاملكم معنا</div></main></body></html>`;
     (m.document.open(), m.document.write(u), m.document.close());
     let w = !1;
     const x = () => {
@@ -4085,51 +4170,51 @@
         q = O.filter((X) => X.supplierPayment),
         F = O.filter((X) => !X.supplierPayment && !C.has(X.id));
       ((p += l(
-        "\u0627\u0644\u0641\u0648\u0627\u062A\u064A\u0631 \u0627\u0644\u0622\u062C\u0644\u0629",
+        "الفواتير الآجلة",
         o(
           [
-            "\u0627\u0644\u062A\u0627\u0631\u064A\u062E",
-            "\u0631\u0642\u0645 \u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629",
-            "\u0627\u0644\u0646\u0648\u0639",
-            "\u0627\u0644\u0645\u0628\u0644\u063A",
-            "\u0627\u0644\u0645\u0633\u062F\u062F",
-            "\u0627\u0644\u0645\u062A\u0628\u0642\u064A",
+            "التاريخ",
+            "رقم الفاتورة",
+            "النوع",
+            "المبلغ",
+            "المسدد",
+            "المتبقي",
           ],
           f.rows.map(
             (X) =>
-              `<tr>${v(Y(X.invoice.date || ""))}${v(Y(X.invoice.invoiceNumber || "\u2014"))}${v(Y(X.invoice.type || ""))}${v(N(X.invoice.amount))}${v(N(X.paid), "good")}${v(X.remaining ? N(X.remaining) : "\u0645\u0633\u062F\u062F\u0629", X.remaining ? "bad" : "good")}</tr>`,
+              `<tr>${v(Y(X.invoice.date || ""))}${v(Y(X.invoice.invoiceNumber || "—"))}${v(Y(X.invoice.type || ""))}${v(N(X.invoice.amount))}${v(N(X.paid), "good")}${v(X.remaining ? N(X.remaining) : "مسددة", X.remaining ? "bad" : "good")}</tr>`,
           ),
-          "\u0644\u0627 \u062A\u0648\u062C\u062F \u0641\u0648\u0627\u062A\u064A\u0631 \u0622\u062C\u0644\u0629",
+          "لا توجد فواتير آجلة",
         ),
       )),
         (p += l(
-          "\u062F\u0641\u0639\u0627\u062A \u0627\u0644\u0633\u062F\u0627\u062F",
+          "دفعات السداد",
           o(
             [
-              "\u0627\u0644\u062A\u0627\u0631\u064A\u062E",
-              "\u0627\u0644\u0628\u064A\u0627\u0646",
-              "\u0627\u0644\u0645\u0628\u0644\u063A",
+              "التاريخ",
+              "البيان",
+              "المبلغ",
             ],
             q.map(
               (X) =>
-                `<tr>${v(Y(X.date || ""))}${v(Y(X.note || "\u0633\u062F\u0627\u062F"), "name")}${v(N(X.amount), "good")}</tr>`,
+                `<tr>${v(Y(X.date || ""))}${v(Y(X.note || "سداد"), "name")}${v(N(X.amount), "good")}</tr>`,
             ),
-            "\u0644\u0627 \u062A\u0648\u062C\u062F \u062F\u0641\u0639\u0627\u062A \u0633\u062F\u0627\u062F",
+            "لا توجد دفعات سداد",
           ),
         )),
         F.length &&
           (p += l(
-            "\u062D\u0631\u0643\u0627\u062A \u064A\u062F\u0648\u064A\u0629",
+            "حركات يدوية",
             o(
               [
-                "\u0627\u0644\u062A\u0627\u0631\u064A\u062E",
-                "\u0627\u0644\u0628\u064A\u0627\u0646",
-                "\u0627\u0644\u0646\u0648\u0639",
-                "\u0627\u0644\u0645\u0628\u0644\u063A",
+                "التاريخ",
+                "البيان",
+                "النوع",
+                "المبلغ",
               ],
               F.map(
                 (X) =>
-                  `<tr>${v(Y(X.date || ""))}${v(Y(X.note || ""), "name")}${v(X.type === "debit" ? "\u0632\u064A\u0627\u062F\u0629 \u0639\u0644\u064A\u0646\u0627" : "\u0631\u0635\u064A\u062F \u0644\u0646\u0627 / \u062A\u0633\u0648\u064A\u0629")}${v(N(X.amount), X.type === "debit" ? "bad" : "good")}</tr>`,
+                  `<tr>${v(Y(X.date || ""))}${v(Y(X.note || ""), "name")}${v(X.type === "debit" ? "زيادة علينا" : "رصيد لنا / تسوية")}${v(N(X.amount), X.type === "debit" ? "bad" : "good")}</tr>`,
               ),
               "",
             ),
@@ -4139,11 +4224,11 @@
         (w = U <= 0),
         (m =
           U > 0
-            ? "\u0627\u0644\u0645\u0633\u062A\u062D\u0642 \u0644\u0644\u0645\u0648\u0631\u062F (\u0639\u0644\u064A\u0646\u0627)"
+            ? "المستحق للمورد (علينا)"
             : U < 0
-              ? "\u0631\u0635\u064A\u062F \u0644\u0646\u0627 \u0639\u0646\u062F \u0627\u0644\u0645\u0648\u0631\u062F"
-              : "\u0627\u0644\u0631\u0635\u064A\u062F"),
-        (p += `<div class="summary">${c("\u0625\u062C\u0645\u0627\u0644\u064A \u0627\u0644\u0641\u0648\u0627\u062A\u064A\u0631 \u0627\u0644\u0622\u062C\u0644\u0629", N(f.totalInvoices))}${c("\u0627\u0644\u0645\u0633\u062F\u062F \u0645\u0646 \u0627\u0644\u0641\u0648\u0627\u062A\u064A\u0631", N(f.invoicePaid), "good")}${c("\u0627\u0644\u0645\u062A\u0628\u0642\u064A \u0645\u0646 \u0627\u0644\u0641\u0648\u0627\u062A\u064A\u0631", N(f.invoiceDebt))}${c("\u062D\u0631\u0643\u0627\u062A \u064A\u062F\u0648\u064A\u0629 (\u0639\u0644\u064A\u0646\u0627)", N(f.manualBalance))}${f.paymentExcess > 0 ? c("\u062F\u0641\u0639\u0627\u062A \u0632\u0627\u0626\u062F\u0629 (\u0631\u0635\u064A\u062F \u0644\u0646\u0627)", N(f.paymentExcess), "good") : ""}${c(m, N(u), "main")}</div>`));
+              ? "رصيد لنا عند المورد"
+              : "الرصيد"),
+        (p += `<div class="summary">${c("إجمالي الفواتير الآجلة", N(f.totalInvoices))}${c("المسدد من الفواتير", N(f.invoicePaid), "good")}${c("المتبقي من الفواتير", N(f.invoiceDebt))}${c("حركات يدوية (علينا)", N(f.manualBalance))}${f.paymentExcess > 0 ? c("دفعات زائدة (رصيد لنا)", N(f.paymentExcess), "good") : ""}${c(m, N(u), "main")}</div>`));
     } else {
       const f = [...(a.transactions || [])].sort(b);
       let O = 0;
@@ -4153,81 +4238,81 @@
               g.type === "debit"
                 ? Number(g.amount || 0)
                 : -Number(g.amount || 0)),
-            `<tr>${v(Y(g.date || ""))}${v(Y(g.note || (g.type === "debit" ? "\u0632\u064A\u0627\u062F\u0629 \u062F\u064A\u0646" : "\u062A\u0633\u062F\u064A\u062F")), "name")}${v(g.type === "debit" ? N(g.amount) : "", "bad")}${v(g.type === "credit" ? N(g.amount) : "", "good")}${v(N(O))}</tr>`
+            `<tr>${v(Y(g.date || ""))}${v(Y(g.note || (g.type === "debit" ? "زيادة دين" : "تسديد")), "name")}${v(g.type === "debit" ? N(g.amount) : "", "bad")}${v(g.type === "credit" ? N(g.amount) : "", "good")}${v(N(O))}</tr>`
           ),
         ),
         q = we(a),
         F = r.map((g) => ({ p: g, m: Ce(g, i) })),
-        U = F.reduce((g, A) => g + A.m.remaining, 0),
-        X = F.reduce((g, A) => g + A.m.surplus, 0),
+        U = F.reduce((g, A) => __r3(g + A.m.remaining), 0),
+        X = F.reduce((g, A) => __r3(g + A.m.surplus), 0),
         n = F.map(
           ({ p: g, m: A }) =>
-            `<tr>${v(Y(g.location || "\u0628\u062F\u0648\u0646 \u0645\u0648\u0642\u0639"), "name")}${v(Y(g.status || ""))}${v(N(A.cost))}${v(A.waived ? N(A.waived) : "\u2014")}${v(N(A.paid), "good")}${v(A.remaining ? "\u0628\u0627\u0642\u064A " + N(A.remaining) : A.surplus ? "\u0631\u0635\u064A\u062F \u0644\u0647 " + N(A.surplus) : A.advance ? "\u062F\u0641\u0639\u0629 \u0645\u0642\u062F\u0645\u0629 " + N(A.advance) : A.settled ? "\u062E\u0627\u0644\u0635" : "\u0628\u0627\u0646\u062A\u0638\u0627\u0631 \u0627\u0644\u0643\u064A\u0644", A.remaining ? "bad" : "good")}</tr>`,
+            `<tr>${v(Y(g.location || "بدون موقع"), "name")}${v(Y(g.status || ""))}${v(N(A.cost))}${v(A.waived ? N(A.waived) : "—")}${v(N(A.paid), "good")}${v(A.remaining ? "باقي " + N(A.remaining) : A.surplus ? "رصيد له " + N(A.surplus) : A.advance ? "دفعة مقدمة " + N(A.advance) : A.settled ? "خالص" : "بانتظار الكيل", A.remaining ? "bad" : "good")}</tr>`,
         ),
         k = F.flatMap(({ p: g }) => $e(g, i).map((A) => ({ ...A, project: g })))
           .sort(b)
           .map(
             (g) =>
-              `<tr>${v(Y(g.date || ""))}${v(Y(g.project.location || g.project.customerName || ""), "name")}${v(Y(g.description || "\u062F\u0641\u0639\u0629"))}${v(N(g.amount), "good")}</tr>`,
+              `<tr>${v(Y(g.date || ""))}${v(Y(g.project.location || g.project.customerName || ""), "name")}${v(Y(g.description || "دفعة"))}${v(N(g.amount), "good")}</tr>`,
           ),
         j = We(a, i),
-        I = j.reduce((g, A) => g + Number(A.amount || 0), 0),
+        I = j.reduce((g, A) => __r3(g + Number(A.amount || 0)), 0),
         M = j.map(
           (g) =>
-            `<tr>${v(Y(g.date || ""))}${v(Y(g.description || "\u062F\u0641\u0639\u0629"), "name")}${v(N(g.amount), "good")}</tr>`,
+            `<tr>${v(Y(g.date || ""))}${v(Y(g.description || "دفعة"), "name")}${v(N(g.amount), "good")}</tr>`,
         );
       ((p += l(
-        "\u062D\u0631\u0643\u0627\u062A \u0627\u0644\u062D\u0633\u0627\u0628 \u0627\u0644\u064A\u062F\u0648\u064A\u0629",
+        "حركات الحساب اليدوية",
         o(
           [
-            "\u0627\u0644\u062A\u0627\u0631\u064A\u062E",
-            "\u0627\u0644\u0628\u064A\u0627\u0646",
-            "\u0639\u0644\u064A\u0647",
-            "\u0644\u0647",
-            "\u0627\u0644\u0631\u0635\u064A\u062F",
+            "التاريخ",
+            "البيان",
+            "عليه",
+            "له",
+            "الرصيد",
           ],
           C,
-          "\u0644\u0627 \u062A\u0648\u062C\u062F \u062D\u0631\u0643\u0627\u062A \u064A\u062F\u0648\u064A\u0629",
+          "لا توجد حركات يدوية",
         ),
       )),
         (p += l(
-          "\u0627\u0644\u0645\u0634\u0627\u0631\u064A\u0639",
+          "المشاريع",
           o(
             [
-              "\u0627\u0644\u0645\u0648\u0642\u0639",
-              "\u0627\u0644\u062D\u0627\u0644\u0629",
-              "\u0627\u0644\u062A\u0643\u0644\u0641\u0629",
-              "\u0627\u0644\u062E\u0635\u0645",
-              "\u0627\u0644\u0648\u0627\u0635\u0644",
-              "\u0627\u0644\u0645\u0648\u0642\u0641",
+              "الموقع",
+              "الحالة",
+              "التكلفة",
+              "الخصم",
+              "الواصل",
+              "الموقف",
             ],
             n,
-            "\u0644\u0627 \u062A\u0648\u062C\u062F \u0645\u0634\u0627\u0631\u064A\u0639 \u0645\u0631\u062A\u0628\u0637\u0629",
+            "لا توجد مشاريع مرتبطة",
           ),
         )),
         (p += l(
-          "\u062F\u0641\u0639\u0627\u062A \u0627\u0644\u0645\u0634\u0627\u0631\u064A\u0639",
+          "دفعات المشاريع",
           o(
             [
-              "\u0627\u0644\u062A\u0627\u0631\u064A\u062E",
-              "\u0627\u0644\u0645\u0634\u0631\u0648\u0639",
-              "\u0627\u0644\u0628\u064A\u0627\u0646",
-              "\u0627\u0644\u0645\u0628\u0644\u063A",
+              "التاريخ",
+              "المشروع",
+              "البيان",
+              "المبلغ",
             ],
             k,
-            "\u0644\u0627 \u062A\u0648\u062C\u062F \u062F\u0641\u0639\u0627\u062A \u0639\u0644\u0649 \u0627\u0644\u0645\u0634\u0627\u0631\u064A\u0639",
+            "لا توجد دفعات على المشاريع",
           ),
         )),
         (p += l(
-          "\u062F\u0641\u0639\u0627\u062A \u0645\u0628\u0627\u0634\u0631\u0629 (\u0628\u062F\u0648\u0646 \u0645\u0634\u0631\u0648\u0639)",
+          "دفعات مباشرة (بدون مشروع)",
           o(
             [
-              "\u0627\u0644\u062A\u0627\u0631\u064A\u062E",
-              "\u0627\u0644\u0628\u064A\u0627\u0646",
-              "\u0627\u0644\u0645\u0628\u0644\u063A",
+              "التاريخ",
+              "البيان",
+              "المبلغ",
             ],
             M,
-            "\u0644\u0627 \u062A\u0648\u062C\u062F \u062F\u0641\u0639\u0627\u062A \u0645\u0628\u0627\u0634\u0631\u0629",
+            "لا توجد دفعات مباشرة",
           ),
         )));
       const s = q + U - X - I;
@@ -4235,23 +4320,23 @@
         (w = s <= 0),
         (m =
           s > 0
-            ? "\u0627\u0644\u0645\u0633\u062A\u062D\u0642 \u0639\u0644\u0649 \u0627\u0644\u0632\u0628\u0648\u0646"
+            ? "المستحق على الزبون"
             : s < 0
-              ? "\u0631\u0635\u064A\u062F \u0644\u0644\u0632\u0628\u0648\u0646"
-              : "\u0627\u0644\u0631\u0635\u064A\u062F"),
-        (p += `<div class="summary">${c("\u0627\u0644\u0631\u0635\u064A\u062F \u0627\u0644\u064A\u062F\u0648\u064A", N(q))}${c("\u0628\u0627\u0642\u064A \u0627\u0644\u0645\u0634\u0627\u0631\u064A\u0639", N(U))}${X > 0 ? c("\u0631\u0635\u064A\u062F \u0641\u0627\u0626\u0636 \u0645\u0634\u0627\u0631\u064A\u0639 \u0645\u0643\u062A\u0645\u0644\u0629 (\u2212)", N(X), "good") : ""}${I > 0 ? c("\u062F\u0641\u0639\u0627\u062A \u0645\u0628\u0627\u0634\u0631\u0629 (\u2212)", N(I), "good") : ""}${c(m, N(u), "main")}</div>`));
+              ? "رصيد للزبون"
+              : "الرصيد"),
+        (p += `<div class="summary">${c("الرصيد اليدوي", N(q))}${c("باقي المشاريع", N(U))}${X > 0 ? c("رصيد فائض مشاريع مكتملة (−)", N(X), "good") : ""}${I > 0 ? c("دفعات مباشرة (−)", N(I), "good") : ""}${c(m, N(u), "main")}</div>`));
     }
     const x =
         (d
-          ? "\u0643\u0634\u0641 \u062D\u0633\u0627\u0628 \u0645\u0648\u0631\u0651\u062F"
-          : "\u0643\u0634\u0641 \u062D\u0633\u0627\u0628 \u0632\u0628\u0648\u0646") +
+          ? "كشف حساب مورّد"
+          : "كشف حساب زبون") +
         " - " +
         (a.name || ""),
       h = new URL("Earthlog.jpeg", window.location.href).href,
       $ = window.open("", "_blank", "width=900,height=1000");
     if (!$) {
       G(
-        "\u064A\u0631\u062C\u0649 \u0627\u0644\u0633\u0645\u0627\u062D \u0628\u0627\u0644\u0646\u0648\u0627\u0641\u0630 \u0627\u0644\u0645\u0646\u0628\u062B\u0642\u0629 \u0644\u0637\u0628\u0627\u0639\u0629 \u0627\u0644\u0643\u0634\u0641.",
+        "يرجى السماح بالنوافذ المنبثقة لطباعة الكشف.",
       );
       return;
     }
@@ -4296,12 +4381,12 @@
     .footer{margin-top:14px;padding:7px;background:var(--brand-dark);color:#fff;text-align:center;font-size:10.5px;font-weight:700;border-radius:8px}
     @media print{body{background:#fff}.page{margin:0;width:auto;padding:0}.topline{margin:0 0 6mm}}
   </style></head><body><main class="page"><div class="topline"></div>
-    <header class="header"><div class="identity"><img class="logo" onerror="this.style.display='none'" src="${h}" alt="" /><div><div class="company">${Pe}</div><div class="address">\u0644\u064A\u0628\u064A\u0627 - \u0637\u0631\u0627\u0628\u0644\u0633 - \u0639\u064A\u0646 \u0632\u0627\u0631\u0629 - \u0628\u062C\u0627\u0646\u0628 \u0634\u064A\u0644 \u0627\u0644\u0628\u0631\u0642\u0627\u0646</div></div></div><div class="meta">\u062A\u0627\u0631\u064A\u062E \u0627\u0644\u0643\u0634\u0641<br><b>${Z()}</b></div></header>
-    <div class="title-row"><h1 class="title">${d ? "\u0643\u0634\u0641 \u062D\u0633\u0627\u0628 \u0645\u0648\u0631\u0651\u062F" : "\u0643\u0634\u0641 \u062D\u0633\u0627\u0628 \u0632\u0628\u0648\u0646"}</h1><span class="badge">${m}: ${N(u)} \u062F\u064A\u0646\u0627\u0631</span></div>
-    <div class="party"><div><span>${d ? "\u0627\u0633\u0645 \u0627\u0644\u0645\u0648\u0631\u0651\u062F" : "\u0627\u0633\u0645 \u0627\u0644\u0632\u0628\u0648\u0646"}</span><strong>${Y(a.name || "")}</strong></div>${a.phone ? `<div><span>\u0627\u0644\u0647\u0627\u062A\u0641</span><strong>${Y(a.phone)}</strong></div>` : ""}</div>
+    <header class="header"><div class="identity"><img class="logo" onerror="this.style.display='none'" src="${h}" alt="" /><div><div class="company">${Pe}</div><div class="address">ليبيا - طرابلس - عين زارة - بجانب شيل البرقان</div></div></div><div class="meta">تاريخ الكشف<br><b>${Z()}</b></div></header>
+    <div class="title-row"><h1 class="title">${d ? "كشف حساب مورّد" : "كشف حساب زبون"}</h1><span class="badge">${m}: ${N(u)} دينار</span></div>
+    <div class="party"><div><span>${d ? "اسم المورّد" : "اسم الزبون"}</span><strong>${Y(a.name || "")}</strong></div>${a.phone ? `<div><span>الهاتف</span><strong>${Y(a.phone)}</strong></div>` : ""}</div>
     ${p}
-    <div class="words">${m}: ${Y(Fe(u))} \u062F\u064A\u0646\u0627\u0631 \u0644\u064A\u0628\u064A \u0641\u0642\u0637 \u0644\u0627 \u063A\u064A\u0631</div>
-    <div class="signatures"><div><div class="signature-line">\u062A\u0648\u0642\u064A\u0639 \u0627\u0644\u0645\u062D\u0627\u0633\u0628</div></div><div><div class="signature-line">\u062A\u0648\u0642\u064A\u0639 ${d ? "\u0627\u0644\u0645\u0648\u0631\u0651\u062F" : "\u0627\u0644\u0632\u0628\u0648\u0646"}</div></div></div>
+    <div class="words">${m}: ${Y(Fe(u))} دينار ليبي فقط لا غير</div>
+    <div class="signatures"><div><div class="signature-line">توقيع المحاسب</div></div><div><div class="signature-line">توقيع ${d ? "المورّد" : "الزبون"}</div></div></div>
     <div class="footer">${Pe}</div>
   </main></body></html>`;
     ($.document.open(), $.document.write(B), $.document.close());
@@ -4330,13 +4415,13 @@
     const o = Ie(a, i).filter((F) => re(F.date) === e),
       l = r.filter((F) => re(F.date) === e),
       c = t.filter((F) => re(F.date) === e),
-      p = o.reduce((F, U) => F + Number(U.amount || 0), 0),
-      m = l.reduce((F, U) => F + Number(U.amount || 0), 0),
-      u = c.reduce((F, U) => F + Number(U.amount || 0), 0),
+      p = o.reduce((F, U) => __r3(F + Number(U.amount || 0)), 0),
+      m = l.reduce((F, U) => __r3(F + Number(U.amount || 0)), 0),
+      u = c.reduce((F, U) => __r3(F + Number(U.amount || 0)), 0),
       w = He(t, b, e),
       x = p - m - w,
-      h = d.reduce((F, U) => F + Math.max(0, Oe(U, a, i).total), 0),
-      $ = b.reduce((F, U) => F + Se(U, t).owed, 0),
+      h = d.reduce((F, U) => __r3(F + Math.max(0, Oe(U, a, i).total)), 0),
+      $ = b.reduce((F, U) => __r3(F + Se(U, t).owed), 0),
       B = new Date(`${e}-01T00:00`).toLocaleDateString("ar-LY", {
         year: "numeric",
         month: "long",
@@ -4345,21 +4430,21 @@
       T = window.open("", "_blank", "width=900,height=1000");
     if (!T) {
       G(
-        "\u064A\u0631\u062C\u0649 \u0627\u0644\u0633\u0645\u0627\u062D \u0628\u0627\u0644\u0646\u0648\u0627\u0641\u0630 \u0627\u0644\u0645\u0646\u0628\u062B\u0642\u0629 \u0644\u0637\u0628\u0627\u0639\u0629 \u0627\u0644\u062A\u0642\u0631\u064A\u0631.",
+        "يرجى السماح بالنوافذ المنبثقة لطباعة التقرير.",
       );
       return;
     }
     const f = (F, U, X = "") =>
         `<div class="summary-row ${X}"><span>${F}</span><strong>${N(U)}</strong></div>`,
-      O = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="UTF-8" /><title>\u0627\u0644\u062A\u0642\u0631\u064A\u0631 \u0627\u0644\u0645\u0627\u0644\u064A \u0627\u0644\u0634\u0647\u0631\u064A - ${Y(B)}</title><style>
+      O = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="UTF-8" /><title>التقرير المالي الشهري - ${Y(B)}</title><style>
     @page{size:A4 portrait;margin:10mm}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
     body{margin:0;background:#eef2f1;color:#17212b;font-family:'Cairo',Arial,Tahoma,sans-serif;font-size:12px}.page{width:210mm;margin:0 auto;background:#fff;padding:8mm 12mm 10mm}.topline{height:5mm;margin:-8mm -12mm 6mm;background:linear-gradient(90deg,#0b3e42,#125b5f,#d8a84e)}
     .header{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #dce6e7;padding-bottom:10px}.identity{display:flex;align-items:center;gap:12px}.logo{width:54px;height:54px;border-radius:12px;object-fit:cover}.company{font-size:19px;font-weight:800;color:#0b3e42}.subtitle,.meta,.period{font-size:11px;color:#64727d}.title{font-size:20px;font-weight:800;color:#0b3e42;margin:16px 0 4px}
     .summary{border:1px solid #dce6e7;border-radius:12px;overflow:hidden;margin-bottom:16px}.summary-row{display:flex;justify-content:space-between;padding:8px 12px;border-bottom:1px solid #dce6e7}.summary-row:last-child{border-bottom:0}.summary-row.main{background:#125b5f;color:#fff;font-size:14px}.summary-row.debt{background:#fff5f1;color:#a04336}
     .section-title{font-size:14px;font-weight:800;color:#0b3e42;margin:14px 0 6px}table{width:100%;border-collapse:collapse;border:1px solid #dce6e7}th{background:#0b3e42;color:#fff;padding:7px 5px}td{padding:6px 5px;border-top:1px solid #dce6e7;text-align:center}td.name{text-align:right}tbody tr:nth-child(even) td{background:#f8fbfa}.footer{margin-top:22px;text-align:center;color:#64727d;font-size:10px}@media print{body{background:#fff}.page{width:auto;margin:0;padding:0}.topline{margin:0 0 6mm}}
-  </style></head><body><main class="page"><div class="topline"></div><header class="header"><div class="identity"><img class="logo" onerror="this.style.display='none'" src="${S}" alt="\u0627\u0644\u0634\u0639\u0627\u0631"/><div><div class="company">${Pe}</div></div></div><div class="meta">\u062A\u0627\u0631\u064A\u062E \u0627\u0644\u0637\u0628\u0627\u0639\u0629<br/><strong>${ut(Le())}</strong></div></header>
-    <h1 class="title">\u0627\u0644\u062A\u0642\u0631\u064A\u0631 \u0627\u0644\u0645\u0627\u0644\u064A \u0627\u0644\u0634\u0647\u0631\u064A</h1><div class="period">\u0639\u0646 \u0634\u0647\u0631 ${Y(B)}</div><section class="summary">${f("\u0625\u062C\u0645\u0627\u0644\u064A \u0627\u0644\u0648\u0627\u0631\u062F\u0627\u062A", p)}${f("\u0625\u062C\u0645\u0627\u0644\u064A \u0627\u0644\u0645\u0635\u0627\u0631\u064A\u0641", m)}${f("\u0625\u062C\u0645\u0627\u0644\u064A \u0627\u0644\u0641\u0648\u0627\u062A\u064A\u0631", u)}${f("\u0627\u0644\u0641\u0648\u0627\u062A\u064A\u0631 \u0627\u0644\u0645\u062F\u0641\u0648\u0639\u0629 \u0641\u0639\u0644\u064A\u064B\u0627", w)}${f("\u0627\u0644\u0635\u0627\u0641\u064A \u0627\u0644\u0646\u0642\u062F\u064A", x, "main")}${f("\u0625\u062C\u0645\u0627\u0644\u064A \u0645\u0633\u062A\u062D\u0642\u0627\u062A\u0646\u0627 \u0639\u0644\u0649 \u0627\u0644\u0639\u0645\u0644\u0627\u0621", h, "debt")}${f("\u0625\u062C\u0645\u0627\u0644\u064A \u0645\u0633\u062A\u062D\u0642\u0627\u062A \u0627\u0644\u0645\u0648\u0631\u062F\u064A\u0646", $, "debt")}</section>
-    <div class="section-title">\u0645\u0644\u062E\u0635 \u0627\u0644\u0634\u0647\u0631</div><table><thead><tr><th>\u0627\u0644\u0646\u0648\u0639</th><th>\u0639\u062F\u062F \u0627\u0644\u0639\u0645\u0644\u064A\u0627\u062A</th><th>\u0627\u0644\u0625\u062C\u0645\u0627\u0644\u064A</th></tr></thead><tbody><tr><td class="name">\u0627\u0644\u0648\u0627\u0631\u062F\u0627\u062A</td><td>${o.length}</td><td>${N(p)}</td></tr><tr><td class="name">\u0627\u0644\u0645\u0635\u0627\u0631\u064A\u0641</td><td>${l.length}</td><td>${N(m)}</td></tr><tr><td class="name">\u0627\u0644\u0641\u0648\u0627\u062A\u064A\u0631</td><td>${c.length}</td><td>${N(u)}</td></tr></tbody></table><div class="footer">\u062A\u0645 \u0625\u0646\u0634\u0627\u0621 \u0647\u0630\u0627 \u0627\u0644\u062A\u0642\u0631\u064A\u0631 \u0622\u0644\u064A\u064B\u0627 \u0645\u0646 \u0646\u0638\u0627\u0645 \u0627\u0644\u062D\u0633\u0627\u0628\u0627\u062A.</div></main></body></html>`;
+  </style></head><body><main class="page"><div class="topline"></div><header class="header"><div class="identity"><img class="logo" onerror="this.style.display='none'" src="${S}" alt="الشعار"/><div><div class="company">${Pe}</div></div></div><div class="meta">تاريخ الطباعة<br/><strong>${ut(Le())}</strong></div></header>
+    <h1 class="title">التقرير المالي الشهري</h1><div class="period">عن شهر ${Y(B)}</div><section class="summary">${f("إجمالي الواردات", p)}${f("إجمالي المصاريف", m)}${f("إجمالي الفواتير", u)}${f("الفواتير المدفوعة فعليًا", w)}${f("الصافي النقدي", x, "main")}${f("إجمالي مستحقاتنا على العملاء", h, "debt")}${f("إجمالي مستحقات الموردين", $, "debt")}</section>
+    <div class="section-title">ملخص الشهر</div><table><thead><tr><th>النوع</th><th>عدد العمليات</th><th>الإجمالي</th></tr></thead><tbody><tr><td class="name">الواردات</td><td>${o.length}</td><td>${N(p)}</td></tr><tr><td class="name">المصاريف</td><td>${l.length}</td><td>${N(m)}</td></tr><tr><td class="name">الفواتير</td><td>${c.length}</td><td>${N(u)}</td></tr></tbody></table><div class="footer">تم إنشاء هذا التقرير آليًا من نظام الحسابات.</div></main></body></html>`;
     (T.document.write(O), T.document.close());
     let C = !1;
     const q = () => {
@@ -4397,7 +4482,7 @@
     const o = () => {
       if (!H(i) || Number(i) > e) {
         G(
-          "\u0623\u062F\u062E\u0644 \u0645\u0628\u0644\u063A\u064B\u0627 \u0645\u0648\u062C\u0628\u064B\u0627 \u0644\u0627 \u064A\u062A\u062C\u0627\u0648\u0632 \u0627\u0644\u0628\u0627\u0642\u064A.",
+          "أدخل مبلغًا موجبًا لا يتجاوز الباقي.",
         );
         return;
       }
@@ -4415,7 +4500,7 @@
           className: "text-sm font-medium",
           style: { color: "var(--text-body)" },
         },
-        "\u0627\u0644\u062A\u063A\u0627\u0636\u064A \u0639\u0646 \u062C\u0632\u0621 \u0645\u0646 \u0627\u0644\u0645\u0628\u0644\u063A",
+        "التغاضي عن جزء من المبلغ",
       ),
       e > 0 &&
         React.createElement(
@@ -4426,13 +4511,13 @@
             { className: "flex gap-2" },
             React.createElement(E, {
               type: "number",
-              placeholder: `\u0627\u0644\u0645\u0628\u0644\u063A (\u0627\u0644\u0628\u0627\u0642\u064A ${N(e)})`,
+              placeholder: `المبلغ (الباقي ${N(e)})`,
               value: i,
               onChange: (l) => d(l.target.value),
             }),
             React.createElement(E, {
               placeholder:
-                "\u0633\u0628\u0628 (\u0627\u062E\u062A\u064A\u0627\u0631\u064A)",
+                "سبب (اختياري)",
               value: b,
               onChange: (l) => v(l.target.value),
             }),
@@ -4443,12 +4528,12 @@
             React.createElement(
               he,
               { onClick: o },
-              "\u062A\u063A\u0627\u0636\u064A \u0639\u0646 \u0627\u0644\u0645\u0628\u0644\u063A",
+              "تغاضي عن المبلغ",
             ),
             React.createElement(
               he,
               { onClick: () => d(String(e)) },
-              "\u0643\u0627\u0645\u0644 \u0627\u0644\u0628\u0627\u0642\u064A",
+              "كامل الباقي",
             ),
           ),
         ),
@@ -4462,13 +4547,13 @@
           React.createElement(
             "span",
             null,
-            "\u0625\u062C\u0645\u0627\u0644\u064A \u0627\u0644\u0645\u062A\u063A\u0627\u0636\u0649 \u0639\u0646\u0647: ",
+            "إجمالي المتغاضى عنه: ",
             N(a),
           ),
           React.createElement(
             "button",
             { onClick: r, style: { color: "var(--danger)" } },
-            "\u0625\u0644\u063A\u0627\u0621 \u0627\u0644\u062A\u063A\u0627\u0636\u064A",
+            "إلغاء التغاضي",
           ),
         ),
     );
@@ -4491,6 +4576,7 @@
       $ = ye(null),
       B = ye(null);
     be(() => m(e), [e.id]);
+    const __delBlock = FD.projects.projectDeleteBlockers(p, o);
     const S = () => {
         ($.current && clearTimeout($.current),
           ($.current = null),
@@ -4545,12 +4631,12 @@
         }),
       k =
         q.remaining > 0
-          ? "\u0627\u0644\u0628\u0627\u0642\u064A"
+          ? "الباقي"
           : q.surplus > 0
-            ? "\u0631\u0635\u064A\u062F \u0644\u0644\u0632\u0628\u0648\u0646"
+            ? "رصيد للزبون"
             : q.advance > 0
-              ? "\u0645\u0642\u062F\u0651\u0645 \u0632\u0627\u0626\u062F"
-              : "\u0627\u0644\u062D\u0627\u0644\u0629",
+              ? "مقدّم زائد"
+              : "الحالة",
       j =
         q.remaining > 0
           ? N(q.remaining)
@@ -4559,14 +4645,14 @@
             : q.advance > 0
               ? N(q.advance)
               : q.settled
-                ? "\u062E\u0627\u0644\u0635"
-                : "\u0628\u0627\u0646\u062A\u0638\u0627\u0631 \u0627\u0644\u0643\u064A\u0644",
+                ? "خالص"
+                : "بانتظار الكيل",
       I = q.remaining > 0 ? "var(--danger)" : "var(--success)",
       M = q.remaining > 0 ? "var(--warn-bg)" : "var(--good-bg)";
     return React.createElement(
       ce,
       {
-        title: `\u0645\u0634\u0631\u0648\u0639 \u2014 ${p.customerName}`,
+        title: `مشروع — ${p.customerName}`,
         onClose: O,
         wide: !0,
       },
@@ -4576,17 +4662,17 @@
         [
           {
             k: "info",
-            l: "\u0627\u0644\u0645\u0639\u0644\u0648\u0645\u0627\u062A",
+            l: "المعلومات",
             icon: "user",
           },
           {
             k: "items",
-            l: "\u0627\u0644\u0645\u0646\u062A\u062C\u0627\u062A \u0627\u0644\u0645\u0631\u0633\u0644\u0629",
+            l: "المنتجات المرسلة",
             icon: "truck",
           },
           {
             k: "measure",
-            l: "\u0627\u0644\u0645\u0643\u0627\u064A\u064A\u0644",
+            l: "المكاييل",
             icon: "ruler",
           },
         ].map((s) =>
@@ -4626,7 +4712,7 @@
             React.createElement(
               R,
               null,
-              "\u0627\u0644\u0639\u0645\u064A\u0644",
+              "العميل",
             ),
             React.createElement(yt, {
               customers: b,
@@ -4650,7 +4736,7 @@
               React.createElement(
                 R,
                 null,
-                "\u0631\u0642\u0645 \u0627\u0644\u0647\u0627\u062A\u0641 \u0644\u0647\u0630\u0627 \u0627\u0644\u0645\u0634\u0631\u0648\u0639",
+                "رقم الهاتف لهذا المشروع",
               ),
               React.createElement(E, {
                 value: p.phone,
@@ -4663,7 +4749,7 @@
               React.createElement(
                 R,
                 null,
-                "\u0627\u0644\u0645\u0648\u0642\u0639",
+                "الموقع",
               ),
               React.createElement(E, {
                 value: p.location,
@@ -4676,7 +4762,7 @@
               React.createElement(
                 R,
                 null,
-                "\u0646\u0648\u0639 \u0627\u0644\u0645\u0646\u062A\u062C",
+                "نوع المنتج",
               ),
               React.createElement(
                 me,
@@ -4693,7 +4779,7 @@
               React.createElement(
                 R,
                 null,
-                "\u062A\u0627\u0631\u064A\u062E \u0627\u0644\u0625\u0646\u0634\u0627\u0621",
+                "تاريخ الإنشاء",
               ),
               React.createElement(E, {
                 type: "date",
@@ -4708,7 +4794,7 @@
             React.createElement(
               R,
               null,
-              "\u0627\u0644\u062D\u0627\u0644\u0629",
+              "الحالة",
             ),
             React.createElement(
               me,
@@ -4718,7 +4804,7 @@
                   f({
                     status: s.target.value,
                     completedAt:
-                      s.target.value === "\u0645\u0643\u062A\u0645\u0644"
+                      s.target.value === "مكتمل"
                         ? p.completedAt || Z()
                         : null,
                   }),
@@ -4731,7 +4817,7 @@
                 className: "text-xs mt-1",
                 style: { color: "var(--text-muted)" },
               },
-              "\u062A\u062A\u062D\u062F\u0651\u062B \u0647\u0630\u0647 \u0627\u0644\u062D\u0627\u0644\u0629 \u062A\u0644\u0642\u0627\u0626\u064A\u064B\u0627: \xAB\u0642\u064A\u062F \u0627\u0644\u062A\u0646\u0641\u064A\u0630\xBB \u0639\u0646\u062F \u0623\u0648\u0644 \u062D\u0631\u0643\u0629 \u0628\u0636\u0627\u0639\u0629\u060C \u0648\xAB\u0645\u0643\u062A\u0645\u0644\xBB \u0639\u0646\u062F \u0623\u0648\u0644 \u0643\u064A\u0644 \u2014 \u0648\u064A\u0645\u0643\u0646\u0643 \u062A\u0639\u062F\u064A\u0644\u0647\u0627 \u064A\u062F\u0648\u064A\u064B\u0627 \u0639\u0646\u062F \u0627\u0644\u062D\u0627\u062C\u0629.",
+              "تتحدّث هذه الحالة تلقائيًا: \xABقيد التنفيذ\xBB عند أول حركة بضاعة، و\xABمكتمل\xBB عند أول كيل — ويمكنك تعديلها يدويًا عند الحاجة.",
             ),
           ),
           React.createElement(
@@ -4740,7 +4826,7 @@
             React.createElement(
               R,
               null,
-              "\u0645\u0644\u0627\u062D\u0638\u0627\u062A",
+              "ملاحظات",
             ),
             React.createElement("textarea", {
               value: p.notes,
@@ -4767,7 +4853,7 @@
               React.createElement(
                 "div",
                 { className: "text-xs", style: { color: "var(--text-muted)" } },
-                "\u0627\u0644\u062A\u0643\u0644\u0641\u0629 \u0627\u0644\u0625\u062C\u0645\u0627\u0644\u064A\u0629",
+                "التكلفة الإجمالية",
               ),
               React.createElement(
                 "div",
@@ -4787,7 +4873,7 @@
               React.createElement(
                 "div",
                 { className: "text-xs", style: { color: "var(--text-muted)" } },
-                "\u0627\u0644\u0648\u0627\u0635\u0644",
+                "الواصل",
               ),
               React.createElement(
                 "div",
@@ -4811,7 +4897,7 @@
                     className: "text-xs",
                     style: { color: "var(--text-muted)" },
                   },
-                  "\u0645\u062A\u063A\u0627\u0636\u0649 \u0639\u0646\u0647",
+                  "متغاضى عنه",
                 ),
                 React.createElement(
                   "div",
@@ -4849,7 +4935,7 @@
                 className: "text-sm font-medium",
                 style: { color: "var(--text-body)" },
               },
-              "\u062F\u0641\u0639\u0627\u062A \u0627\u0644\u0645\u0634\u0631\u0648\u0639",
+              "دفعات المشروع",
             ),
             F.length === 0
               ? React.createElement(
@@ -4858,7 +4944,7 @@
                     className: "text-xs",
                     style: { color: "var(--text-muted)" },
                   },
-                  "\u0644\u0627 \u062A\u0648\u062C\u062F \u062F\u0641\u0639\u0627\u062A \u0645\u0633\u062C\u0651\u0644\u0629 \u0644\u0647\u0630\u0627 \u0627\u0644\u0645\u0634\u0631\u0648\u0639.",
+                  "لا توجد دفعات مسجّلة لهذا المشروع.",
                 )
               : F.map((s) => {
                   const g = s.paymentId || s.id;
@@ -4888,7 +4974,7 @@
                           style: { color: "var(--text-muted)" },
                         },
                         s.date ||
-                          "\u0628\u062F\u0648\u0646 \u062A\u0627\u0631\u064A\u062E",
+                          "بدون تاريخ",
                         s.description ? " \xB7 " + s.description : "",
                       ),
                     ),
@@ -4899,17 +4985,17 @@
                         ? React.createElement(
                             se,
                             { bg: "var(--divider)", fg: "var(--text-muted)" },
-                            "\u063A\u064A\u0631 \u0645\u062D\u062A\u0633\u0628 \u0643\u0640\u0648\u0627\u0631\u062F",
+                            "غير محتسب كـوارد",
                           )
                         : React.createElement(
                             se,
                             { bg: "var(--good-bg)", fg: "var(--success)" },
-                            "\u0645\u062D\u062A\u0633\u0628 \u0643\u0640\u0648\u0627\u0631\u062F",
+                            "محتسب كـوارد",
                           ),
                       x === g
                         ? React.createElement(ge, {
                             label:
-                              "\u062D\u0630\u0641 \u0627\u0644\u062F\u0641\u0639\u0629\u061F",
+                              "حذف الدفعة؟",
                             onConfirm: () => X(s),
                             onCancel: () => h(null),
                           })
@@ -4921,7 +5007,7 @@
                               style: { color: "var(--danger)" },
                             },
                             React.createElement(D, { name: "trash", size: 13 }),
-                            " \u062D\u0630\u0641",
+                            " حذف",
                           ),
                     ),
                   );
@@ -4936,22 +5022,22 @@
               he,
               { onClick: () => Ot(p, o), tone: "invoice" },
               React.createElement(D, { name: "printer", size: 14 }),
-              " \u0637\u0628\u0627\u0639\u0629 \u0641\u0627\u062A\u0648\u0631\u0629 \u0627\u0644\u0642\u064A\u0627\u0633",
+              " طباعة فاتورة القياس",
             ),
           ),
-          p.status !== "\u0645\u0643\u062A\u0645\u0644" &&
+          p.status !== "مكتمل" &&
             React.createElement(
               K,
               {
                 full: !0,
                 onClick: () =>
                   f({
-                    status: "\u0645\u0643\u062A\u0645\u0644",
+                    status: "مكتمل",
                     completedAt: Z(),
                   }),
               },
               React.createElement(D, { name: "check", size: 16 }),
-              " \u0625\u0646\u0647\u0627\u0621 \u0627\u0644\u0645\u0634\u0631\u0648\u0639 \u064A\u062F\u0648\u064A\u064B\u0627",
+              " إنهاء المشروع يدويًا",
             ),
           React.createElement(Jt, { project: p, onAdd: U }),
           React.createElement(Ut, {
@@ -4966,10 +5052,16 @@
               className: "pt-3 border-t flex justify-end",
               style: { borderColor: "var(--card-border)" },
             },
-            u
+            __delBlock.length
+              ? React.createElement(
+                  "div",
+                  { className: "text-xs text-right", style: { color: "var(--danger)" } },
+                  "لا يمكن حذف هذا المشروع لأن فيه: " + __delBlock.join("، ") + ". احذف الدفعات أولًا (كل واحدة بتأكيدها) إن كان الحذف مقصودًا.",
+                )
+              : u
               ? React.createElement(ge, {
                   label:
-                    "\u062D\u0630\u0641 \u0627\u0644\u0645\u0634\u0631\u0648\u0639 \u0646\u0647\u0627\u0626\u064A\u064B\u0627\u061F",
+                    "حذف المشروع نهائيًا؟",
                   onConfirm: C,
                   onCancel: () => w(!1),
                 })
@@ -4981,7 +5073,7 @@
                     style: { color: "var(--danger)" },
                   },
                   React.createElement(D, { name: "trash", size: 13 }),
-                  " \u062D\u0630\u0641 \u0627\u0644\u0645\u0634\u0631\u0648\u0639",
+                  " حذف المشروع",
                 ),
           ),
         ),
@@ -5007,7 +5099,7 @@
           style: { color: "var(--text-body)" },
         },
         React.createElement(D, { name: "wallet", size: 14 }),
-        " \u062A\u0633\u062C\u064A\u0644 \u0648\u0627\u0631\u062F \u0645\u0646 \u0627\u0644\u0632\u0628\u0648\u0646",
+        " تسجيل وارد من الزبون",
       ),
       React.createElement(
         "div",
@@ -5015,13 +5107,13 @@
         React.createElement(E, {
           type: "number",
           placeholder:
-            "\u0627\u0644\u0645\u0628\u0644\u063A \u0627\u0644\u0645\u0633\u062A\u0644\u0645",
+            "المبلغ المستلم",
           value: t,
           onChange: (p) => r(p.target.value),
         }),
         React.createElement(E, {
           placeholder:
-            "\u0645\u0644\u0627\u062D\u0638\u0629 (\u0627\u062E\u062A\u064A\u0627\u0631\u064A)",
+            "ملاحظة (اختياري)",
           value: i,
           onChange: (p) => d(p.target.value),
         }),
@@ -5032,7 +5124,7 @@
         React.createElement(
           R,
           null,
-          "\u0627\u0644\u062A\u0627\u0631\u064A\u062E \u0648\u0627\u0644\u0633\u0627\u0639\u0629",
+          "التاريخ والساعة",
         ),
         React.createElement(E, {
           type: "datetime-local",
@@ -5051,7 +5143,7 @@
           checked: o,
           onChange: (p) => l(p.target.checked),
         }),
-        " \u0627\u062D\u062A\u0633\u0627\u0628 \u0627\u0644\u062F\u0641\u0639\u0629 \u0636\u0645\u0646 \u0627\u0644\u0648\u0627\u0631\u062F\u0627\u062A",
+        " احتساب الدفعة ضمن الواردات",
       ),
       React.createElement(
         he,
@@ -5059,7 +5151,7 @@
           onClick: () => {
             if (!H(t)) {
               G(
-                "\u0623\u062F\u062E\u0644 \u0645\u0628\u0644\u063A\u064B\u0627 \u0645\u0648\u062C\u0628\u064B\u0627.",
+                "أدخل مبلغًا موجبًا.",
               );
               return;
             }
@@ -5070,7 +5162,7 @@
               includeInIncome: o,
               description:
                 i.trim() ||
-                "\u062F\u0641\u0639\u0629 \u0645\u0646 \u0627\u0644\u0632\u0628\u0648\u0646",
+                "دفعة من الزبون",
             }),
               r(""),
               d(""),
@@ -5079,21 +5171,21 @@
           },
         },
         React.createElement(D, { name: "plus", size: 14 }),
-        " \u0625\u0636\u0627\u0641\u0629 \u0627\u0644\u062F\u0641\u0639\u0629",
+        " إضافة الدفعة",
       ),
     );
   }
   function Vt({ project: e, update: a }) {
-    const [t, r] = y("\u0625\u0631\u0633\u0627\u0644"),
+    const [t, r] = y("إرسال"),
       [i, d] = y(""),
       [b, v] = y(""),
-      [o, l] = y("\u0643\u064A\u0633"),
+      [o, l] = y("كيس"),
       [c, p] = y(null),
       m = e.items || [],
       u = () => {
         if (!i.trim() || !H(b)) {
           G(
-            "\u0623\u062F\u062E\u0644 \u0643\u0645\u064A\u0629 \u0645\u0648\u062C\u0628\u0629.",
+            "أدخل كمية موجبة.",
           );
           return;
         }
@@ -5110,9 +5202,9 @@
             ...m,
           ],
         };
-        (e.status === "\u062C\u062F\u064A\u062F" &&
+        (e.status === "جديد" &&
           ($.status =
-            "\u0642\u064A\u062F \u0627\u0644\u062A\u0646\u0641\u064A\u0630"),
+            "قيد التنفيذ"),
           a($),
           d(""),
           v(""));
@@ -5142,34 +5234,34 @@
             { value: t, onChange: (h) => r(h.target.value) },
             React.createElement(
               "option",
-              { value: "\u0625\u0631\u0633\u0627\u0644" },
-              "\u0625\u0631\u0633\u0627\u0644",
+              { value: "إرسال" },
+              "إرسال",
             ),
             React.createElement(
               "option",
-              { value: "\u0645\u0631\u062A\u062C\u0639" },
-              "\u0645\u0631\u062A\u062C\u0639",
+              { value: "مرتجع" },
+              "مرتجع",
             ),
             React.createElement(
               "option",
-              { value: "\u0625\u0636\u0627\u0641\u0629" },
-              "\u0625\u0636\u0627\u0641\u0629",
+              { value: "إضافة" },
+              "إضافة",
             ),
           ),
           React.createElement(E, {
             list: "item-suggestions",
             placeholder:
-              "\u0627\u0633\u0645 \u0627\u0644\u0645\u0627\u062F\u0629",
+              "اسم المادة",
             value: i,
             onChange: (h) => d(h.target.value),
           }),
           React.createElement(
             me,
             { value: o, onChange: (h) => l(h.target.value) },
-            React.createElement("option", null, "\u0643\u064A\u0633"),
-            React.createElement("option", null, "\u0644\u062A\u0631"),
-            React.createElement("option", null, "\u0645"),
-            React.createElement("option", null, "\u0642\u0637\u0639\u0629"),
+            React.createElement("option", null, "كيس"),
+            React.createElement("option", null, "لتر"),
+            React.createElement("option", null, "م"),
+            React.createElement("option", null, "قطعة"),
           ),
         ),
         React.createElement(
@@ -5182,7 +5274,7 @@
           { className: "flex gap-2" },
           React.createElement(E, {
             type: "number",
-            placeholder: "\u0627\u0644\u0643\u0645\u064A\u0629",
+            placeholder: "الكمية",
             value: b,
             onChange: (h) => v(h.target.value),
           }),
@@ -5190,7 +5282,7 @@
             K,
             { onClick: u },
             React.createElement(D, { name: "plus", size: 16 }),
-            " \u062A\u0633\u062C\u064A\u0644",
+            " تسجيل",
           ),
         ),
       ),
@@ -5198,7 +5290,7 @@
         ? React.createElement(ae, {
             icon: "truck",
             title:
-              "\u0644\u0627 \u062A\u0648\u062C\u062F \u062D\u0631\u0643\u0627\u062A \u0628\u0636\u0627\u0639\u0629 \u0645\u0633\u062C\u0651\u0644\u0629",
+              "لا توجد حركات بضاعة مسجّلة",
           })
         : React.createElement(
             "div",
@@ -5281,7 +5373,7 @@
   function Gt({ project: e, update: a }) {
     const [t, r] = y(""),
       [i, d] = y([
-        { label: "\u062A\u0643\u0633", quantity: "", unitPrice: "", total: "" },
+        { label: "تكس", quantity: "", unitPrice: "", total: "" },
       ]),
       [b, v] = y(null),
       [o, l] = y(null),
@@ -5294,7 +5386,7 @@
       x = () => {
         if (!t.trim()) {
           G(
-            "\u0623\u062F\u062E\u0644 \u0627\u0633\u0645 \u0627\u0644\u0639\u0627\u0645\u0644.",
+            "أدخل اسم العامل.",
           );
           return;
         }
@@ -5314,7 +5406,7 @@
           }));
         if (S.length === 0) {
           G(
-            "\u0623\u062F\u062E\u0644 \u0628\u0646\u0648\u062F \u0642\u064A\u0627\u0633 \u0635\u062D\u064A\u062D\u0629 \u0648\u0628\u0642\u064A\u0645 \u063A\u064A\u0631 \u0633\u0627\u0644\u0628\u0629.",
+            "أدخل بنود قياس صحيحة وبقيم غير سالبة.",
           );
           return;
         }
@@ -5324,20 +5416,20 @@
             date: (T == null ? void 0 : T.date) || Z(),
             workerName: t.trim(),
             entries: S,
-            totalAmount: S.reduce((C, q) => C + q.total, 0),
+            totalAmount: S.reduce((C, q) => __r3(C + q.total), 0),
           },
           O = {
             measurements: T ? c.map((C) => (C.id === o ? f : C)) : [f, ...c],
           };
         (!T &&
-          e.status !== "\u0645\u0643\u062A\u0645\u0644" &&
-          ((O.status = "\u0645\u0643\u062A\u0645\u0644"),
+          e.status !== "مكتمل" &&
+          ((O.status = "مكتمل"),
           (O.completedAt = e.completedAt || Z())),
           a(O),
           r(""),
           d([
             {
-              label: "\u062A\u0643\u0633",
+              label: "تكس",
               quantity: "",
               unitPrice: "",
               total: "",
@@ -5366,7 +5458,7 @@
           r(""),
           d([
             {
-              label: "\u062A\u0643\u0633",
+              label: "تكس",
               quantity: "",
               unitPrice: "",
               total: "",
@@ -5391,13 +5483,13 @@
           React.createElement(
             R,
             null,
-            "\u0627\u0633\u0645 \u0627\u0644\u0639\u0627\u0645\u0644 (\u0627\u0644\u0630\u064A \u0643\u0627\u0644 \u0627\u0644\u0639\u0645\u0644)",
+            "اسم العامل (الذي كال العمل)",
           ),
           React.createElement(E, {
             value: t,
             onChange: (S) => r(S.target.value),
             placeholder:
-              "\u0627\u0633\u0645 \u0627\u0644\u0639\u0627\u0645\u0644",
+              "اسم العامل",
           }),
         ),
         React.createElement(
@@ -5416,7 +5508,7 @@
                 { className: "col-span-2 sm:col-span-3 min-w-0" },
                 React.createElement(E, {
                   list: "measure-suggestions",
-                  placeholder: "\u0627\u0644\u0628\u0646\u062F",
+                  placeholder: "البند",
                   value: S.label,
                   onChange: (f) => p(T, { label: f.target.value }),
                 }),
@@ -5426,7 +5518,7 @@
                 { className: "col-span-1 sm:col-span-3 min-w-0" },
                 React.createElement(E, {
                   type: "number",
-                  placeholder: "\u0627\u0644\u0643\u0645\u064A\u0629 (\u0645)",
+                  placeholder: "الكمية (م)",
                   value: S.quantity,
                   onChange: (f) => p(T, { quantity: f.target.value }),
                 }),
@@ -5437,7 +5529,7 @@
                 React.createElement(E, {
                   type: "number",
                   placeholder:
-                    "\u0633\u0639\u0631 \u0627\u0644\u0648\u062D\u062F\u0629",
+                    "سعر الوحدة",
                   value: S.unitPrice,
                   onChange: (f) => p(T, { unitPrice: f.target.value }),
                 }),
@@ -5447,7 +5539,7 @@
                 { className: "col-span-1 sm:col-span-2 min-w-0" },
                 React.createElement(E, {
                   type: "number",
-                  placeholder: "\u0627\u0644\u0645\u062C\u0645\u0648\u0639",
+                  placeholder: "المجموع",
                   value: S.total,
                   onChange: (f) => p(T, { total: f.target.value }),
                 }),
@@ -5471,11 +5563,11 @@
             "datalist",
             { id: "measure-suggestions" },
             [
-              "\u062A\u0643\u0633",
-              "\u0633\u064A\u0644\u064A\u0643\u0627\u062A",
-              "\u0645\u0631\u0645\u0627\u062A",
-              "\u062C\u0648\u062A\u0646",
-              "\u0646\u0627\u064A\u0644\u0648",
+              "تكس",
+              "سيليكات",
+              "مرمات",
+              "جوتن",
+              "نايلو",
             ].map((S) => React.createElement("option", { key: S, value: S })),
           ),
           React.createElement(
@@ -5486,7 +5578,7 @@
               style: { color: "var(--accent)" },
             },
             React.createElement(D, { name: "plus", size: 12 }),
-            " \u0625\u0636\u0627\u0641\u0629 \u0628\u0646\u062F",
+            " إضافة بند",
           ),
         ),
         React.createElement(
@@ -5498,7 +5590,7 @@
           React.createElement(
             "span",
             { className: "text-sm", style: { color: "var(--text-muted)" } },
-            "\u0645\u062C\u0645\u0648\u0639 \u0647\u0630\u0627 \u0627\u0644\u0643\u064A\u0644",
+            "مجموع هذا الكيل",
           ),
           React.createElement(
             "span",
@@ -5515,14 +5607,14 @@
             React.createElement(D, { name: o ? "check" : "plus", size: 16 }),
             " ",
             o
-              ? "\u062D\u0641\u0638 \u062A\u0639\u062F\u064A\u0644 \u0627\u0644\u0643\u064A\u0644"
-              : "\u062D\u0641\u0638 \u0627\u0644\u0643\u064A\u0644",
+              ? "حفظ تعديل الكيل"
+              : "حفظ الكيل",
           ),
           o &&
             React.createElement(
               he,
               { onClick: $ },
-              "\u0625\u0644\u063A\u0627\u0621",
+              "إلغاء",
             ),
         ),
       ),
@@ -5530,7 +5622,7 @@
         ? React.createElement(ae, {
             icon: "ruler",
             title:
-              "\u0644\u0627 \u062A\u0648\u062C\u062F \u0645\u0643\u0627\u064A\u064A\u0644 \u0645\u0633\u062C\u0651\u0644\u0629 \u0628\u0639\u062F",
+              "لا توجد مكاييل مسجّلة بعد",
           })
         : React.createElement(
             "div",
@@ -5587,7 +5679,7 @@
                             className: "text-xs",
                             style: { color: "var(--accent)" },
                           },
-                          "\u062A\u0639\u062F\u064A\u0644",
+                          "تعديل",
                         ),
                         React.createElement(
                           "button",
@@ -5640,7 +5732,7 @@
                   React.createElement(
                     "span",
                     { style: { color: "var(--text-muted)" } },
-                    "\u0627\u0644\u0645\u062C\u0645\u0648\u0639",
+                    "المجموع",
                   ),
                   React.createElement(
                     "span",
@@ -5665,7 +5757,7 @@
   }) {
     const [d, b] = y(!1),
       [v, o] = y(null),
-      [l, c] = y("\u0627\u0644\u0643\u0644"),
+      [l, c] = y("الكل"),
       [p, m] = y(""),
       [u, w] = y(""),
       [x, h] = y(""),
@@ -5687,13 +5779,13 @@
       })(),
       O = oe(u),
       C = e.filter((n) => {
-        const k = l === "\u0627\u0644\u0643\u0644" || n.type === l,
+        const k = l === "الكل" || n.type === l,
           j = !x || re(n.date) === x,
           I = !f || oe(n.supplierName).includes(f),
           M = !O || oe(n.invoiceNumber).includes(O);
         return k && j && I && M;
       }),
-      q = C.reduce((n, k) => n + Number(k.amount || 0), 0),
+      q = C.reduce((n, k) => __r3(n + Number(k.amount || 0)), 0),
       F = [...C].sort((n, k) => (k.date || "").localeCompare(n.date || "")),
       U = async (n) => {
         const k = [],
@@ -5743,7 +5835,7 @@
                 type: "debit",
                 amount: n.amount,
                 note:
-                  "\u0641\u0627\u062A\u0648\u0631\u0629 " +
+                  "فاتورة " +
                   (n.invoiceNumber ? "#" + n.invoiceNumber : n.type),
               },
               g =
@@ -5776,7 +5868,7 @@
                 color: "var(--text-strong)",
               },
             },
-            "\u0627\u0644\u0641\u0648\u0627\u062A\u064A\u0631",
+            "الفواتير",
           ),
           React.createElement(
             "p",
@@ -5784,14 +5876,14 @@
               className: "text-sm mt-0.5",
               style: { color: "var(--text-muted)" },
             },
-            "\u0645\u0648\u0627\u062F \u062E\u0627\u0645\u060C \u0645\u0648\u0627\u062F \u0628\u0646\u0627\u0621\u060C \u0643\u0647\u0631\u0628\u0627\u0621 \u0648\u063A\u064A\u0631\u0647\u0627 \u2014 \u0645\u0639 \u062A\u0641\u0627\u0635\u064A\u0644 \u0627\u0644\u0628\u0646\u0648\u062F",
+            "مواد خام، مواد بناء، كهرباء وغيرها — مع تفاصيل البنود",
           ),
         ),
         React.createElement(
           K,
           { onClick: () => b(!0) },
           React.createElement(D, { name: "plus", size: 16 }),
-          " \u0641\u0627\u062A\u0648\u0631\u0629 \u062C\u062F\u064A\u062F\u0629",
+          " فاتورة جديدة",
         ),
       ),
       React.createElement(
@@ -5800,7 +5892,7 @@
         React.createElement(
           "div",
           { className: "flex gap-1.5 flex-wrap" },
-          ["\u0627\u0644\u0643\u0644", ...De].map((n) =>
+          ["الكل", ...De].map((n) =>
             React.createElement(
               "button",
               {
@@ -5839,7 +5931,7 @@
             value: p,
             onChange: (n) => m(n.target.value),
             placeholder:
-              "\u0628\u062D\u062B \u0628\u0627\u0633\u0645 \u0627\u0644\u0645\u0648\u0631\u062F...",
+              "بحث باسم المورد...",
             className: "pr-9",
           }),
         ),
@@ -5858,7 +5950,7 @@
             value: u,
             onChange: (n) => w(n.target.value),
             placeholder:
-              "\u0628\u062D\u062B \u0628\u0631\u0642\u0645 \u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629...",
+              "بحث برقم الفاتورة...",
             className: "pr-8",
           }),
         ),
@@ -5870,7 +5962,7 @@
             value: x,
             onChange: (n) => h(n.target.value),
             "aria-label":
-              "\u0641\u0644\u062A\u0631\u0629 \u0627\u0644\u0641\u0648\u0627\u062A\u064A\u0631 \u062D\u0633\u0628 \u0627\u0644\u0634\u0647\u0631",
+              "فلترة الفواتير حسب الشهر",
           }),
         ),
         React.createElement(
@@ -5882,7 +5974,7 @@
           React.createElement(
             "span",
             { className: "ml-1", style: { color: "var(--text-muted)" } },
-            "\u0627\u0644\u0625\u062C\u0645\u0627\u0644\u064A:",
+            "الإجمالي:",
           ),
           React.createElement(
             "span",
@@ -5915,8 +6007,8 @@
         ? React.createElement(ae, {
             icon: "receipt",
             title:
-              "\u0644\u0627 \u062A\u0648\u062C\u062F \u0641\u0648\u0627\u062A\u064A\u0631",
-            sub: "\u0623\u0636\u0641 \u0623\u0648\u0644 \u0641\u0627\u062A\u0648\u0631\u0629 \u0644\u062A\u0628\u062F\u0623",
+              "لا توجد فواتير",
+            sub: "أضف أول فاتورة لتبدأ",
           })
         : React.createElement(
             "div",
@@ -5957,7 +6049,7 @@
                         },
                         React.createElement("span", { className: "sup-dot", "aria-hidden": !0 }),
                         n.supplierName ||
-                          "\u0628\u062F\u0648\u0646 \u0627\u0633\u0645 \u0645\u0648\u0631\u0651\u062F",
+                          "بدون اسم مورّد",
                         " ",
                         n.invoiceNumber &&
                           React.createElement(
@@ -5998,7 +6090,7 @@
                             null,
                             "\xB7 ",
                             n.items.length,
-                            " \u0628\u0646\u062F",
+                            " بند",
                           ),
                       ),
                     ),
@@ -6038,7 +6130,7 @@
                           React.createElement(
                             "span",
                             null,
-                            "\u0627\u0644\u0625\u062C\u0645\u0627\u0644\u064A \u0642\u0628\u0644 \u0627\u0644\u062E\u0635\u0645: ",
+                            "الإجمالي قبل الخصم: ",
                             N(
                               (j = n.grossAmount) != null
                                 ? j
@@ -6049,13 +6141,13 @@
                           React.createElement(
                             "span",
                             { style: { color: "var(--warning)" } },
-                            "\u0627\u0644\u062E\u0635\u0645: \u2212",
+                            "الخصم: −",
                             N(n.discountAmount),
                           ),
                           React.createElement(
                             "strong",
                             { style: { color: "var(--text-strong)" } },
-                            "\u0627\u0644\u0635\u0627\u0641\u064A: ",
+                            "الصافي: ",
                             N(n.amount),
                           ),
                         ),
@@ -6112,7 +6204,7 @@
                                   className: "text-xs",
                                   style: { color: "var(--accent)" },
                                 },
-                                "\u062A\u0639\u062F\u064A\u0644 \u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629",
+                                "تعديل الفاتورة",
                               ),
                               React.createElement(
                                 "button",
@@ -6125,7 +6217,7 @@
                                   name: "trash",
                                   size: 13,
                                 }),
-                                " \u062D\u0630\u0641 \u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629",
+                                " حذف الفاتورة",
                               ),
                             ),
                       ),
@@ -6139,7 +6231,7 @@
           ce,
           {
             title:
-              "\u0641\u0627\u062A\u0648\u0631\u0629 \u062C\u062F\u064A\u062F\u0629",
+              "فاتورة جديدة",
             onClose: () => b(!1),
             wide: !0,
           },
@@ -6156,7 +6248,7 @@
           ce,
           {
             title:
-              "\u062A\u0639\u062F\u064A\u0644 \u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629",
+              "تعديل الفاتورة",
             onClose: () => o(null),
             wide: !0,
           },
@@ -6200,7 +6292,7 @@
               {
                 name: "",
                 quantity: "",
-                unit: "\u0642\u0637\u0639\u0629",
+                unit: "قطعة",
                 unitPrice: "",
                 total: "",
               },
@@ -6213,7 +6305,7 @@
           {
             name: "",
             quantity: "",
-            unit: "\u0642\u0637\u0639\u0629",
+            unit: "قطعة",
             unitPrice: "",
             total: "",
           },
@@ -6231,13 +6323,13 @@
     const A = () => {
       if (!H(I)) {
         G(
-          "\u0623\u062F\u062E\u0644 \u0625\u062C\u0645\u0627\u0644\u064A\u064B\u0627 \u0645\u0648\u062C\u0628\u064B\u0627 \u0644\u0644\u0641\u0627\u062A\u0648\u0631\u0629.",
+          "أدخل إجماليًا موجبًا للفاتورة.",
         );
         return;
       }
       if (!pe(M) || M >= I) {
         G(
-          "\u064A\u062C\u0628 \u0623\u0646 \u064A\u0643\u0648\u0646 \u0627\u0644\u062E\u0635\u0645 \u063A\u064A\u0631 \u0633\u0627\u0644\u0628 \u0648\u0623\u0642\u0644 \u0645\u0646 \u0625\u062C\u0645\u0627\u0644\u064A \u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629.",
+          "يجب أن يكون الخصم غير سالب وأقل من إجمالي الفاتورة.",
         );
         return;
       }
@@ -6267,7 +6359,7 @@
           date: $,
           description: S.trim(),
           projectId:
-            (b === "\u0645\u0648\u0627\u062F \u0628\u0646\u0627\u0621" && f) ||
+            (b === "مواد بناء" && f) ||
             null,
           items: L,
           debtTransactionId: Q,
@@ -6286,7 +6378,7 @@
           React.createElement(
             R,
             null,
-            "\u0646\u0648\u0639 \u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629",
+            "نوع الفاتورة",
           ),
           React.createElement(
             me,
@@ -6300,7 +6392,7 @@
           React.createElement(
             R,
             null,
-            "\u0631\u0642\u0645 \u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629 (\u0627\u062E\u062A\u064A\u0627\u0631\u064A)",
+            "رقم الفاتورة (اختياري)",
           ),
           React.createElement(E, {
             value: i,
@@ -6308,14 +6400,14 @@
           }),
         ),
       ),
-      b === "\u0645\u0648\u0627\u062F \u0628\u0646\u0627\u0621" &&
+      b === "مواد بناء" &&
         React.createElement(
           "div",
           null,
           React.createElement(
             R,
             null,
-            "\u062D\u0645\u0651\u0644 \u0627\u0644\u062A\u0643\u0644\u0641\u0629 \u0639\u0644\u0649 \u0645\u0634\u0631\u0648\u0639 (\u0627\u062E\u062A\u064A\u0627\u0631\u064A)",
+            "حمّل التكلفة على مشروع (اختياري)",
           ),
           React.createElement(
             me,
@@ -6323,14 +6415,14 @@
             React.createElement(
               "option",
               { value: "" },
-              "\u0628\u062F\u0648\u0646 \u062A\u062D\u062F\u064A\u062F",
+              "بدون تحديد",
             ),
             a.map((L) =>
               React.createElement(
                 "option",
                 { key: L.id, value: L.id },
                 L.customerName,
-                " \u2014 ",
+                " — ",
                 L.location,
               ),
             ),
@@ -6345,7 +6437,7 @@
           React.createElement(
             R,
             null,
-            "\u0627\u0644\u0645\u0648\u0631\u0651\u062F \u0627\u0644\u0645\u0633\u062C\u0651\u0644 (\u0627\u062E\u062A\u064A\u0627\u0631\u064A)",
+            "المورّد المسجّل (اختياري)",
           ),
           React.createElement(
             me,
@@ -6353,7 +6445,7 @@
             React.createElement(
               "option",
               { value: "" },
-              "\u0628\u062F\u0648\u0646 \u0631\u0628\u0637 \u2014 \u0627\u0643\u062A\u0628 \u0627\u0644\u0627\u0633\u0645 \u064A\u062F\u0648\u064A\u064B\u0627",
+              "بدون ربط — اكتب الاسم يدويًا",
             ),
             t.map((L) =>
               React.createElement("option", { key: L.id, value: L.id }, L.name),
@@ -6366,13 +6458,13 @@
           React.createElement(
             R,
             null,
-            "\u0627\u0633\u0645 \u0627\u0644\u0645\u0648\u0631\u0651\u062F / \u0627\u0644\u062C\u0647\u0629",
+            "اسم المورّد / الجهة",
           ),
           React.createElement(E, {
             value: c,
             onChange: (L) => p(L.target.value),
             placeholder:
-              "\u0645\u062B\u0627\u0644: \u0634\u0631\u0643\u0629 \u0645\u0648\u0627\u062F \u0627\u0644\u0628\u0646\u0627\u0621",
+              "مثال: شركة مواد البناء",
           }),
         ),
       ),
@@ -6388,7 +6480,7 @@
             checked: C,
             onChange: (L) => q(L.target.checked),
           }),
-          " \u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629 \u063A\u064A\u0631 \u0645\u062F\u0641\u0648\u0639\u0629 \u2014 \u0633\u062C\u0651\u0644 \u0642\u064A\u0645\u062A\u0647\u0627 \u0643\u0645\u0633\u062A\u062D\u0642 \u0639\u0644\u064A\u0646\u0627 \u0644\u0644\u0645\u0648\u0631\u062F",
+          " الفاتورة غير مدفوعة — سجّل قيمتها كمستحق علينا للمورد",
         ),
       React.createElement(
         "div",
@@ -6399,7 +6491,7 @@
         React.createElement(
           R,
           null,
-          "\u0628\u0646\u0648\u062F \u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629 (\u0627\u062E\u062A\u064A\u0627\u0631\u064A \u2014 \u0623\u0648 \u0623\u062F\u062E\u0644 \u0645\u0628\u0644\u063A\u064B\u0627 \u0625\u062C\u0645\u0627\u0644\u064A\u064B\u0627 \u0623\u062F\u0646\u0627\u0647)",
+          "بنود الفاتورة (اختياري — أو أدخل مبلغًا إجماليًا أدناه)",
         ),
         F.map((L, Q) =>
           React.createElement(
@@ -6414,7 +6506,7 @@
               { className: "col-span-2 sm:col-span-3 min-w-0" },
               React.createElement(E, {
                 placeholder:
-                  "\u0627\u0633\u0645 \u0627\u0644\u0645\u0627\u062F\u0629",
+                  "اسم المادة",
                 value: L.name,
                 onChange: (ee) => X(Q, { name: ee.target.value }),
               }),
@@ -6424,7 +6516,7 @@
               { className: "col-span-1 sm:col-span-2 min-w-0" },
               React.createElement(E, {
                 type: "number",
-                placeholder: "\u0643\u0645\u064A\u0629",
+                placeholder: "كمية",
                 value: L.quantity,
                 onChange: (ee) => X(Q, { quantity: ee.target.value }),
               }),
@@ -6433,7 +6525,7 @@
               "div",
               { className: "col-span-1 sm:col-span-2 min-w-0" },
               React.createElement(E, {
-                placeholder: "\u0648\u062D\u062F\u0629",
+                placeholder: "وحدة",
                 value: L.unit,
                 onChange: (ee) => X(Q, { unit: ee.target.value }),
               }),
@@ -6443,7 +6535,7 @@
               { className: "col-span-1 sm:col-span-2 min-w-0" },
               React.createElement(E, {
                 type: "number",
-                placeholder: "\u0627\u0644\u0633\u0639\u0631",
+                placeholder: "السعر",
                 value: L.unitPrice,
                 onChange: (ee) => X(Q, { unitPrice: ee.target.value }),
               }),
@@ -6453,7 +6545,7 @@
               { className: "col-span-1 sm:col-span-2 min-w-0" },
               React.createElement(E, {
                 type: "number",
-                placeholder: "\u0627\u0644\u0625\u062C\u0645\u0627\u0644\u064A",
+                placeholder: "الإجمالي",
                 value: L.total,
                 onChange: (ee) => X(Q, { total: ee.target.value }),
               }),
@@ -6481,7 +6573,7 @@
             style: { color: "var(--accent)" },
           },
           React.createElement(D, { name: "plus", size: 12 }),
-          " \u0625\u0636\u0627\u0641\u0629 \u0628\u0646\u062F",
+          " إضافة بند",
         ),
       ),
       React.createElement(
@@ -6494,8 +6586,8 @@
             R,
             null,
             j > 0
-              ? "\u0627\u0644\u0625\u062C\u0645\u0627\u0644\u064A \u0642\u0628\u0644 \u0627\u0644\u062E\u0635\u0645 (\u0645\u0646 \u0627\u0644\u0628\u0646\u0648\u062F)"
-              : "\u0627\u0644\u0625\u062C\u0645\u0627\u0644\u064A \u0642\u0628\u0644 \u0627\u0644\u062E\u0635\u0645",
+              ? "الإجمالي قبل الخصم (من البنود)"
+              : "الإجمالي قبل الخصم",
           ),
           React.createElement(E, {
             type: "number",
@@ -6507,7 +6599,7 @@
         React.createElement(
           "div",
           null,
-          React.createElement(R, null, "\u0627\u0644\u062E\u0635\u0645"),
+          React.createElement(R, null, "الخصم"),
           React.createElement(E, {
             type: "number",
             min: "0",
@@ -6522,7 +6614,7 @@
           React.createElement(
             R,
             null,
-            "\u0627\u0644\u062A\u0627\u0631\u064A\u062E",
+            "التاريخ",
           ),
           React.createElement(E, {
             type: "date",
@@ -6542,7 +6634,7 @@
           React.createElement(
             "span",
             null,
-            "\u0635\u0627\u0641\u064A \u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629 \u0628\u0639\u062F \u0627\u0644\u062E\u0635\u0645",
+            "صافي الفاتورة بعد الخصم",
           ),
           React.createElement(
             "strong",
@@ -6556,7 +6648,7 @@
         React.createElement(
           R,
           null,
-          "\u0648\u0635\u0641 (\u0627\u062E\u062A\u064A\u0627\u0631\u064A)",
+          "وصف (اختياري)",
         ),
         React.createElement(E, {
           value: S,
@@ -6569,8 +6661,8 @@
         React.createElement(D, { name: "plus", size: 16 }),
         " ",
         r
-          ? "\u062D\u0641\u0638 \u062A\u0639\u062F\u064A\u0644 \u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629"
-          : "\u062D\u0641\u0638 \u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629",
+          ? "حفظ تعديل الفاتورة"
+          : "حفظ الفاتورة",
       ),
     );
   }
@@ -6598,8 +6690,8 @@
           I = n.find((M) => M.day === j);
         return (I ? I.entries.push(k) : n.push({ day: j, entries: [k] }), n);
       }, []),
-      q = e.reduce((n, k) => n + Number(k.amount || 0), 0),
-      F = T.reduce((n, k) => n + Number(k.amount || 0), 0),
+      q = e.reduce((n, k) => __r3(n + Number(k.amount || 0)), 0),
+      F = T.reduce((n, k) => __r3(n + Number(k.amount || 0)), 0),
       U = async (n) => {
         const k = [],
           j = x == null ? void 0 : x.projectId;
@@ -6676,7 +6768,7 @@
                 color: "var(--text-strong)",
               },
             },
-            "\u0627\u0644\u0645\u0635\u0627\u0631\u064A\u0641 \u0648\u0627\u0644\u0648\u0627\u0631\u062F\u0627\u062A",
+            "المصاريف والواردات",
           ),
           React.createElement(
             "p",
@@ -6684,7 +6776,7 @@
               className: "text-sm mt-0.5",
               style: { color: "var(--text-muted)" },
             },
-            "\u0645\u0635\u0627\u0631\u064A\u0641 \u062A\u0634\u063A\u064A\u0644 \u0627\u0644\u0645\u0635\u0646\u0639\u060C \u0648\u0648\u0627\u0631\u062F\u0627\u062A \u0627\u0644\u0645\u0634\u0627\u0631\u064A\u0639",
+            "مصاريف تشغيل المصنع، وواردات المشاريع",
           ),
         ),
         React.createElement(
@@ -6693,8 +6785,8 @@
           React.createElement(D, { name: "plus", size: 16 }),
           " ",
           l === "expenses"
-            ? "\u0645\u0635\u0631\u0648\u0641 \u062C\u062F\u064A\u062F"
-            : "\u0648\u0627\u0631\u062F \u062C\u062F\u064A\u062F",
+            ? "مصروف جديد"
+            : "وارد جديد",
         ),
       ),
       React.createElement(
@@ -6703,20 +6795,20 @@
         React.createElement(te, {
           icon: "trendDown",
           label:
-            "\u0625\u062C\u0645\u0627\u0644\u064A \u0627\u0644\u0645\u0635\u0627\u0631\u064A\u0641",
+            "إجمالي المصاريف",
           value: N(q),
           accent: "var(--danger)",
         }),
         React.createElement(te, {
           icon: "trendUp",
           label:
-            "\u0625\u062C\u0645\u0627\u0644\u064A \u0627\u0644\u0648\u0627\u0631\u062F\u0627\u062A",
+            "إجمالي الواردات",
           value: N(F),
           accent: "var(--success)",
         }),
         React.createElement(te, {
           icon: "wallet",
-          label: "\u0627\u0644\u0635\u0627\u0641\u064A",
+          label: "الصافي",
           value: N(F - q),
           accent: "var(--warning)",
         }),
@@ -6742,7 +6834,7 @@
                     color: "var(--text-body)",
                   },
           },
-          "\u0645\u0635\u0627\u0631\u064A\u0641 \u0627\u0644\u0645\u0635\u0646\u0639",
+          "مصاريف المصنع",
         ),
         React.createElement(
           "button",
@@ -6762,7 +6854,7 @@
                     color: "var(--text-body)",
                   },
           },
-          "\u0648\u0627\u0631\u062F\u0627\u062A \u0627\u0644\u0645\u0634\u0627\u0631\u064A\u0639",
+          "واردات المشاريع",
         ),
       ),
       O.length === 0
@@ -6770,8 +6862,8 @@
             icon: "wallet",
             title:
               l === "expenses"
-                ? "\u0644\u0627 \u062A\u0648\u062C\u062F \u0645\u0635\u0627\u0631\u064A\u0641 \u0645\u0633\u062C\u0651\u0644\u0629"
-                : "\u0644\u0627 \u062A\u0648\u062C\u062F \u0648\u0627\u0631\u062F\u0627\u062A \u0645\u0633\u062C\u0651\u0644\u0629",
+                ? "لا توجد مصاريف مسجّلة"
+                : "لا توجد واردات مسجّلة",
           })
         : React.createElement(
             "div",
@@ -6809,7 +6901,7 @@
                         style: { color: "var(--text-body)" },
                       },
                       n.day === "unknown"
-                        ? "\u0628\u062F\u0648\u0646 \u062A\u0627\u0631\u064A\u062E"
+                        ? "بدون تاريخ"
                         : Nt(n.day),
                     ),
                     React.createElement(
@@ -6823,17 +6915,17 @@
                               : "var(--success)",
                         },
                       },
-                      "\u0625\u062C\u0645\u0627\u0644\u064A ",
+                      "إجمالي ",
                       l === "expenses"
-                        ? "\u0627\u0644\u0645\u0635\u0627\u0631\u064A\u0641"
-                        : "\u0627\u0644\u0648\u0627\u0631\u062F\u0627\u062A",
+                        ? "المصاريف"
+                        : "الواردات",
                       ": ",
                       N(
                         n.entries
                           .filter(
                             (k) => l === "expenses" || k.includeInIncome !== !1,
                           )
-                          .reduce((k, j) => k + Number(j.amount || 0), 0),
+                          .reduce((k, j) => __r3(k + Number(j.amount || 0)), 0),
                       ),
                     ),
                   ),
@@ -6864,7 +6956,7 @@
                             },
                             l === "expenses"
                               ? k.type
-                              : k.customerName || "\u0648\u0627\u0631\u062F",
+                              : k.customerName || "وارد",
                             " ",
                             l === "income" &&
                               k.includeInIncome === !1 &&
@@ -6874,7 +6966,7 @@
                                   bg: "var(--divider)",
                                   fg: "var(--text-muted)",
                                 },
-                                "\u063A\u064A\u0631 \u0645\u062D\u062A\u0633\u0628",
+                                "غير محتسب",
                               ),
                           ),
                           React.createElement(
@@ -6891,7 +6983,7 @@
                                   null
                                     ? void 0
                                     : j.customerName) ||
-                                    "\u0645\u0634\u0631\u0648\u0639")
+                                    "مشروع")
                               : "",
                             " ",
                             k.description ? "\xB7 " + k.description : "",
@@ -6914,7 +7006,7 @@
                               },
                             },
                             l === "expenses"
-                              ? "\u2212"
+                              ? "−"
                               : k.includeInIncome === !1
                                 ? ""
                                 : "+",
@@ -6941,7 +7033,7 @@
                                     className: "text-xs",
                                     style: { color: "var(--accent)" },
                                   },
-                                  "\u062A\u0639\u062F\u064A\u0644",
+                                  "تعديل",
                                 ),
                                 React.createElement(
                                   "button",
@@ -6968,7 +7060,7 @@
         React.createElement(
           ce,
           {
-            title: "\u0645\u0635\u0631\u0648\u0641 \u062C\u062F\u064A\u062F",
+            title: "مصروف جديد",
             onClose: () => m(!1),
           },
           React.createElement(ot, {
@@ -6982,7 +7074,7 @@
         React.createElement(
           ce,
           {
-            title: "\u0648\u0627\u0631\u062F \u062C\u062F\u064A\u062F",
+            title: "وارد جديد",
             onClose: () => m(!1),
           },
           React.createElement(st, { projects: t, customers: d, onAdd: U }),
@@ -6992,7 +7084,7 @@
           ce,
           {
             title:
-              "\u062A\u0639\u062F\u064A\u0644 \u0627\u0644\u0645\u0635\u0631\u0648\u0641",
+              "تعديل المصروف",
             onClose: () => w(null),
           },
           React.createElement(ot, {
@@ -7007,7 +7099,7 @@
           ce,
           {
             title:
-              "\u062A\u0639\u062F\u064A\u0644 \u0627\u0644\u0648\u0627\u0631\u062F",
+              "تعديل الوارد",
             onClose: () => h(null),
           },
           React.createElement(st, {
@@ -7027,7 +7119,7 @@
       c = () => {
         if (!H(i) || Number(i) < 0) {
           G(
-            "\u0627\u0644\u0645\u0628\u0644\u063A \u064A\u062C\u0628 \u0623\u0646 \u064A\u0643\u0648\u0646 \u0645\u0648\u062C\u0628\u064B\u0627.",
+            "المبلغ يجب أن يكون موجبًا.",
           );
           return;
         }
@@ -7048,7 +7140,7 @@
         React.createElement(
           R,
           null,
-          "\u0646\u0648\u0639 \u0627\u0644\u0645\u0635\u0631\u0648\u0641",
+          "نوع المصروف",
         ),
         React.createElement(
           me,
@@ -7062,7 +7154,7 @@
         React.createElement(
           "div",
           null,
-          React.createElement(R, null, "\u0627\u0644\u0645\u0628\u0644\u063A"),
+          React.createElement(R, null, "المبلغ"),
           React.createElement(E, {
             type: "number",
             value: i,
@@ -7075,7 +7167,7 @@
           React.createElement(
             R,
             null,
-            "\u0627\u0644\u062A\u0627\u0631\u064A\u062E \u0648\u0627\u0644\u0633\u0627\u0639\u0629",
+            "التاريخ والساعة",
           ),
           React.createElement(E, {
             type: "datetime-local",
@@ -7090,7 +7182,7 @@
         React.createElement(
           R,
           null,
-          "\u0648\u0635\u0641 (\u0627\u062E\u062A\u064A\u0627\u0631\u064A)",
+          "وصف (اختياري)",
         ),
         React.createElement(E, {
           value: o,
@@ -7103,8 +7195,8 @@
         React.createElement(D, { name: "plus", size: 16 }),
         " ",
         a
-          ? "\u062D\u0641\u0638 \u062A\u0639\u062F\u064A\u0644 \u0627\u0644\u0645\u0635\u0631\u0648\u0641"
-          : "\u062D\u0641\u0638 \u0627\u0644\u0645\u0635\u0631\u0648\u0641",
+          ? "حفظ تعديل المصروف"
+          : "حفظ المصروف",
       ),
     );
   }
@@ -7140,16 +7232,16 @@
         React.createElement(
           R,
           null,
-          "\u0627\u0644\u0645\u0634\u0631\u0648\u0639 (\u0627\u062E\u062A\u064A\u0627\u0631\u064A)",
+          "المشروع (اختياري)",
         ),
         React.createElement(Ge, {
           items: a,
           value: d,
           onSelect: b,
           placeholder:
-            "\u0627\u0628\u062D\u062B \u0628\u0627\u0633\u0645 \u0627\u0644\u0632\u0628\u0648\u0646 \u0623\u0648 \u0645\u0648\u0642\u0639 \u0627\u0644\u0645\u0634\u0631\u0648\u0639...",
+            "ابحث باسم الزبون أو موقع المشروع...",
           getLabel: (f) =>
-            f.customerName + (f.location ? " \u2014 " + f.location : ""),
+            f.customerName + (f.location ? " — " + f.location : ""),
           getSearchText: (f) =>
             [f.customerName, f.location, f.phone, f.dateCreated]
               .filter(Boolean)
@@ -7163,18 +7255,18 @@
           React.createElement(
             R,
             null,
-            "\u0627\u0644\u0632\u0628\u0648\u0646 (\u0628\u062F\u0648\u0646 \u0645\u0634\u0631\u0648\u0639)",
+            "الزبون (بدون مشروع)",
           ),
           React.createElement(Ge, {
             items: t,
             value: v,
             onSelect: o,
             placeholder:
-              "\u0627\u0628\u062D\u062B \u0628\u0627\u0633\u0645 \u0627\u0644\u0632\u0628\u0648\u0646 \u0623\u0648 \u0631\u0642\u0645 \u0647\u0627\u062A\u0641\u0647...",
-            getLabel: (f) => f.name + (f.phone ? " \u2014 " + f.phone : ""),
+              "ابحث باسم الزبون أو رقم هاتفه...",
+            getLabel: (f) => f.name + (f.phone ? " — " + f.phone : ""),
             getSearchText: (f) => [f.name, f.phone].filter(Boolean).join(" "),
             emptyText:
-              "\u0644\u0627 \u064A\u0648\u062C\u062F \u0632\u0628\u0648\u0646 \u0628\u0647\u0630\u0627 \u0627\u0644\u0627\u0633\u0645 \u2014 \u0623\u0636\u0641\u0647 \u0645\u0646 \u0627\u0644\u062D\u0633\u0627\u0628\u0627\u062A \u0623\u0648 \u0627\u0643\u062A\u0628 \u0627\u0644\u0627\u0633\u0645 \u0623\u062F\u0646\u0627\u0647",
+              "لا يوجد زبون بهذا الاسم — أضفه من الحسابات أو اكتب الاسم أدناه",
           }),
           v
             ? React.createElement(
@@ -7183,7 +7275,7 @@
                   className: "text-xs mt-1",
                   style: { color: "var(--success)" },
                 },
-                "\u0633\u064A\u064F\u0633\u062C\u064E\u0651\u0644 \u0647\u0630\u0627 \u0627\u0644\u0648\u0627\u0631\u062F \u0641\u064A \u062D\u0633\u0627\u0628 \u0627\u0644\u0632\u0628\u0648\u0646 \u0648\u064A\u064F\u062E\u0635\u0645 \u0645\u0646 \u0627\u0644\u0645\u0633\u062A\u062D\u0642 \u0639\u0644\u064A\u0647.",
+                "سيُسجَّل هذا الوارد في حساب الزبون ويُخصم من المستحق عليه.",
               )
             : React.createElement(
                 "div",
@@ -7191,7 +7283,7 @@
                 React.createElement(
                   R,
                   null,
-                  "\u0623\u0648 \u0627\u0633\u0645 \u0632\u0628\u0648\u0646 \u063A\u064A\u0631 \u0645\u0633\u062C\u0651\u0644 (\u0644\u0646 \u064A\u0631\u062A\u0628\u0637 \u0628\u062D\u0633\u0627\u0628)",
+                  "أو اسم زبون غير مسجّل (لن يرتبط بحساب)",
                 ),
                 React.createElement(E, {
                   value: l,
@@ -7205,7 +7297,7 @@
         React.createElement(
           "div",
           null,
-          React.createElement(R, null, "\u0627\u0644\u0645\u0628\u0644\u063A"),
+          React.createElement(R, null, "المبلغ"),
           React.createElement(E, {
             type: "number",
             value: p,
@@ -7218,7 +7310,7 @@
           React.createElement(
             R,
             null,
-            "\u0627\u0644\u062A\u0627\u0631\u064A\u062E \u0648\u0627\u0644\u0633\u0627\u0639\u0629",
+            "التاريخ والساعة",
           ),
           React.createElement(E, {
             type: "datetime-local",
@@ -7238,7 +7330,7 @@
           checked: $,
           onChange: (f) => B(f.target.checked),
         }),
-        " \u0627\u062D\u062A\u0633\u0627\u0628 \u0627\u0644\u062F\u0641\u0639\u0629 \u0636\u0645\u0646 \u0627\u0644\u0648\u0627\u0631\u062F\u0627\u062A",
+        " احتساب الدفعة ضمن الواردات",
       ),
       React.createElement(
         "div",
@@ -7246,7 +7338,7 @@
         React.createElement(
           R,
           null,
-          "\u0648\u0635\u0641 (\u0627\u062E\u062A\u064A\u0627\u0631\u064A)",
+          "وصف (اختياري)",
         ),
         React.createElement(E, {
           value: x,
@@ -7259,7 +7351,7 @@
           onClick: () => {
             if (!H(p)) {
               G(
-                "\u0627\u0644\u0645\u0628\u0644\u063A \u064A\u062C\u0628 \u0623\u0646 \u064A\u0643\u0648\u0646 \u0645\u0648\u062C\u0628\u064B\u0627.",
+                "المبلغ يجب أن يكون موجبًا.",
               );
               return;
             }
@@ -7285,8 +7377,8 @@
         React.createElement(D, { name: "plus", size: 16 }),
         " ",
         r
-          ? "\u062D\u0641\u0638 \u062A\u0639\u062F\u064A\u0644 \u0627\u0644\u0648\u0627\u0631\u062F"
-          : "\u062D\u0641\u0638 \u0627\u0644\u0648\u0627\u0631\u062F",
+          ? "حفظ تعديل الوارد"
+          : "حفظ الوارد",
       ),
     );
   }
@@ -7306,19 +7398,19 @@
   }) {
     const m = {
         customers: {
-          label: "\u0639\u0645\u0644\u0627\u0621",
+          label: "عملاء",
           icon: "users",
           collection: "customers",
           data: t,
         },
         workers: {
-          label: "\u0639\u0645\u0627\u0644",
+          label: "عمال",
           icon: "user",
           collection: "workers",
           data: i,
         },
         suppliers: {
-          label: "\u0645\u0648\u0631\u062F\u0648\u0646",
+          label: "موردون",
           icon: "briefcase",
           collection: "suppliers",
           data: r,
@@ -7340,7 +7432,7 @@
               color: "var(--text-strong)",
             },
           },
-          "\u0627\u0644\u062D\u0633\u0627\u0628\u0627\u062A \u0648\u0627\u0644\u062F\u064A\u0648\u0646",
+          "الحسابات والديون",
         ),
         React.createElement(
           "p",
@@ -7348,7 +7440,7 @@
             className: "text-sm mt-0.5",
             style: { color: "var(--text-muted)" },
           },
-          "\u0639\u0645\u0644\u0627\u0621\u060C \u0639\u0645\u0627\u0644\u060C \u0648\u0645\u0648\u0631\u062F\u0648\u0646 \u2014 \u0645\u0639 \u0645\u062A\u0627\u0628\u0639\u0629 \u0627\u0644\u0645\u0633\u062A\u062D\u0642\u0627\u062A",
+          "عملاء، عمال، وموردون — مع متابعة المستحقات",
         ),
       ),
       React.createElement(
@@ -7474,7 +7566,7 @@
           React.createElement("input", {
             value: m,
             onChange: (C) => u(C.target.value),
-            placeholder: `\u0628\u062D\u062B \u0628\u0627\u0644\u0627\u0633\u0645 \u0628\u064A\u0646 ${a}...`,
+            placeholder: `بحث بالاسم بين ${a}...`,
             className:
               "w-full rounded-lg border pr-9 pl-3 py-2 text-sm outline-none",
             style: {
@@ -7488,14 +7580,14 @@
           K,
           { onClick: () => x(!0) },
           React.createElement(D, { name: "plus", size: 16 }),
-          " \u0625\u0636\u0627\u0641\u0629 ",
+          " إضافة ",
           a.replace(/ون$|اء$/, ""),
         ),
       ),
       B.length === 0
         ? React.createElement(ae, {
             icon: t,
-            title: `\u0644\u0627 \u064A\u0648\u062C\u062F ${a} \u0645\u0633\u062C\u0651\u0644\u0648\u0646 \u0628\u0639\u062F`,
+            title: `لا يوجد ${a} مسجّلون بعد`,
           })
         : React.createElement(
             "div",
@@ -7553,8 +7645,8 @@
                       se,
                       { bg: "var(--warn-bg)", fg: "var(--danger)" },
                       e === "suppliers"
-                        ? "\u0639\u0644\u064A\u0646\u0627"
-                        : "\u0639\u0644\u064A\u0647",
+                        ? "علينا"
+                        : "عليه",
                       " ",
                       N(q),
                     ),
@@ -7562,7 +7654,7 @@
                     React.createElement(
                       se,
                       { bg: "var(--good-bg)", fg: "var(--success)" },
-                      e === "suppliers" ? "\u0644\u0646\u0627" : "\u0644\u0647",
+                      e === "suppliers" ? "لنا" : "له",
                       " ",
                       N(-q),
                     ),
@@ -7570,7 +7662,7 @@
                     React.createElement(
                       se,
                       { bg: "var(--divider)", fg: "var(--text-muted)" },
-                      "\u0644\u0627 \u064A\u0648\u062C\u062F \u0631\u0635\u064A\u062F",
+                      "لا يوجد رصيد",
                     ),
                 ),
               );
@@ -7580,7 +7672,7 @@
         React.createElement(
           ce,
           {
-            title: `\u0625\u0636\u0627\u0641\u0629 ${a.replace(/ون$|اء$/, "")}`,
+            title: `إضافة ${a.replace(/ون$|اء$/, "")}`,
             onClose: () => x(!1),
           },
           React.createElement(Zt, {
@@ -7600,6 +7692,7 @@
           onClose: () => $(null),
           onSave: O,
           onDelete: () => {
+            if (T && FD.projects.customerDeleteBlockers(S, T, c).length) return;
             (o(r, S.id), $(null));
           },
           relatedProjects: T,
@@ -7622,7 +7715,7 @@
       React.createElement(
         "div",
         null,
-        React.createElement(R, null, "\u0627\u0644\u0627\u0633\u0645"),
+        React.createElement(R, null, "الاسم"),
         React.createElement(E, {
           value: t,
           onChange: (l) => r(l.target.value),
@@ -7634,7 +7727,7 @@
         React.createElement(
           R,
           null,
-          "\u0631\u0642\u0645 \u0627\u0644\u0647\u0627\u062A\u0641 (\u0627\u062E\u062A\u064A\u0627\u0631\u064A)",
+          "رقم الهاتف (اختياري)",
         ),
         React.createElement(E, {
           value: i,
@@ -7647,7 +7740,7 @@
         React.createElement(
           R,
           null,
-          "\u0645\u0644\u0627\u062D\u0638\u0627\u062A (\u0627\u062E\u062A\u064A\u0627\u0631\u064A)",
+          "ملاحظات (اختياري)",
         ),
         React.createElement(E, {
           value: b,
@@ -7661,7 +7754,7 @@
             if (t.trim()) {
               if (qe(a, t)) {
                 G(
-                  "\u0647\u0630\u0627 \u0627\u0644\u0627\u0633\u0645 \u0645\u0633\u062C\u0644 \u0645\u0633\u0628\u0642\u064B\u0627.",
+                  "هذا الاسم مسجل مسبقًا.",
                 );
                 return;
               }
@@ -7678,7 +7771,7 @@
           disabled: !t.trim(),
         },
         React.createElement(D, { name: "plus", size: 16 }),
-        " \u0625\u0636\u0627\u0641\u0629",
+        " إضافة",
       ),
     );
   }
@@ -7699,7 +7792,8 @@
     onDeleteIncome: __delIncome,
     onApplyBatch: __applyBatch,
   }) {
-    const [m, u] = y(e),
+    const __custBlock = o ? FD.projects.customerDeleteBlockers(e, o, l) : [],
+      [m, u] = y(e),
       [w, x] = y(!1),
       [h, $] = y("debit"),
       [B, S] = y(""),
@@ -7752,7 +7846,7 @@
       },
       P = we(m),
       L = m.transactions || [],
-      Q = a === "\u0645\u0648\u0631\u062F\u0648\u0646" ? Se(m, r) : null,
+      Q = a === "موردون" ? Se(m, r) : null,
       ee = qe(p, m.name),
       V = (o || []).reduce(
         (_, z) => {
@@ -7768,12 +7862,12 @@
       ),
       ue = V.remaining,
       ze = o != null ? We(m, l) : [],
-      Me = ze.reduce((_, z) => _ + Number(z.amount || 0), 0),
+      Me = ze.reduce((_, z) => __r3(_ + Number(z.amount || 0)), 0),
       fe = P + ue - V.surplus - Me,
       Re = () => {
         if (!H(B) || Number(B) < 0) {
           G(
-            "\u0645\u0628\u0644\u063A \u0627\u0644\u062D\u0631\u0643\u0629 \u064A\u062C\u0628 \u0623\u0646 \u064A\u0643\u0648\u0646 \u0645\u0648\u062C\u0628\u064B\u0627.",
+            "مبلغ الحركة يجب أن يكون موجبًا.",
           );
           return;
         }
@@ -7792,7 +7886,7 @@
       Ne = () => {
         if (!H(q)) {
           G(
-            "\u0623\u062F\u062E\u0644 \u0645\u0628\u0644\u063A \u0633\u062F\u0627\u062F \u0645\u0648\u062C\u0628\u064B\u0627.",
+            "أدخل مبلغ سداد موجبًا.",
           );
           return;
         }
@@ -7804,7 +7898,7 @@
             amount: _,
             note:
               n.trim() ||
-              "\u0633\u062F\u0627\u062F \u0639\u0627\u0645 \u0644\u0644\u0645\u0648\u0631\u062F",
+              "سداد عام للمورد",
             supplierPayment: !0,
             allocations: At(m, r, _),
           };
@@ -7814,8 +7908,8 @@
           X(Z()),
           G(
             z.allocations.length
-              ? "\u062A\u0645 \u062A\u0633\u062C\u064A\u0644 \u0627\u0644\u0633\u062F\u0627\u062F \u0648\u062A\u0648\u0632\u064A\u0639\u0647 \u0639\u0644\u0649 \u0623\u0642\u062F\u0645 \u0627\u0644\u0641\u0648\u0627\u062A\u064A\u0631."
-              : "\u062A\u0645 \u062A\u0633\u062C\u064A\u0644 \u0627\u0644\u0633\u062F\u0627\u062F \u0643\u0631\u0635\u064A\u062F \u0644\u0646\u0627 \u0639\u0646\u062F \u0627\u0644\u0645\u0648\u0631\u062F.",
+              ? "تم تسجيل السداد وتوزيعه على أقدم الفواتير."
+              : "تم تسجيل السداد كرصيد لنا عند المورد.",
             "success",
           ));
       };
@@ -7852,7 +7946,7 @@
           React.createElement(
             "div",
             null,
-            React.createElement(R, null, "\u0627\u0644\u0627\u0633\u0645"),
+            React.createElement(R, null, "الاسم"),
             React.createElement(E, {
               value: m.name,
               onChange: (_) => g({ name: _.target.value }),
@@ -7864,7 +7958,7 @@
                   className: "text-xs mt-1",
                   style: { color: "var(--danger)" },
                 },
-                "\u064A\u0648\u062C\u062F \u0627\u0633\u0645 \u0645\u0637\u0627\u0628\u0642 \u0645\u0633\u062C\u0651\u0644 \u0645\u0633\u0628\u0642\u064B\u0627 \u2014 \u062A\u0623\u0643\u062F \u0623\u0646\u0647 \u0644\u064A\u0633 \u062A\u0643\u0631\u0627\u0631\u064B\u0627 \u0644\u0646\u0641\u0633 \u0627\u0644\u062C\u0647\u0629.",
+                "يوجد اسم مطابق مسجّل مسبقًا — تأكد أنه ليس تكرارًا لنفس الجهة.",
               ),
           ),
           React.createElement(
@@ -7873,7 +7967,7 @@
             React.createElement(
               R,
               null,
-              "\u0631\u0642\u0645 \u0627\u0644\u0647\u0627\u062A\u0641",
+              "رقم الهاتف",
             ),
             React.createElement(E, {
               value: m.phone,
@@ -7887,21 +7981,21 @@
           React.createElement(
             R,
             null,
-            "\u0645\u0644\u0627\u062D\u0638\u0627\u062A",
+            "ملاحظات",
           ),
           React.createElement(E, {
             value: m.notes,
             onChange: (_) => g({ notes: _.target.value }),
           }),
         ),
-        (o != null || a === "\u0645\u0648\u0631\u062F\u0648\u0646") &&
+        (o != null || a === "موردون") &&
           React.createElement(
             "button",
             {
               type: "button",
               onClick: () =>
                 Rt(
-                  a === "\u0645\u0648\u0631\u062F\u0648\u0646"
+                  a === "موردون"
                     ? "supplier"
                     : "customer",
                   m,
@@ -7916,7 +8010,7 @@
               },
             },
             React.createElement(D, { name: "printer", size: 16 }),
-            " \u0643\u0634\u0641 \u062D\u0633\u0627\u0628",
+            " كشف حساب",
           ),
         React.createElement(
           "div",
@@ -7934,9 +8028,9 @@
           React.createElement(
             "span",
             { className: "text-sm", style: { color: "var(--text-body)" } },
-            a === "\u0645\u0648\u0631\u062F\u0648\u0646"
-              ? "\u0627\u0644\u0631\u0635\u064A\u062F \u0627\u0644\u064A\u062F\u0648\u064A \u0644\u0644\u0645\u0648\u0631\u062F"
-              : "\u0627\u0644\u0631\u0635\u064A\u062F \u0627\u0644\u064A\u062F\u0648\u064A \u0644\u0644\u0639\u0645\u064A\u0644",
+            a === "موردون"
+              ? "الرصيد اليدوي للمورد"
+              : "الرصيد اليدوي للعميل",
           ),
           React.createElement(
             "span",
@@ -7952,17 +8046,17 @@
               },
             },
             P === 0
-              ? "\u0644\u0627 \u064A\u0648\u062C\u062F"
+              ? "لا يوجد"
               : P > 0
-                ? a === "\u0645\u0648\u0631\u062F\u0648\u0646"
-                  ? `\u0639\u0644\u064A\u0646\u0627 ${N(P)}`
-                  : `\u0639\u0644\u064A\u0647 ${N(P)}`
-                : a === "\u0645\u0648\u0631\u062F\u0648\u0646"
-                  ? `\u0644\u0646\u0627 ${N(-P)}`
-                  : `\u0644\u0647 ${N(-P)}`,
+                ? a === "موردون"
+                  ? `علينا ${N(P)}`
+                  : `عليه ${N(P)}`
+                : a === "موردون"
+                  ? `لنا ${N(-P)}`
+                  : `له ${N(-P)}`,
           ),
         ),
-        a === "\u0645\u0648\u0631\u062F\u0648\u0646" &&
+        a === "موردون" &&
           Q &&
           React.createElement(
             "div",
@@ -7973,7 +8067,7 @@
             React.createElement(
               R,
               null,
-              "\u0627\u0644\u062D\u0633\u0627\u0628 \u0627\u0644\u0639\u0627\u0645 \u0644\u0644\u0645\u0648\u0631\u062F",
+              "الحساب العام للمورد",
             ),
             React.createElement(
               "div",
@@ -7987,7 +8081,7 @@
                 React.createElement(
                   "div",
                   { style: { color: "var(--text-muted)" } },
-                  "\u0625\u062C\u0645\u0627\u0644\u064A \u0627\u0644\u0641\u0648\u0627\u062A\u064A\u0631 \u0627\u0644\u0622\u062C\u0644\u0629",
+                  "إجمالي الفواتير الآجلة",
                 ),
                 React.createElement(
                   "strong",
@@ -8004,7 +8098,7 @@
                 React.createElement(
                   "div",
                   { style: { color: "var(--text-muted)" } },
-                  "\u0627\u0644\u0645\u062F\u0641\u0648\u0639",
+                  "المدفوع",
                 ),
                 React.createElement(
                   "strong",
@@ -8023,7 +8117,7 @@
                 React.createElement(
                   "div",
                   { style: { color: "var(--text-muted)" } },
-                  "\u0645\u0633\u062A\u062D\u0642 \u0639\u0644\u064A\u0646\u0627",
+                  "مستحق علينا",
                 ),
                 React.createElement(
                   "strong",
@@ -8046,7 +8140,7 @@
                 React.createElement(
                   "div",
                   { style: { color: "var(--text-muted)" } },
-                  "\u0645\u0633\u062A\u062D\u0642 \u0644\u0646\u0627",
+                  "مستحق لنا",
                 ),
                 React.createElement(
                   "strong",
@@ -8067,7 +8161,7 @@
                   className: "text-sm font-medium",
                   style: { color: "var(--text-body)" },
                 },
-                "\u062A\u0633\u062C\u064A\u0644 \u0633\u062F\u0627\u062F \u0639\u0627\u0645",
+                "تسجيل سداد عام",
               ),
               React.createElement(
                 "div",
@@ -8075,7 +8169,7 @@
                 React.createElement(E, {
                   type: "number",
                   placeholder:
-                    "\u0645\u0628\u0644\u063A \u0627\u0644\u0633\u062F\u0627\u062F",
+                    "مبلغ السداد",
                   value: q,
                   onChange: (_) => F(_.target.value),
                 }),
@@ -8087,20 +8181,20 @@
               ),
               React.createElement(E, {
                 placeholder:
-                  "\u0645\u0644\u0627\u062D\u0638\u0629 (\u0627\u062E\u062A\u064A\u0627\u0631\u064A)",
+                  "ملاحظة (اختياري)",
                 value: n,
                 onChange: (_) => k(_.target.value),
               }),
               React.createElement(
                 "div",
                 { className: "text-xs", style: { color: "var(--text-muted)" } },
-                "\u064A\u0648\u0632\u0651\u0639 \u0627\u0644\u0633\u062F\u0627\u062F \u062A\u0644\u0642\u0627\u0626\u064A\u064B\u0627 \u0639\u0644\u0649 \u0623\u0642\u062F\u0645 \u0627\u0644\u0641\u0648\u0627\u062A\u064A\u0631 \u063A\u064A\u0631 \u0627\u0644\u0645\u0633\u062F\u062F\u0629\u060C \u0648\u0623\u064A \u0632\u064A\u0627\u062F\u0629 \u062A\u0635\u0628\u062D \u0631\u0635\u064A\u062F\u064B\u0627 \u0644\u0646\u0627 \u0639\u0646\u062F \u0627\u0644\u0645\u0648\u0631\u062F.",
+                "يوزّع السداد تلقائيًا على أقدم الفواتير غير المسددة، وأي زيادة تصبح رصيدًا لنا عند المورد.",
               ),
               React.createElement(
                 K,
                 { onClick: Ne, full: !0, disabled: !q },
                 React.createElement(D, { name: "plus", size: 16 }),
-                " \u062A\u0633\u062C\u064A\u0644 \u0627\u0644\u0633\u062F\u0627\u062F",
+                " تسجيل السداد",
               ),
             ),
             React.createElement(
@@ -8112,7 +8206,7 @@
                   className: "text-xs font-medium",
                   style: { color: "var(--text-muted)" },
                 },
-                "\u0627\u0644\u0641\u0648\u0627\u062A\u064A\u0631 \u0627\u0644\u0622\u062C\u0644\u0629",
+                "الفواتير الآجلة",
               ),
               Q.rows.length === 0
                 ? React.createElement(
@@ -8121,7 +8215,7 @@
                       className: "text-xs",
                       style: { color: "var(--text-muted)" },
                     },
-                    "\u0644\u0627 \u062A\u0648\u062C\u062F \u0641\u0648\u0627\u062A\u064A\u0631 \u0622\u062C\u0644\u0629 \u0644\u0647\u0630\u0627 \u0627\u0644\u0645\u0648\u0631\u062F.",
+                    "لا توجد فواتير آجلة لهذا المورد.",
                   )
                 : Q.rows.map((_) =>
                     React.createElement(
@@ -8150,8 +8244,8 @@
                           },
                         },
                         _.remaining
-                          ? `\u0645\u062A\u0628\u0642\u064A ${N(_.remaining)}`
-                          : "\u0645\u0633\u062F\u062F\u0629",
+                          ? `متبقي ${N(_.remaining)}`
+                          : "مسددة",
                       ),
                     ),
                   ),
@@ -8167,7 +8261,7 @@
             React.createElement(
               R,
               null,
-              "\u0645\u0634\u0627\u0631\u064A\u0639 \u0647\u0630\u0627 \u0627\u0644\u0639\u0645\u064A\u0644 (",
+              "مشاريع هذا العميل (",
               o.length,
               ")",
             ),
@@ -8182,7 +8276,7 @@
               React.createElement(
                 "span",
                 { className: "text-sm", style: { color: "var(--text-body)" } },
-                "\u0627\u0644\u0625\u062C\u0645\u0627\u0644\u064A \u0627\u0644\u0643\u0644\u064A \u0627\u0644\u0645\u0633\u062A\u062D\u0642 (\u0627\u0644\u0631\u0635\u064A\u062F + \u0628\u0627\u0642\u064A \u0627\u0644\u0645\u0634\u0627\u0631\u064A\u0639 \u2212 \u0627\u0644\u062F\u0641\u0639\u0627\u062A \u0627\u0644\u0645\u0628\u0627\u0634\u0631\u0629)",
+                "الإجمالي الكلي المستحق (الرصيد + باقي المشاريع − الدفعات المباشرة)",
               ),
               React.createElement(
                 "span",
@@ -8193,15 +8287,15 @@
                 fe > 0
                   ? N(fe)
                   : fe < 0
-                    ? "\u0631\u0635\u064A\u062F \u0644\u0644\u0639\u0645\u064A\u0644 " +
+                    ? "رصيد للعميل " +
                       N(-fe)
-                    : "\u0644\u0627 \u064A\u0648\u062C\u062F",
+                    : "لا يوجد",
               ),
             ),
             React.createElement(
               "div",
               { className: "text-xs", style: { color: "var(--text-muted)" } },
-              "\u0627\u0644\u0631\u0635\u064A\u062F \u0627\u0644\u064A\u062F\u0648\u064A \u0623\u0639\u0644\u0627\u0647 \u0644\u0627 \u064A\u0634\u0645\u0644 \u062F\u0641\u0639\u0627\u062A \u0627\u0644\u0645\u0634\u0627\u0631\u064A\u0639\u060C \u0648\u062A\u064F\u062D\u062A\u0633\u0628 \u062F\u0641\u0639\u0627\u062A \u0627\u0644\u0645\u0634\u0627\u0631\u064A\u0639 \u0641\u064A \u0627\u0644\u0645\u0644\u062E\u0635 \u0623\u062F\u0646\u0627\u0647 \u0628\u0634\u0643\u0644 \u0645\u0646\u0641\u0635\u0644.",
+              "الرصيد اليدوي أعلاه لا يشمل دفعات المشاريع، وتُحتسب دفعات المشاريع في الملخص أدناه بشكل منفصل.",
             ),
             React.createElement(
               "div",
@@ -8215,7 +8309,7 @@
                 React.createElement(
                   "div",
                   { style: { color: "var(--text-muted)" } },
-                  "\u062A\u0643\u0644\u0641\u0629 \u0627\u0644\u0645\u0634\u0627\u0631\u064A\u0639",
+                  "تكلفة المشاريع",
                 ),
                 React.createElement(
                   "strong",
@@ -8232,7 +8326,7 @@
                 React.createElement(
                   "div",
                   { style: { color: "var(--text-muted)" } },
-                  "\u0645\u062C\u0645\u0648\u0639 \u0627\u0644\u0648\u0627\u0635\u0644",
+                  "مجموع الواصل",
                 ),
                 React.createElement(
                   "strong",
@@ -8252,13 +8346,13 @@
                   "div",
                   { style: { color: "var(--text-muted)" } },
                   ue
-                    ? "\u0627\u0644\u0628\u0627\u0642\u064A \u0627\u0644\u0639\u0627\u0645"
-                    : "\u0627\u0644\u062D\u0627\u0644\u0629",
+                    ? "الباقي العام"
+                    : "الحالة",
                 ),
                 React.createElement(
                   "strong",
                   { style: { color: ue ? "var(--danger)" : "var(--success)" } },
-                  ue ? N(ue) : "\u062E\u0627\u0644\u0635",
+                  ue ? N(ue) : "خالص",
                 ),
               ),
             ),
@@ -8266,7 +8360,7 @@
               React.createElement(
                 "div",
                 { className: "text-xs", style: { color: "var(--success)" } },
-                "\u0632\u064A\u0627\u062F\u0629 \u0645\u062F\u0641\u0648\u0639\u0629 \u0641\u064A \u0645\u0634\u0627\u0631\u064A\u0639 \u0645\u0643\u062A\u0645\u0644\u0629 (\u0631\u0635\u064A\u062F \u0644\u0644\u0639\u0645\u064A\u0644): ",
+                "زيادة مدفوعة في مشاريع مكتملة (رصيد للعميل): ",
                 N(V.surplus),
               ),
             o != null &&
@@ -8360,7 +8454,7 @@
                     className: "font-medium",
                     style: { color: "var(--success)" },
                   },
-                  "\u062F\u0641\u0639\u0627\u062A \u0645\u0628\u0627\u0634\u0631\u0629 \u0628\u062F\u0648\u0646 \u0645\u0634\u0631\u0648\u0639: ",
+                  "دفعات مباشرة بدون مشروع: ",
                   N(Me),
                 ),
                 ze.map((_) =>
@@ -8395,7 +8489,7 @@
                     className: "text-xs",
                     style: { color: "var(--text-muted)" },
                   },
-                  "\u0644\u0627 \u062A\u0648\u062C\u062F \u0645\u0634\u0627\u0631\u064A\u0639 \u0645\u0631\u062A\u0628\u0637\u0629 \u0628\u0647\u0630\u0627 \u0627\u0644\u0639\u0645\u064A\u0644 \u0628\u0639\u062F",
+                  "لا توجد مشاريع مرتبطة بهذا العميل بعد",
                 )
               : React.createElement(
                   "div",
@@ -8427,7 +8521,7 @@
                             style: { color: "var(--text-body)" },
                           },
                           _.location ||
-                            "\u0628\u062F\u0648\u0646 \u0645\u0648\u0642\u0639",
+                            "بدون موقع",
                         ),
                         React.createElement(
                           "div",
@@ -8456,12 +8550,12 @@
                             },
                           },
                           z.remaining
-                            ? `\u0628\u0627\u0642\u064A ${N(z.remaining)}`
+                            ? `باقي ${N(z.remaining)}`
                             : z.surplus
-                              ? `\u0631\u0635\u064A\u062F ${N(z.surplus)}`
+                              ? `رصيد ${N(z.surplus)}`
                               : z.settled
-                                ? "\u062E\u0627\u0644\u0635"
-                                : "\u0628\u0627\u0646\u062A\u0638\u0627\u0631 \u0627\u0644\u0643\u064A\u0644",
+                                ? "خالص"
+                                : "بانتظار الكيل",
                         ),
                         React.createElement(
                           "span",
@@ -8485,9 +8579,9 @@
           React.createElement(
             R,
             null,
-            a === "\u0645\u0648\u0631\u062F\u0648\u0646"
-              ? "\u062D\u0631\u0643\u0629 \u064A\u062F\u0648\u064A\u0629 (\u063A\u064A\u0631 \u0645\u0631\u062A\u0628\u0637\u0629 \u0628\u0641\u0627\u062A\u0648\u0631\u0629)"
-              : "\u062A\u0633\u062C\u064A\u0644 \u062D\u0631\u0643\u0629 \u062C\u062F\u064A\u062F\u0629",
+            a === "موردون"
+              ? "حركة يدوية (غير مرتبطة بفاتورة)"
+              : "تسجيل حركة جديدة",
           ),
           React.createElement(
             "div",
@@ -8498,28 +8592,28 @@
               React.createElement(
                 "option",
                 { value: "debit" },
-                a === "\u0645\u0648\u0631\u062F\u0648\u0646"
-                  ? "\u0632\u064A\u0627\u062F\u0629 \u0645\u0633\u062A\u062D\u0642 \u0639\u0644\u064A\u0646\u0627"
-                  : "\u0632\u064A\u0627\u062F\u0629 \u062F\u064A\u0646 \u0639\u0644\u064A\u0647",
+                a === "موردون"
+                  ? "زيادة مستحق علينا"
+                  : "زيادة دين عليه",
               ),
               React.createElement(
                 "option",
                 { value: "credit" },
-                a === "\u0645\u0648\u0631\u062F\u0648\u0646"
-                  ? "\u0631\u0635\u064A\u062F \u0644\u0646\u0627 / \u062A\u0633\u0648\u064A\u0629"
-                  : "\u062A\u0633\u062F\u064A\u062F / \u062F\u0641\u0639\u0629 \u0645\u0646\u0647",
+                a === "موردون"
+                  ? "رصيد لنا / تسوية"
+                  : "تسديد / دفعة منه",
               ),
             ),
             React.createElement(E, {
               type: "number",
-              placeholder: "\u0627\u0644\u0645\u0628\u0644\u063A",
+              placeholder: "المبلغ",
               value: B,
               onChange: (_) => S(_.target.value),
             }),
           ),
           React.createElement(E, {
             placeholder:
-              "\u0645\u0644\u0627\u062D\u0638\u0629 (\u0627\u062E\u062A\u064A\u0627\u0631\u064A)",
+              "ملاحظة (اختياري)",
             value: T,
             onChange: (_) => f(_.target.value),
           }),
@@ -8527,14 +8621,14 @@
             K,
             { onClick: Re, full: !0, disabled: !B },
             React.createElement(D, { name: "plus", size: 16 }),
-            " \u062A\u0633\u062C\u064A\u0644 \u0627\u0644\u062D\u0631\u0643\u0629",
+            " تسجيل الحركة",
           ),
         ),
         L.length === 0
           ? React.createElement(ae, {
               icon: t,
               title:
-                "\u0644\u0627 \u062A\u0648\u062C\u062F \u062D\u0631\u0643\u0627\u062A \u0645\u0633\u062C\u0651\u0644\u0629 \u0628\u0639\u062F",
+                "لا توجد حركات مسجّلة بعد",
             })
           : React.createElement(
               "div",
@@ -8570,8 +8664,8 @@
                         },
                         _.note ||
                           (_.type === "debit"
-                            ? "\u0632\u064A\u0627\u062F\u0629 \u062F\u064A\u0646"
-                            : "\u062A\u0633\u062F\u064A\u062F"),
+                            ? "زيادة دين"
+                            : "تسديد"),
                       ),
                       React.createElement(
                         "div",
@@ -8597,7 +8691,7 @@
                               : "var(--success)",
                         },
                       },
-                      _.type === "debit" ? "+" : "\u2212",
+                      _.type === "debit" ? "+" : "−",
                       N(_.amount),
                     ),
                     O === _.id
@@ -8623,7 +8717,13 @@
             className: "pt-3 border-t flex flex-col items-end gap-2",
             style: { borderColor: "var(--card-border)" },
           },
-          w
+          __custBlock.length
+            ? React.createElement(
+                "div",
+                { className: "text-xs text-right", style: { color: "var(--danger)" } },
+                "لا يمكن حذف هذا العميل لأن له: " + __custBlock.join("، ") + ". احذف هذه السجلات أولًا إن كان الحذف مقصودًا.",
+              )
+            : w
             ? React.createElement(
                 React.Fragment,
                 null,
@@ -8639,12 +8739,12 @@
                     },
                   },
                   i.length || (o != null && o.length)
-                    ? `\u062A\u0646\u0628\u064A\u0647: \u0644\u0647\u0630\u0647 \u0627\u0644\u062C\u0647\u0629 ${(o == null ? void 0 : o.length) || 0} \u0645\u0634\u0631\u0648\u0639\u064B\u0627 \u0648${i.length} \u0641\u0627\u062A\u0648\u0631\u0629. \u0627\u0644\u062D\u0630\u0641 \u0644\u0646 \u064A\u062D\u0630\u0641 \u0627\u0644\u0633\u062C\u0644\u0627\u062A \u0627\u0644\u0645\u0631\u062A\u0628\u0637\u0629.`
-                    : "\u062D\u0630\u0641 \u0646\u0647\u0627\u0626\u064A\u064B\u0627\u061F",
+                    ? `تنبيه: لهذه الجهة ${(o == null ? void 0 : o.length) || 0} مشروعًا و${i.length} فاتورة. الحذف لن يحذف السجلات المرتبطة.`
+                    : "حذف نهائيًا؟",
                 ),
                 React.createElement(ge, {
                   label:
-                    "\u062A\u0623\u0643\u064A\u062F \u0627\u0644\u062D\u0630\u0641",
+                    "تأكيد الحذف",
                   onConfirm: W,
                   onCancel: () => x(!1),
                 }),
@@ -8657,7 +8757,7 @@
                   style: { color: "var(--danger)" },
                 },
                 React.createElement(D, { name: "trash", size: 13 }),
-                " \u062D\u0630\u0641",
+                " حذف",
               ),
         ),
       ),
@@ -8685,15 +8785,15 @@
       p = e.map((m) => ({
         name: m.name,
         present: c.filter(
-          (u) => u.workerId === m.id && u.status === "\u062D\u0627\u0636\u0631",
+          (u) => u.workerId === m.id && u.status === "حاضر",
         ).length,
         half: c.filter(
           (u) =>
             u.workerId === m.id &&
-            u.status === "\u0646\u0635\u0641 \u064A\u0648\u0645",
+            u.status === "نصف يوم",
         ).length,
         absent: c.filter(
-          (u) => u.workerId === m.id && u.status === "\u063A\u0627\u0626\u0628",
+          (u) => u.workerId === m.id && u.status === "غائب",
         ).length,
       }));
     return React.createElement(
@@ -8711,7 +8811,7 @@
               color: "var(--text-strong)",
             },
           },
-          "\u062D\u0636\u0648\u0631 \u0627\u0644\u0639\u0645\u0627\u0644",
+          "حضور العمال",
         ),
         React.createElement(
           "p",
@@ -8719,7 +8819,7 @@
             className: "text-sm mt-0.5",
             style: { color: "var(--text-muted)" },
           },
-          "\u062A\u0633\u062C\u064A\u0644 \u0627\u0644\u062D\u0636\u0648\u0631 \u0627\u0644\u064A\u0648\u0645\u064A \u0648\u0645\u062A\u0627\u0628\u0639\u0629 \u0627\u0644\u0645\u0644\u062E\u0635 \u0627\u0644\u0634\u0647\u0631\u064A",
+          "تسجيل الحضور اليومي ومتابعة الملخص الشهري",
         ),
       ),
       React.createElement(
@@ -8728,7 +8828,7 @@
         React.createElement(
           R,
           null,
-          "\u0627\u0644\u062A\u0627\u0631\u064A\u062E",
+          "التاريخ",
         ),
       ),
       React.createElement(E, {
@@ -8741,8 +8841,8 @@
         ? React.createElement(ae, {
             icon: "users",
             title:
-              "\u0644\u0627 \u064A\u0648\u062C\u062F \u0639\u0645\u0627\u0644 \u0645\u0633\u062C\u0651\u0644\u0648\u0646 \u0628\u0639\u062F",
-            sub: "\u0623\u0636\u0641 \u0627\u0644\u0639\u0645\u0627\u0644 \u0645\u0646 \u0642\u0633\u0645 \xAB\u0627\u0644\u062D\u0633\u0627\u0628\u0627\u062A \u0648\u0627\u0644\u062F\u064A\u0648\u0646\xBB \u062B\u0645 \u0639\u062F \u0647\u0646\u0627 \u0644\u062A\u0633\u062C\u064A\u0644 \u062D\u0636\u0648\u0631\u0647\u0645",
+              "لا يوجد عمال مسجّلون بعد",
+            sub: "أضف العمال من قسم \xABالحسابات والديون\xBB ثم عد هنا لتسجيل حضورهم",
           })
         : React.createElement(
             "div",
@@ -8828,7 +8928,7 @@
               className: "font-semibold text-sm mb-3",
               style: { color: "var(--text-body)" },
             },
-            "\u0645\u0644\u062E\u0635 \u0634\u0647\u0631 ",
+            "ملخص شهر ",
             l,
           ),
           React.createElement(
@@ -8847,12 +8947,12 @@
               React.createElement(
                 "span",
                 null,
-                "\u0627\u0644\u0639\u0627\u0645\u0644",
+                "العامل",
               ),
               React.createElement(
                 "span",
                 null,
-                "\u062D\u0627\u0636\u0631 / \u0646\u0635\u0641 \u064A\u0648\u0645 / \u063A\u0627\u0626\u0628",
+                "حاضر / نصف يوم / غائب",
               ),
             ),
             p.map((m) =>
@@ -8910,9 +9010,9 @@
       u = p(m),
       w = p(i),
       x = p(r),
-      h = u.reduce((s, g) => s + Number(g.amount || 0), 0),
-      $ = w.reduce((s, g) => s + Number(g.amount || 0), 0),
-      B = x.reduce((s, g) => s + Number(g.amount || 0), 0),
+      h = u.reduce((s, g) => __r3(s + Number(g.amount || 0)), 0),
+      $ = w.reduce((s, g) => __r3(s + Number(g.amount || 0)), 0),
+      B = x.reduce((s, g) => __r3(s + Number(g.amount || 0)), 0),
       S = He(r, l, e),
       T = h - $ - S,
       f = t.filter((s) => s.completedAt && re(s.completedAt) === e),
@@ -8921,13 +9021,13 @@
         label: s,
         total: w
           .filter((g) => g.type === s)
-          .reduce((g, A) => g + Number(A.amount || 0), 0),
+          .reduce((g, A) => __r3(g + Number(A.amount || 0)), 0),
       })).filter((s) => s.total > 0),
       q = De.map((s) => ({
         label: s,
         total: x
           .filter((g) => g.type === s)
-          .reduce((g, A) => g + Number(A.amount || 0), 0),
+          .reduce((g, A) => __r3(g + Number(A.amount || 0)), 0),
       })).filter((s) => s.total > 0),
       F = b.filter((s) => re(s.date) === e),
       U = v
@@ -8935,16 +9035,16 @@
           name: s.name,
           present: F.filter(
             (g) =>
-              g.workerId === s.id && g.status === "\u062D\u0627\u0636\u0631",
+              g.workerId === s.id && g.status === "حاضر",
           ).length,
           half: F.filter(
             (g) =>
               g.workerId === s.id &&
-              g.status === "\u0646\u0635\u0641 \u064A\u0648\u0645",
+              g.status === "نصف يوم",
           ).length,
           absent: F.filter(
             (g) =>
-              g.workerId === s.id && g.status === "\u063A\u0627\u0626\u0628",
+              g.workerId === s.id && g.status === "غائب",
           ).length,
         }))
         .filter((s) => s.present + s.half + s.absent > 0),
@@ -8975,9 +9075,9 @@
         })
         .filter((s) => s.total > 0)
         .sort((s, g) => g.total - s.total),
-      k = X.reduce((s, g) => s + g.total, 0),
-      j = n.reduce((s, g) => s + g.total, 0),
-      I = l.reduce((s, g) => s + Se(g, r).credit, 0);
+      k = X.reduce((s, g) => __r3(s + g.total), 0),
+      j = n.reduce((s, g) => __r3(s + g.total), 0),
+      I = l.reduce((s, g) => __r3(s + Se(g, r).credit), 0);
     return React.createElement(
       "div",
       { className: "flex flex-col gap-5" },
@@ -8996,7 +9096,7 @@
                 color: "var(--text-strong)",
               },
             },
-            "\u0627\u0644\u062A\u0642\u0627\u0631\u064A\u0631 \u0627\u0644\u0634\u0647\u0631\u064A\u0629",
+            "التقارير الشهرية",
           ),
           React.createElement(
             "p",
@@ -9004,7 +9104,7 @@
               className: "text-sm mt-0.5",
               style: { color: "var(--text-muted)" },
             },
-            "\u0645\u0644\u062E\u0635 \u0634\u0627\u0645\u0644 \u0644\u0623\u064A \u0634\u0647\u0631 \u062A\u062E\u062A\u0627\u0631\u0647 \u2014 \u0635\u0627\u0641\u064A \u0627\u0644\u062D\u0631\u0643\u0629 \u0627\u0644\u0646\u0642\u062F\u064A\u0629 = \u0627\u0644\u0648\u0627\u0631\u062F\u0627\u062A \u2212 \u0627\u0644\u0645\u0635\u0627\u0631\u064A\u0641 \u2212 \u0627\u0644\u0641\u0648\u0627\u062A\u064A\u0631 \u0627\u0644\u0645\u062F\u0641\u0648\u0639\u0629 (\u0627\u0644\u0646\u0642\u062F\u064A\u0629 + \u0633\u062F\u0627\u062F \u0627\u0644\u0645\u0648\u0631\u062F\u064A\u0646)",
+            "ملخص شامل لأي شهر تختاره — صافي الحركة النقدية = الواردات − المصاريف − الفواتير المدفوعة (النقدية + سداد الموردين)",
           ),
         ),
         React.createElement(
@@ -9035,12 +9135,12 @@
                       الواردات: h,
                       المصاريف: $,
                       الفواتير: B,
-                      "\u0627\u0644\u0641\u0648\u0627\u062A\u064A\u0631 \u0627\u0644\u0645\u062F\u0641\u0648\u0639\u0629":
+                      "الفواتير المدفوعة":
                         S,
                       الصافي: T,
                     },
                   ]),
-                  "\u0645\u0644\u062E\u0635",
+                  "ملخص",
                 ),
                   XLSX.utils.book_append_sheet(
                     s,
@@ -9053,7 +9153,7 @@
                             ((L = t.find((Q) => Q.id === P.projectId)) == null
                               ? void 0
                               : L.customerName) || "",
-                          "\u0645\u0639\u0631\u0641 \u0627\u0644\u0645\u0634\u0631\u0648\u0639":
+                          "معرف المشروع":
                             P.projectId || "",
                           المبلغ: P.amount,
                           التاريخ: P.date,
@@ -9061,7 +9161,7 @@
                         };
                       }),
                     ),
-                    "\u0627\u0644\u0648\u0627\u0631\u062F\u0627\u062A",
+                    "الواردات",
                   ),
                   XLSX.utils.book_append_sheet(
                     s,
@@ -9072,7 +9172,7 @@
                         التاريخ: P.date,
                       })),
                     ),
-                    "\u0627\u0644\u0645\u0635\u0627\u0631\u064A\u0641",
+                    "المصاريف",
                   ),
                   XLSX.utils.book_append_sheet(
                     s,
@@ -9084,7 +9184,7 @@
                         التاريخ: P.date,
                       })),
                     ),
-                    "\u0627\u0644\u0641\u0648\u0627\u062A\u064A\u0631",
+                    "الفواتير",
                   ),
                   XLSX.utils.book_append_sheet(
                     s,
@@ -9093,14 +9193,14 @@
                         الزبون: P.customerName,
                         الموقع: P.location,
                         الحالة: P.status,
-                        "\u062A\u0627\u0631\u064A\u062E \u0627\u0644\u0645\u0634\u0631\u0648\u0639":
+                        "تاريخ المشروع":
                           P.dateCreated,
-                        "\u062A\u0627\u0631\u064A\u062E \u0627\u0644\u0625\u0643\u0645\u0627\u0644":
+                        "تاريخ الإكمال":
                           P.completedAt,
                         الإجمالي: Ye(P),
                       })),
                     ),
-                    "\u0645\u0634\u0627\u0631\u064A\u0639 \u0645\u0643\u062A\u0645\u0644\u0629",
+                    "مشاريع مكتملة",
                   ),
                   XLSX.utils.book_append_sheet(
                     s,
@@ -9114,12 +9214,12 @@
                                 L.paymentId || L.id,
                                 {
                                   الزبون: P.customerName,
-                                  "\u0645\u0639\u0631\u0641 \u0627\u0644\u0645\u0634\u0631\u0648\u0639":
+                                  "معرف المشروع":
                                     P.id,
-                                  "\u062A\u0627\u0631\u064A\u062E \u0627\u0644\u062F\u0641\u0639\u0629":
+                                  "تاريخ الدفعة":
                                     L.date,
                                   المبلغ: L.amount,
-                                  "\u0648\u0635\u0641 \u0627\u0644\u062F\u0641\u0639\u0629":
+                                  "وصف الدفعة":
                                     L.description || "",
                                 },
                               ]),
@@ -9127,7 +9227,7 @@
                         ).values(),
                       ),
                     ),
-                    "\u062F\u0641\u0639\u0627\u062A \u0627\u0644\u0645\u0634\u0627\u0631\u064A\u0639",
+                    "دفعات المشاريع",
                   ),
                   XLSX.utils.book_append_sheet(
                     s,
@@ -9137,20 +9237,20 @@
                         return {
                           العامل: P.name,
                           حاضر: L.filter(
-                            (Q) => Q.status === "\u062D\u0627\u0636\u0631",
+                            (Q) => Q.status === "حاضر",
                           ).length,
-                          "\u0646\u0635\u0641 \u064A\u0648\u0645": L.filter(
+                          "نصف يوم": L.filter(
                             (Q) =>
                               Q.status ===
-                              "\u0646\u0635\u0641 \u064A\u0648\u0645",
+                              "نصف يوم",
                           ).length,
                           غائب: L.filter(
-                            (Q) => Q.status === "\u063A\u0627\u0626\u0628",
+                            (Q) => Q.status === "غائب",
                           ).length,
                         };
                       }),
                     ),
-                    "\u062D\u0636\u0648\u0631 \u0627\u0644\u0639\u0645\u0627\u0644",
+                    "حضور العمال",
                   ),
                   XLSX.utils.book_append_sheet(
                     s,
@@ -9159,25 +9259,25 @@
                         ? X.map((P) => ({
                             العميل: P.name,
                             الهاتف: P.phone || "",
-                            "\u0631\u0635\u064A\u062F \u064A\u062F\u0648\u064A":
+                            "رصيد يدوي":
                               P.ledger,
-                            "\u0628\u0627\u0642\u064A \u0645\u0634\u0627\u0631\u064A\u0639":
+                            "باقي مشاريع":
                               P.projectsRemaining,
-                            "\u0631\u0635\u064A\u062F \u0641\u0627\u0626\u0636 \u0627\u0644\u0645\u0634\u0627\u0631\u064A\u0639":
+                            "رصيد فائض المشاريع":
                               P.projectsSurplus || 0,
-                            "\u062F\u0641\u0639\u0627\u062A \u0645\u0628\u0627\u0634\u0631\u0629":
+                            "دفعات مباشرة":
                               P.directPaid || 0,
-                            "\u0627\u0644\u0625\u062C\u0645\u0627\u0644\u064A \u0627\u0644\u0645\u0633\u062A\u062D\u0642":
+                            "الإجمالي المستحق":
                               P.total,
                           }))
                         : [
                             {
-                              "\u0644\u0627 \u062A\u0648\u062C\u062F \u0645\u0633\u062A\u062D\u0642\u0627\u062A":
+                              "لا توجد مستحقات":
                                 "",
                             },
                           ],
                     ),
-                    "\u0645\u0633\u062A\u062D\u0642\u0627\u062A \u0627\u0644\u0639\u0645\u0644\u0627\u0621",
+                    "مستحقات العملاء",
                   ),
                   XLSX.utils.book_append_sheet(
                     s,
@@ -9186,23 +9286,23 @@
                         ? n.map((P) => ({
                             المورد: P.name,
                             الهاتف: P.phone || "",
-                            "\u0627\u0644\u0645\u0628\u0644\u063A \u0627\u0644\u0645\u0633\u062A\u062D\u0642":
+                            "المبلغ المستحق":
                               P.total,
                           }))
                         : [
                             {
-                              "\u0644\u0627 \u062A\u0648\u062C\u062F \u0645\u0633\u062A\u062D\u0642\u0627\u062A":
+                              "لا توجد مستحقات":
                                 "",
                             },
                           ],
                     ),
-                    "\u0645\u0633\u062A\u062D\u0642\u0627\u062A \u0644\u0644\u0645\u0648\u0631\u062F\u064A\u0646",
+                    "مستحقات للموردين",
                   ));
                 const g = XLSX.write(s, { type: "array", bookType: "xlsx" }),
                   A = new Blob([g], {
                     type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                   }),
-                  W = `\u062A\u0642\u0631\u064A\u0631-${e}.xlsx`;
+                  W = `تقرير-${e}.xlsx`;
                 if (c)
                   try {
                     await c.save({ filename: W, data: A });
@@ -9213,7 +9313,7 @@
               },
             },
             React.createElement(D, { name: "download", size: 16 }),
-            " \u062A\u0635\u062F\u064A\u0631 \u0627\u0644\u062A\u0642\u0631\u064A\u0631",
+            " تصدير التقرير",
           ),
           React.createElement(
             he,
@@ -9231,7 +9331,7 @@
                 }),
             },
             React.createElement(D, { name: "printer", size: 16 }),
-            " \u0637\u0628\u0627\u0639\u0629 \u0627\u0644\u062A\u0642\u0631\u064A\u0631",
+            " طباعة التقرير",
           ),
           React.createElement(
             he,
@@ -9247,31 +9347,31 @@
         React.createElement(te, {
           icon: "trendUp",
           label:
-            "\u0648\u0627\u0631\u062F\u0627\u062A \u0627\u0644\u0634\u0647\u0631",
+            "واردات الشهر",
           value: N(h),
           accent: "var(--success)",
         }),
         React.createElement(te, {
           icon: "trendDown",
           label:
-            "\u0645\u0635\u0627\u0631\u064A\u0641 \u0627\u0644\u0634\u0647\u0631",
+            "مصاريف الشهر",
           value: N($),
           accent: "var(--danger)",
         }),
         React.createElement(te, {
           icon: "receipt",
           label:
-            "\u0641\u0648\u0627\u062A\u064A\u0631 \u0627\u0644\u0634\u0647\u0631",
+            "فواتير الشهر",
           value: N(B),
           sub:
-            "\u0627\u0644\u0645\u062F\u0641\u0648\u0639 \u0641\u0639\u0644\u064A\u064B\u0627: " +
+            "المدفوع فعليًا: " +
             N(S),
           accent: "var(--warning)",
         }),
         React.createElement(te, {
           icon: T >= 0 ? "trendUp" : "trendDown",
           label:
-            "\u0635\u0627\u0641\u064A \u0627\u0644\u062D\u0631\u0643\u0629 \u0627\u0644\u0646\u0642\u062F\u064A\u0629",
+            "صافي الحركة النقدية",
           value: N(T),
           accent: T >= 0 ? "var(--success)" : "var(--danger)",
         }),
@@ -9285,7 +9385,7 @@
             className: "text-sm font-semibold mb-3",
             style: { color: "var(--text-body)" },
           },
-          "\u0627\u0644\u0645\u0633\u062A\u062D\u0642\u0627\u062A \u062D\u062A\u0649 \u0627\u0644\u064A\u0648\u0645 \u2014 \u0639\u0645\u0644\u0627\u0621 \u0648\u0645\u0648\u0631\u062F\u0648\u0646",
+          "المستحقات حتى اليوم — عملاء وموردون",
         ),
         React.createElement(
           "div",
@@ -9293,28 +9393,28 @@
           React.createElement(te, {
             icon: "users",
             label:
-              "\u0625\u062C\u0645\u0627\u0644\u064A \u0645\u0633\u062A\u062D\u0642 \u0639\u0644\u0649 \u0627\u0644\u0639\u0645\u0644\u0627\u0621 (\u0644\u0646\u0627)",
+              "إجمالي مستحق على العملاء (لنا)",
             value: N(k),
             sub:
-              X.length + " \u0639\u0645\u064A\u0644 \u0645\u062F\u064A\u0646",
+              X.length + " عميل مدين",
             accent: "var(--accent)",
           }),
           React.createElement(te, {
             icon: "briefcase",
             label:
-              "\u0625\u062C\u0645\u0627\u0644\u064A \u0645\u0633\u062A\u062D\u0642 \u0644\u0644\u0645\u0648\u0631\u062F\u064A\u0646 (\u0639\u0644\u064A\u0646\u0627)",
+              "إجمالي مستحق للموردين (علينا)",
             value: N(j),
             sub:
               n.length +
-              " \u0645\u0648\u0631\u0651\u062F \u0644\u0647 \u0645\u0633\u062A\u062D\u0642\u0627\u062A",
+              " مورّد له مستحقات",
             accent: "var(--complete-fg)",
           }),
           React.createElement(te, {
             icon: "wallet",
             label:
-              "\u0625\u062C\u0645\u0627\u0644\u064A \u0645\u0633\u062A\u062D\u0642 \u0644\u0646\u0627 \u0645\u0646 \u0627\u0644\u0645\u0648\u0631\u062F\u064A\u0646",
+              "إجمالي مستحق لنا من الموردين",
             value: N(I),
-            sub: "\u062F\u0641\u0639\u0627\u062A \u0632\u0627\u0626\u062F\u0629 \u0623\u0648 \u0623\u0631\u0635\u062F\u0629 \u062F\u0627\u0626\u0646\u0629",
+            sub: "دفعات زائدة أو أرصدة دائنة",
             accent: "var(--success)",
           }),
         ),
@@ -9336,13 +9436,13 @@
                 className: "font-semibold text-sm mb-3",
                 style: { color: "var(--text-body)" },
               },
-              "\u062A\u0641\u0635\u064A\u0644 \u0645\u0633\u062A\u062D\u0642\u0627\u062A \u0627\u0644\u0639\u0645\u0644\u0627\u0621",
+              "تفصيل مستحقات العملاء",
             ),
             X.length === 0
               ? React.createElement(ae, {
                   icon: "users",
                   title:
-                    "\u0644\u0627 \u062A\u0648\u062C\u062F \u0645\u0633\u062A\u062D\u0642\u0627\u062A \u0639\u0644\u0649 \u0627\u0644\u0639\u0645\u0644\u0627\u0621 \u062D\u0627\u0644\u064A\u064B\u0627",
+                    "لا توجد مستحقات على العملاء حاليًا",
                 })
               : React.createElement(
                   "div",
@@ -9404,13 +9504,13 @@
                 className: "font-semibold text-sm mb-3",
                 style: { color: "var(--text-body)" },
               },
-              "\u062A\u0641\u0635\u064A\u0644 \u0645\u0633\u062A\u062D\u0642\u0627\u062A \u0627\u0644\u0645\u0648\u0631\u062F\u064A\u0646",
+              "تفصيل مستحقات الموردين",
             ),
             n.length === 0
               ? React.createElement(ae, {
                   icon: "briefcase",
                   title:
-                    "\u0644\u0627 \u062A\u0648\u062C\u062F \u0645\u0633\u062A\u062D\u0642\u0627\u062A \u0644\u0644\u0645\u0648\u0631\u062F\u064A\u0646 \u062D\u0627\u0644\u064A\u064B\u0627",
+                    "لا توجد مستحقات للموردين حاليًا",
                 })
               : React.createElement(
                   "div",
@@ -9461,7 +9561,7 @@
         React.createElement(
           "div",
           { className: "text-xs mt-2", style: { color: "var(--text-muted)" } },
-          "\u0645\u0633\u062A\u062D\u0642\u0627\u062A \u0627\u0644\u0639\u0645\u0644\u0627\u0621 \u062A\u0634\u0645\u0644 \u0627\u0644\u0631\u0635\u064A\u062F \u0627\u0644\u064A\u062F\u0648\u064A + \u0628\u0627\u0642\u064A \u0643\u0644 \u0645\u0634\u0627\u0631\u064A\u0639\u0647\u0645 \u063A\u064A\u0631 \u0627\u0644\u0645\u0633\u062F\u062F\u0629 \u0628\u0627\u0644\u0643\u0627\u0645\u0644. \u0647\u0630\u0647 \u0627\u0644\u0623\u0631\u0642\u0627\u0645 \u0644\u062D\u0638\u064A\u0629 (\u062D\u062A\u0649 \u0627\u0644\u064A\u0648\u0645) \u0648\u0644\u064A\u0633\u062A \u062E\u0627\u0635\u0629 \u0628\u0627\u0644\u0634\u0647\u0631 \u0627\u0644\u0645\u062E\u062A\u0627\u0631 \u0641\u0642\u0637.",
+          "مستحقات العملاء تشمل الرصيد اليدوي + باقي كل مشاريعهم غير المسددة بالكامل. هذه الأرقام لحظية (حتى اليوم) وليست خاصة بالشهر المختار فقط.",
         ),
       ),
       React.createElement(
@@ -9482,13 +9582,13 @@
               className: "font-semibold text-sm mb-3",
               style: { color: "var(--text-body)" },
             },
-            "\u0627\u0644\u0645\u0635\u0627\u0631\u064A\u0641 \u062D\u0633\u0628 \u0627\u0644\u0646\u0648\u0639",
+            "المصاريف حسب النوع",
           ),
           C.length === 0
             ? React.createElement(ae, {
                 icon: "wallet",
                 title:
-                  "\u0644\u0627 \u062A\u0648\u062C\u062F \u0645\u0635\u0627\u0631\u064A\u0641 \u0647\u0630\u0627 \u0627\u0644\u0634\u0647\u0631",
+                  "لا توجد مصاريف هذا الشهر",
               })
             : React.createElement(et, { rows: C }),
         ),
@@ -9507,13 +9607,13 @@
               className: "font-semibold text-sm mb-3",
               style: { color: "var(--text-body)" },
             },
-            "\u0627\u0644\u0641\u0648\u0627\u062A\u064A\u0631 \u062D\u0633\u0628 \u0627\u0644\u0646\u0648\u0639",
+            "الفواتير حسب النوع",
           ),
           q.length === 0
             ? React.createElement(ae, {
                 icon: "receipt",
                 title:
-                  "\u0644\u0627 \u062A\u0648\u062C\u062F \u0641\u0648\u0627\u062A\u064A\u0631 \u0647\u0630\u0627 \u0627\u0644\u0634\u0647\u0631",
+                  "لا توجد فواتير هذا الشهر",
               })
             : React.createElement(et, { rows: q }),
         ),
@@ -9533,7 +9633,7 @@
             className: "font-semibold text-sm mb-3",
             style: { color: "var(--text-body)" },
           },
-          "\u0645\u0634\u0627\u0631\u064A\u0639 \u0627\u0643\u062A\u0645\u0644\u062A \u0647\u0630\u0627 \u0627\u0644\u0634\u0647\u0631 (",
+          "مشاريع اكتملت هذا الشهر (",
           f.length,
           ")",
         ),
@@ -9541,7 +9641,7 @@
           ? React.createElement(ae, {
               icon: "factory",
               title:
-                "\u0644\u0627 \u062A\u0648\u062C\u062F \u0645\u0634\u0627\u0631\u064A\u0639 \u0645\u0643\u062A\u0645\u0644\u0629 \u0647\u0630\u0627 \u0627\u0644\u0634\u0647\u0631",
+                "لا توجد مشاريع مكتملة هذا الشهر",
             })
           : React.createElement(
               "div",
@@ -9585,7 +9685,7 @@
                     },
                     N(
                       (s.measurements || []).reduce(
-                        (g, A) => g + Number(A.totalAmount || 0),
+                        (g, A) => __r3(g + Number(A.totalAmount || 0)),
                         0,
                       ),
                     ),
@@ -9596,7 +9696,7 @@
         React.createElement(
           "div",
           { className: "text-xs mt-3", style: { color: "var(--text-muted)" } },
-          "\u0645\u0634\u0627\u0631\u064A\u0639 \u062C\u062F\u064A\u062F\u0629 \u0628\u062F\u0623\u062A \u0647\u0630\u0627 \u0627\u0644\u0634\u0647\u0631: ",
+          "مشاريع جديدة بدأت هذا الشهر: ",
           O.length,
         ),
       ),
@@ -9616,7 +9716,7 @@
               className: "font-semibold text-sm mb-3",
               style: { color: "var(--text-body)" },
             },
-            "\u0623\u064A\u0627\u0645 \u062D\u0636\u0648\u0631 \u0627\u0644\u0639\u0645\u0627\u0644 \u0647\u0630\u0627 \u0627\u0644\u0634\u0647\u0631",
+            "أيام حضور العمال هذا الشهر",
           ),
           React.createElement(
             "div",
@@ -9642,19 +9742,19 @@
                   React.createElement(
                     se,
                     { bg: "var(--good-bg)", fg: "var(--success)" },
-                    "\u062D\u0627\u0636\u0631 ",
+                    "حاضر ",
                     s.present,
                   ),
                   React.createElement(
                     se,
                     { bg: "var(--warn-bg)", fg: "var(--warning)" },
-                    "\u0646\u0635\u0641 \u064A\u0648\u0645 ",
+                    "نصف يوم ",
                     s.half,
                   ),
                   React.createElement(
                     se,
                     { bg: "var(--divider)", fg: "var(--text-muted)" },
-                    "\u063A\u0627\u0626\u0628 ",
+                    "غائب ",
                     s.absent,
                   ),
                 ),
@@ -9669,11 +9769,11 @@
       [d, b] = y(null),
       v = [...e].sort((c, p) => (p.date || "").localeCompare(c.date || "")),
       o = e
-        .filter((c) => c.type === "\u0648\u0627\u0635\u0644")
-        .reduce((c, p) => c + Number(p.amount || 0), 0),
+        .filter((c) => c.type === "واصل")
+        .reduce((c, p) => __r3(c + Number(p.amount || 0)), 0),
       l = e
-        .filter((c) => c.type === "\u0645\u0635\u0631\u0648\u0641")
-        .reduce((c, p) => c + Number(p.amount || 0), 0);
+        .filter((c) => c.type === "مصروف")
+        .reduce((c, p) => __r3(c + Number(p.amount || 0)), 0);
     return React.createElement(
       "div",
       { className: "flex flex-col gap-5" },
@@ -9692,7 +9792,7 @@
                 color: "var(--text-strong)",
               },
             },
-            "\u0633\u062C\u0644\u064A \u0627\u0644\u0634\u062E\u0635\u064A",
+            "سجلي الشخصي",
           ),
           React.createElement(
             "p",
@@ -9700,14 +9800,14 @@
               className: "text-sm mt-0.5",
               style: { color: "var(--text-muted)" },
             },
-            "\u0645\u0627 \u0648\u0635\u0644\u0643 \u0645\u0646 \u0645\u0628\u0627\u0644\u063A \u0648\u0645\u0627 \u0635\u0631\u0641\u062A\u0647 \u2014 \u0633\u062C\u0644 \u062E\u0627\u0635 \u0628\u0643",
+            "ما وصلك من مبالغ وما صرفته — سجل خاص بك",
           ),
         ),
         React.createElement(
           K,
           { onClick: () => i(!0) },
           React.createElement(D, { name: "plus", size: 16 }),
-          " \u062A\u0633\u062C\u064A\u0644 \u062D\u0631\u0643\u0629",
+          " تسجيل حركة",
         ),
       ),
       React.createElement(
@@ -9716,21 +9816,21 @@
         React.createElement(te, {
           icon: "trendUp",
           label:
-            "\u0625\u062C\u0645\u0627\u0644\u064A \u0627\u0644\u0648\u0627\u0635\u0644",
+            "إجمالي الواصل",
           value: N(o),
           accent: "var(--success)",
         }),
         React.createElement(te, {
           icon: "trendDown",
           label:
-            "\u0625\u062C\u0645\u0627\u0644\u064A \u0627\u0644\u0645\u0635\u0631\u0648\u0641",
+            "إجمالي المصروف",
           value: N(l),
           accent: "var(--danger)",
         }),
         React.createElement(te, {
           icon: "wallet",
           label:
-            "\u0627\u0644\u0645\u062A\u0628\u0642\u064A \u0628\u064A\u062F\u064A",
+            "المتبقي بيدي",
           value: N(o - l),
           accent: "var(--warning)",
         }),
@@ -9739,7 +9839,7 @@
         ? React.createElement(ae, {
             icon: "wallet",
             title:
-              "\u0644\u0627 \u062A\u0648\u062C\u062F \u062D\u0631\u0643\u0627\u062A \u0645\u0633\u062C\u0651\u0644\u0629 \u0628\u0639\u062F",
+              "لا توجد حركات مسجّلة بعد",
           })
         : React.createElement(
             "div",
@@ -9796,12 +9896,12 @@
                         className: "font-semibold",
                         style: {
                           color:
-                            c.type === "\u0648\u0627\u0635\u0644"
+                            c.type === "واصل"
                               ? "var(--success)"
                               : "var(--danger)",
                         },
                       },
-                      c.type === "\u0648\u0627\u0635\u0644" ? "+" : "\u2212",
+                      c.type === "واصل" ? "+" : "−",
                       N(c.amount),
                     ),
                     d === c.id
@@ -9828,7 +9928,7 @@
         React.createElement(
           ce,
           {
-            title: "\u062A\u0633\u062C\u064A\u0644 \u062D\u0631\u0643\u0629",
+            title: "تسجيل حركة",
             onClose: () => i(!1),
           },
           React.createElement(oa, {
@@ -9840,7 +9940,7 @@
     );
   }
   function oa({ onAdd: e }) {
-    const [a, t] = y("\u0648\u0627\u0635\u0644"),
+    const [a, t] = y("واصل"),
       [r, i] = y(""),
       [d, b] = y(Z()),
       [v, o] = y("");
@@ -9850,19 +9950,19 @@
       React.createElement(
         "div",
         null,
-        React.createElement(R, null, "\u0627\u0644\u0646\u0648\u0639"),
+        React.createElement(R, null, "النوع"),
         React.createElement(
           me,
           { value: a, onChange: (c) => t(c.target.value) },
           React.createElement(
             "option",
-            { value: "\u0648\u0627\u0635\u0644" },
-            "\u0648\u0627\u0635\u0644 (\u0645\u0628\u0644\u063A \u0627\u0633\u062A\u0644\u0645\u062A\u0647)",
+            { value: "واصل" },
+            "واصل (مبلغ استلمته)",
           ),
           React.createElement(
             "option",
-            { value: "\u0645\u0635\u0631\u0648\u0641" },
-            "\u0645\u0635\u0631\u0648\u0641 (\u0635\u0631\u0641\u062A\u0647)",
+            { value: "مصروف" },
+            "مصروف (صرفته)",
           ),
         ),
       ),
@@ -9872,7 +9972,7 @@
         React.createElement(
           "div",
           null,
-          React.createElement(R, null, "\u0627\u0644\u0645\u0628\u0644\u063A"),
+          React.createElement(R, null, "المبلغ"),
           React.createElement(E, {
             type: "number",
             value: r,
@@ -9885,7 +9985,7 @@
           React.createElement(
             R,
             null,
-            "\u0627\u0644\u062A\u0627\u0631\u064A\u062E",
+            "التاريخ",
           ),
           React.createElement(E, {
             type: "date",
@@ -9900,7 +10000,7 @@
         React.createElement(
           R,
           null,
-          "\u0648\u0635\u0641 (\u0627\u062E\u062A\u064A\u0627\u0631\u064A)",
+          "وصف (اختياري)",
         ),
         React.createElement(E, {
           value: v,
@@ -9913,7 +10013,7 @@
           onClick: () => {
             if (!H(r) || Number(r) < 0) {
               G(
-                "\u0627\u0644\u0645\u0628\u0644\u063A \u064A\u062C\u0628 \u0623\u0646 \u064A\u0643\u0648\u0646 \u0645\u0648\u062C\u0628\u064B\u0627.",
+                "المبلغ يجب أن يكون موجبًا.",
               );
               return;
             }
@@ -9929,7 +10029,7 @@
           disabled: !r,
         },
         React.createElement(D, { name: "plus", size: 16 }),
-        " \u062D\u0641\u0638",
+        " حفظ",
       ),
     );
   }
@@ -9949,7 +10049,7 @@
             : String((h = u.quantity) != null ? h : 0);
         if (w.trim() === "" || !pe(w)) {
           (G(
-            "\u0623\u062F\u062E\u0644 \u0643\u0645\u064A\u0629 \u0635\u062D\u064A\u062D\u0629 \u063A\u064A\u0631 \u0633\u0627\u0644\u0628\u0629.",
+            "أدخل كمية صحيحة غير سالبة.",
           ),
             c(u.id, String((B = u.quantity) != null ? B : 0)));
           return;
@@ -9986,7 +10086,7 @@
                 color: "var(--text-strong)",
               },
             },
-            "\u0627\u0644\u0645\u062E\u0632\u0648\u0646",
+            "المخزون",
           ),
           React.createElement(
             "p",
@@ -9994,21 +10094,21 @@
               className: "text-sm mt-0.5",
               style: { color: "var(--text-muted)" },
             },
-            "\u0628\u0636\u0627\u0639\u0629 \u0645\u062E\u0632\u0651\u0646\u0629 \u0641\u064A \u0627\u0644\u0645\u0643\u062A\u0628 \u0648\u0645\u062A\u0627\u0628\u0639\u0629 \u0646\u0642\u0635\u0647\u0627",
+            "بضاعة مخزّنة في المكتب ومتابعة نقصها",
           ),
         ),
         React.createElement(
           K,
           { onClick: () => i(!0) },
           React.createElement(D, { name: "plus", size: 16 }),
-          " \u0645\u0627\u062F\u0629 \u062C\u062F\u064A\u062F\u0629",
+          " مادة جديدة",
         ),
       ),
       e.length === 0
         ? React.createElement(ae, {
             icon: "package",
             title:
-              "\u0644\u0627 \u062A\u0648\u062C\u062F \u0645\u0648\u0627\u062F \u0645\u0633\u062C\u0651\u0644\u0629 \u0641\u064A \u0627\u0644\u0645\u062E\u0632\u0648\u0646",
+              "لا توجد مواد مسجّلة في المخزون",
           })
         : React.createElement(
             "div",
@@ -10050,7 +10150,7 @@
                           style: { color: "var(--danger)" },
                         },
                         React.createElement(D, { name: "alert", size: 11 }),
-                        " \u0645\u0646\u062E\u0641\u0636",
+                        " منخفض",
                       ),
                   ),
                   d === u.id
@@ -10086,14 +10186,14 @@
                           color: "var(--text-body)",
                         },
                       },
-                      "\u2212",
+                      "−",
                     ),
                     React.createElement(E, {
                       className: "w-[88px] text-center font-bold",
                       type: "number",
                       min: "0",
                       step: "any",
-                      "aria-label": `\u0643\u0645\u064A\u0629 ${u.name}`,
+                      "aria-label": `كمية ${u.name}`,
                       value:
                         (h = v[u.id]) != null
                           ? h
@@ -10133,7 +10233,7 @@
                     className: "text-xs",
                     style: { color: "var(--text-muted)" },
                   },
-                  "\u0627\u0644\u062D\u062F \u0627\u0644\u0623\u062F\u0646\u0649: ",
+                  "الحد الأدنى: ",
                   N(u.minThreshold),
                   " ",
                   u.unit,
@@ -10146,7 +10246,7 @@
           ce,
           {
             title:
-              "\u0645\u0627\u062F\u0629 \u062C\u062F\u064A\u062F\u0629 \u0641\u064A \u0627\u0644\u0645\u062E\u0632\u0648\u0646",
+              "مادة جديدة في المخزون",
             onClose: () => i(!1),
           },
           React.createElement(na, {
@@ -10161,18 +10261,18 @@
   function na({ onAdd: e, existing: a = [] }) {
     const [t, r] = y(""),
       [i, d] = y(""),
-      [b, v] = y("\u0643\u064A\u0633"),
+      [b, v] = y("كيس"),
       [o, l] = y(""),
       c = () => {
         if (!t.trim() || !pe(i || 0) || !pe(o || 0)) {
           G(
-            "\u0623\u062F\u062E\u0644 \u0643\u0645\u064A\u0627\u062A \u063A\u064A\u0631 \u0633\u0627\u0644\u0628\u0629.",
+            "أدخل كميات غير سالبة.",
           );
           return;
         }
         if (qe(a, t)) {
           G(
-            "\u0647\u0630\u0647 \u0627\u0644\u0645\u0627\u062F\u0629 \u0645\u0648\u062C\u0648\u062F\u0629 \u0645\u0633\u0628\u0642\u064B\u0627.",
+            "هذه المادة موجودة مسبقًا.",
           );
           return;
         }
@@ -10193,7 +10293,7 @@
         React.createElement(
           R,
           null,
-          "\u0627\u0633\u0645 \u0627\u0644\u0645\u0627\u062F\u0629",
+          "اسم المادة",
         ),
         React.createElement(E, {
           list: "item-suggestions-2",
@@ -10215,7 +10315,7 @@
           React.createElement(
             R,
             null,
-            "\u0627\u0644\u0643\u0645\u064A\u0629 \u0627\u0644\u062D\u0627\u0644\u064A\u0629",
+            "الكمية الحالية",
           ),
           React.createElement(E, {
             type: "number",
@@ -10226,14 +10326,14 @@
         React.createElement(
           "div",
           null,
-          React.createElement(R, null, "\u0627\u0644\u0648\u062D\u062F\u0629"),
+          React.createElement(R, null, "الوحدة"),
           React.createElement(
             me,
             { value: b, onChange: (p) => v(p.target.value) },
-            React.createElement("option", null, "\u0643\u064A\u0633"),
-            React.createElement("option", null, "\u0644\u062A\u0631"),
-            React.createElement("option", null, "\u0645"),
-            React.createElement("option", null, "\u0642\u0637\u0639\u0629"),
+            React.createElement("option", null, "كيس"),
+            React.createElement("option", null, "لتر"),
+            React.createElement("option", null, "م"),
+            React.createElement("option", null, "قطعة"),
           ),
         ),
       ),
@@ -10243,7 +10343,7 @@
         React.createElement(
           R,
           null,
-          "\u062D\u062F \u0627\u0644\u062A\u0646\u0628\u064A\u0647 \u0639\u0646\u062F \u0627\u0644\u0646\u0642\u0635",
+          "حد التنبيه عند النقص",
         ),
         React.createElement(E, {
           type: "number",
@@ -10255,7 +10355,7 @@
         K,
         { onClick: c, full: !0, disabled: !t.trim() },
         React.createElement(D, { name: "plus", size: 16 }),
-        " \u0625\u0636\u0627\u0641\u0629 \u0625\u0644\u0649 \u0627\u0644\u0645\u062E\u0632\u0648\u0646",
+        " إضافة إلى المخزون",
       ),
     );
   }
@@ -10296,7 +10396,7 @@
                   fontFamily: "'Cairo', sans-serif",
                 },
               },
-              "\u062C\u0627\u0631\u064D \u0627\u0644\u062A\u062D\u0642\u0642 \u0645\u0646 \u0627\u0644\u062D\u0633\u0627\u0628...",
+              "جارٍ التحقق من الحساب...",
             ),
           )
         : e.session
@@ -10317,9 +10417,9 @@
                       fontFamily: "'Cairo', sans-serif",
                     },
                   },
-                  "\u062A\u0639\u0630\u0631 \u062A\u062C\u0647\u064A\u0632 \u0645\u0633\u0627\u062D\u0629 \u0627\u0644\u0634\u0631\u0643\u0629: ",
+                  "تعذر تجهيز مساحة الشركة: ",
                   e.error ||
-                    "\u0644\u0645 \u064A\u062A\u0645 \u0627\u0644\u0639\u062B\u0648\u0631 \u0639\u0644\u0649 \u0627\u0644\u0645\u0646\u0638\u0645\u0629",
+                    "لم يتم العثور على المنظمة",
                 ),
               )
             : React.createElement(

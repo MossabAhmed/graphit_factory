@@ -14,6 +14,8 @@
     })[char]);
   }
 
+  const r3 = (value) => Math.round(Number(value || 0) * 1e3) / 1e3;
+
   function number(value) {
     return Number(value || 0).toLocaleString("en-US", { maximumFractionDigits: 3 });
   }
@@ -27,11 +29,11 @@
   function createAnnualReportHtml({ year, rows, companyName, logoUrl, generatedAt }) {
     const totals = rows.reduce(
       (result, row) => ({
-        expenses: result.expenses + row.expenses,
-        income: result.income + row.income,
-        invoices: result.invoices + row.invoices,
-        paidInvoices: result.paidInvoices + row.paidInvoices,
-        net: result.net + row.net,
+        expenses: r3(result.expenses + row.expenses),
+        income: r3(result.income + row.income),
+        invoices: r3(result.invoices + row.invoices),
+        paidInvoices: r3(result.paidInvoices + row.paidInvoices),
+        net: r3(result.net + row.net),
       }),
       { expenses: 0, income: 0, invoices: 0, paidInvoices: 0, net: 0 },
     );

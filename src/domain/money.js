@@ -11,6 +11,12 @@
   /** تقريب إلى ثلاث خانات عشرية (الدينار الليبي). */
   const round3 = (value) => Math.round(Number(value || 0) * 1e3) / 1e3;
 
+  /** المبلغ كرقم: غير المنتهي (NaN أو نص غير رقمي) يُعدّ صفرًا. */
+  const amountOf = (value) => (Number.isFinite(Number(value)) ? Number(value) : 0);
+
+  /** المبلغ المقبول في الحسابات: السالب وغير الرقمي يُعدّان صفرًا (التحقق في الدومين لا في الواجهة فقط). */
+  const positiveAmount = (value) => Math.max(0, amountOf(value));
+
   /** رقم صالح وأكبر من صفر. */
   const isPositive = (value) => Number.isFinite(Number(value)) && Number(value) > 0;
 
@@ -40,5 +46,5 @@
       .replace(/\s+/g, " ")
       .toLocaleLowerCase("ar");
 
-  return { round3, isPositive, isNonNegative, itemsTotal, applyDiscount, monthKey, normalizeName };
+  return { round3, amountOf, positiveAmount, isPositive, isNonNegative, itemsTotal, applyDiscount, monthKey, normalizeName };
 });

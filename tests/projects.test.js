@@ -191,3 +191,22 @@ console.log("project filters tests: ok");
   assert.equal(P.countedIncome(after, incomeAfter).reduce((s, x) => s + x.amount, 0), 1000 + 100 + 100, "الدفعات السابقة (200) + السداد الجديد (1000)");
 }
 console.log("general payment distribution tests: ok");
+
+// منع الحذف (الخطوة 5)
+{
+  const PR = require("../src/domain/projects.js");
+  const cust = { id: "c1", name: "علي", transactions: [] };
+  assert.deepEqual(PR.customerDeleteBlockers(cust, [], []), [], "عميل بلا شيء يُحذف");
+  assert.equal(PR.customerDeleteBlockers(cust, [{ id: "p", customerId: "c1" }], []).length, 1);
+  assert.equal(PR.customerDeleteBlockers(cust, [{ id: "p", customerName: "علي" }], []).length, 1, "ربط قديم بالاسم");
+  assert.equal(PR.customerDeleteBlockers({ ...cust, transactions: [{ id: "t", type: "debit", amount: 5 }] }, [], []).length, 1);
+  assert.equal(PR.customerDeleteBlockers(cust, [], [{ id: "i", customerId: "c1", amount: 10 }]).length, 1, "وارد عام");
+  assert.deepEqual(PR.customerDeleteBlockers(cust, [{ id: "p", customerId: "other" }], [{ id: "i", projectId: "p", amount: 3 }]), []);
+  assert.deepEqual(PR.projectDeleteBlockers({ id: "e", measurements: [], payments: [] }, []), [], "مشروع فارغ");
+  assert.equal(PR.projectDeleteBlockers({ id: "m", measurements: [{ totalAmount: 5 }] }, []).length, 1);
+  assert.equal(PR.projectDeleteBlockers({ id: "w", waivedAmount: 4 }, []).length, 1);
+  assert.equal(PR.projectDeleteBlockers({ id: "d", payments: [{ id: "x", amount: 5 }] }, []).length, 1);
+  assert.equal(PR.projectDeleteBlockers({ id: "d2" }, [{ id: "i", projectId: "d2", paymentId: "i", amount: 7 }]).length, 1, "دفعة في الواردات فقط");
+  console.log("delete-block tests: ok");
+}
+

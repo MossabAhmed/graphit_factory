@@ -70,8 +70,9 @@ ui.__unlockScroll();
 assert.equal(bodyBg.style.overflow, "");
 
 // ربط الأرقام والترحيل داخل التطبيق
-assert.ok(app.includes("nextInvoiceSerial(x)"), "مشروع جديد يأخذ رقمًا تسلسليًا");
-assert.ok(app.includes("assignMissingSerials(x)"), "المشاريع القديمة تُرقَّم مرة واحدة");
+assert.ok(app.includes("nextInvoiceSerial(x, __lastSerial)"), "مشروع جديد يأخذ رقمًا تسلسليًا");
+assert.ok(app.includes("assignMissingSerials(x, __lastSerial)"), "المشاريع القديمة تُرقَّم مرة واحدة");
+assert.ok(app.includes("counterRecord(z.invoiceSerial)"), "العدّاد يُحدَّث مع كل مشروع جديد");
 assert.ok(app.includes("FD.projects.buildGeneralPayment("), "السداد العام يُبنى من وحدة الحسابات");
 assert.ok(app.includes("__applyBatch({ upserts: out.upserts })"), "يُحفظ كل التوزيع في عملية واحدة");
 assert.ok(app.includes('__uiStateKey = "factory_ui_state_v1"'), "حالة القسم لها مفتاح تخزين مستقل");

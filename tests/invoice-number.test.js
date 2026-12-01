@@ -38,3 +38,20 @@ assert.deepEqual(N.findDuplicateSerials([proj("a", "", 2), proj("b", "", 2), pro
 assert.deepEqual(N.findDuplicateSerials([proj("a", "", 1)]), []);
 
 console.log("invoice-number tests: ok");
+
+// العدّاد: لا يُعاد رقم حُذف مشروعه
+{
+  const IN = require("../src/domain/invoice-number.js");
+  const ps = [{ id: "a", invoiceSerial: 1 }, { id: "b", invoiceSerial: 2 }, { id: "c", invoiceSerial: 3 }];
+  assert.equal(IN.nextInvoiceSerial(ps), 4);
+  assert.equal(IN.nextInvoiceSerial(ps.slice(0, 2)), 3, "بلا عدّاد يعود الرقم (السلوك القديم)");
+  assert.equal(IN.nextInvoiceSerial(ps.slice(0, 2), 3), 4, "مع العدّاد لا يُعاد رقم المشروع المحذوف");
+  assert.equal(IN.nextInvoiceSerial([], 7), 8);
+  assert.equal(IN.lastIssuedSerial([]), 0);
+  assert.equal(IN.lastIssuedSerial([{ id: "x", lastSerial: 9 }, IN.counterRecord(5)]), 5);
+  assert.equal(IN.lastIssuedSerial([{ id: IN.INVOICE_COUNTER_ID, lastSerial: -2 }]), 0);
+  const miss = IN.assignMissingSerials([{ id: "m1", dateCreated: "2026-01-01" }], 10);
+  assert.equal(miss[0].invoiceSerial, 11);
+  assert.equal(IN.maxSerial(ps), 3);
+  console.log("invoice counter tests: ok");
+}

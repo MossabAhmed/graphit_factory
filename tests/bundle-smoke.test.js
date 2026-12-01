@@ -57,7 +57,7 @@ function boot({ withSupabase }) {
     ctx.supabase = { createClient: () => client };
   }
   vm.createContext(ctx);
-  const files = ["src/domain/money.js", "src/domain/projects.js", "src/domain/suppliers.js", "src/domain/invoice-number.js",
+  const files = ["src/domain/money.js", "src/domain/projects.js", "src/domain/suppliers.js", "src/domain/invoice-number.js", "src/domain/backup.js",
     "src/finance/metrics.js", "src/reports/annual-report.js", "app.js"];
   files.forEach((f) => new vm.Script(read(f), { filename: f }).runInContext(ctx));
   return { rendered, ctx };

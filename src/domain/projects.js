@@ -7,11 +7,11 @@
   }
 })(typeof globalThis !== "undefined" ? globalThis : window, function (money) {
   "use strict";
-  const { normalizeName, round3 } = money;
+  const { normalizeName, round3, positiveAmount } = money;
 
   /** تكلفة المشروع = مجموع المكاييل. */
   const projectCost = (project) =>
-    (project.measurements || []).reduce((sum, m) => sum + Number(m.totalAmount || 0), 0);
+    round3((project.measurements || []).reduce((sum, m) => sum + positiveAmount(m.totalAmount), 0));
 
   /** دفعات المشروع: المخزّنة داخله + المسجّلة في income بمعرّف المشروع، بلا تكرار (حسب paymentId). */
   const projectPayments = (project, income = []) => {
@@ -39,8 +39,8 @@
    */
   const projectSummary = (project, income = []) => {
     const cost = projectCost(project);
-    const paid = projectPayments(project, income).reduce((s, p) => s + Number(p.amount || 0), 0);
-    const waived = Math.min(cost, Math.max(0, Number(project.waivedAmount || 0)));
+    const paid = round3(projectPayments(project, income).reduce((s, p) => s + positiveAmount(p.amount), 0));
+    const waived = Math.min(cost, positiveAmount(project.waivedAmount));
     const completed = project.status === "مكتمل";
     const hasMeasure = (project.measurements || []).length > 0;
     const net = Math.round((cost - waived - paid) * 1e3) / 1e3;
@@ -56,6 +56,35 @@
       advance: completed ? 0 : extra,
       settled: completed && hasMeasure && net <= 0,
     };
+  };
+
+  /**
+   * أسباب منع حذف عميل (قائمة فارغة = يمكن حذفه): مشاريع مرتبطة، أو حركات في سجل حسابه، أو واردات عامة باسمه.
+   * يحمي سلامة الأرصدة والتقارير من الأيتام.
+   */
+  const customerDeleteBlockers = (customer, projects = [], income = []) => {
+    const reasons = [];
+    const own = customerProjects(customer, projects || []).length;
+    const tx = ((customer && customer.transactions) || []).length;
+    const direct = customerDirectPayments(customer, income).length;
+    if (own) reasons.push(own + " مشروع");
+    if (tx) reasons.push(tx + " حركة في سجل الحساب");
+    if (direct) reasons.push(direct + " وارد عام");
+    return reasons;
+  };
+
+  /**
+   * أسباب منع حذف مشروع: دفعات، أو مكاييل (كيل)، أو مبلغ متغاضى عنه. المشروع الفارغ (أُنشئ بالخطأ) يُحذف بحرية.
+   * حذف المشروع يزيل وارداته فتتغير التقارير القديمة، لذلك يُمنع حتى تُحذف الدفعات صراحةً.
+   */
+  const projectDeleteBlockers = (project, income = []) => {
+    const reasons = [];
+    const pays = projectPayments(project, income).length;
+    const meas = ((project && project.measurements) || []).length;
+    if (pays) reasons.push(pays + " دفعة");
+    if (meas) reasons.push(meas + " كيل");
+    if (positiveAmount(project && project.waivedAmount) > 0) reasons.push("مبلغ متغاضى عنه");
+    return reasons;
   };
 
   /** إزالة تكرار الواردات غير المرتبطة بمشروع (حسب المعرّف). */
@@ -93,9 +122,11 @@
 
   /** رصيد الحركات اليدوية: الزيادة (debit) موجبة، والتسديد (credit) سالب. */
   const ledgerBalance = (contact) =>
-    (contact.transactions || []).reduce(
-      (sum, t) => sum + (t.type === "debit" ? Number(t.amount) : -Number(t.amount)),
-      0,
+    round3(
+      (contact.transactions || []).reduce(
+        (sum, t) => sum + (t.type === "debit" ? positiveAmount(t.amount) : -positiveAmount(t.amount)),
+        0,
+      ),
     );
 
   /** مشاريع العميل: بالمعرّف، أو بالاسم للمشاريع القديمة التي بلا معرّف عميل. */
@@ -124,15 +155,15 @@
   const customerOutstanding = (customer, projects, income) => {
     const ledger = ledgerBalance(customer);
     const summaries = customerProjects(customer, projects).map((p) => projectSummary(p, income));
-    const projectsRemaining = summaries.reduce((s, m) => s + m.remaining, 0);
-    const projectsSurplus = summaries.reduce((s, m) => s + m.surplus, 0);
-    const directPaid = customerDirectPayments(customer, income).reduce((s, e) => s + Number(e.amount || 0), 0);
+    const projectsRemaining = round3(summaries.reduce((s, m) => s + m.remaining, 0));
+    const projectsSurplus = round3(summaries.reduce((s, m) => s + m.surplus, 0));
+    const directPaid = round3(customerDirectPayments(customer, income).reduce((s, e) => s + positiveAmount(e.amount), 0));
     return {
       ledger,
       projectsRemaining,
       projectsSurplus,
       directPaid,
-      total: ledger + projectsRemaining - projectsSurplus - directPaid,
+      total: round3(ledger + projectsRemaining - projectsSurplus - directPaid),
     };
   };
 
@@ -235,5 +266,7 @@
     customerProjects,
     customerDirectPayments,
     customerOutstanding,
+    customerDeleteBlockers,
+    projectDeleteBlockers,
   };
 });
