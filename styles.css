@@ -1468,3 +1468,20 @@ button.item-card:focus-visible, .item-card.is-click:focus-visible { outline: 3px
 .overflow-x-hidden { overflow-x: hidden; }
 .w-\[min\(300px\2c calc\(100vw-24px\)\)\] { width: min(300px, calc(100vw - 24px)); }
 @media (min-width: 640px) { .sm\:w-auto { width: auto; } }
+
+/* ===== تذكير النسخة الاحتياطية ===== */
+.backup-banner { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; padding: 12px 14px; border-radius: 16px; border: 1px solid color-mix(in srgb, var(--st-new) 40%, var(--card-border)); background: color-mix(in srgb, var(--st-new-bg) 70%, var(--card-bg)); }
+.backup-icon { flex: none; width: 36px; height: 36px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; color: var(--st-new); background: color-mix(in srgb, var(--st-new) 16%, transparent); }
+.backup-text { flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.backup-text b { font-size: 14px; color: var(--text-strong); }
+.backup-text span { font-size: 12px; color: var(--text-muted); }
+.backup-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.backup-later { font-size: 12.5px; padding: 8px 12px; border-radius: 10px; color: var(--text-body); border: 1px solid var(--card-border); background: var(--card-bg); }
+.backup-later:hover { border-color: var(--accent); color: var(--accent); }
+@media (max-width: 639px) { .backup-actions { width: 100%; } .backup-actions > * { flex: 1; } }
+
+/* ===== مقارنة بالشهر السابق ===== */
+.delta { display: inline-flex; align-items: center; gap: 3px; font-size: 11.5px; font-weight: 700; border-radius: 999px; padding: 1px 8px; }
+.delta.up-good, .delta.down-good { color: var(--st-complete); background: var(--st-complete-bg); }
+.delta.up-bad, .delta.down-bad { color: var(--st-bad); background: var(--st-bad-bg); }
+.delta.flat { color: var(--st-unknown); background: var(--st-unknown-bg); }

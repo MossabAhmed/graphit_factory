@@ -53,4 +53,15 @@ assert.equal(next.rows[0].previous, 200);
 assert.equal(next.rows[0].final, 250);
 
 assert.deepEqual(W.workersTotals([ahmed, ali, idle]), { owedToWorkers: 250, owedByWorkers: 250 });
+// كشف الشهر وحركاته
+assert.equal(W.monthEnd("2026-02"), "2026-02-28");
+assert.equal(W.monthEnd("2026-12"), "2026-12-31");
+const ms = W.monthlySheet([ahmed, ali, idle], "2026-12");
+const mr = Object.fromEntries(ms.rows.map((x) => [x.id, x]));
+assert.deepEqual([mr.a.previous, mr.a.added, mr.a.paid, mr.a.final], [0, 850, 600, 250]);
+assert.deepEqual([mr.c.previous, mr.c.final], [-150, -150]);
+const mv = W.monthMovements([ahmed, ali, idle], "2026-12");
+assert.equal(mv.length, 7);
+assert.equal(mv[0].date, "2026-12-05");
+assert.equal(mv[0].worker, "أحمد");
 console.log("workers tests: ok");

@@ -101,6 +101,8 @@ alter table public.organization_members enable row level security;
 
 alter table public.app_records enable row level security;
 
+drop policy if exists "members can view their organizations" on public.organizations;
+
 create policy "members can view their organizations" on public.organizations for
 select to authenticated using (
         exists (
@@ -112,8 +114,12 @@ select to authenticated using (
         )
     );
 
+drop policy if exists "members can view membership" on public.organization_members;
+
 create policy "members can view membership" on public.organization_members for
 select to authenticated using (user_id = auth.uid ());
+
+drop policy if exists "members can read records" on public.app_records;
 
 create policy "members can read records" on public.app_records for
 select to authenticated using (
@@ -125,6 +131,8 @@ select to authenticated using (
                 and m.user_id = auth.uid ()
         )
     );
+
+drop policy if exists "members can insert records" on public.app_records;
 
 create policy "members can insert records" on public.app_records for
 insert
@@ -139,6 +147,8 @@ with
                 and m.user_id = auth.uid ()
         )
     );
+
+drop policy if exists "members can update records" on public.app_records;
 
 create policy "members can update records" on public.app_records for
 update to authenticated using (
@@ -161,6 +171,8 @@ with
         )
     );
 
+drop policy if exists "members can delete records" on public.app_records;
+
 create policy "members can delete records" on public.app_records for delete to authenticated using (
     exists (
         select 1
@@ -171,4 +183,15 @@ create policy "members can delete records" on public.app_records for delete to a
     )
 );
 
-alter publication supabase_realtime add table public.app_records;
+do $$
+begin
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'app_records'
+  ) then
+    alter publication supabase_realtime add table public.app_records;
+  end if;
+end;
+$$;
+
+-- لمشروع جديد: شغّل بعد هذا الملف أيضًا supabase-migration-2026-12.sql (الحفظ الذري وتحسينات RLS).

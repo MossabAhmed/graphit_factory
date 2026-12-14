@@ -1316,19 +1316,43 @@
     }
     return window.__factoryXlsxPromise;
   }
-  /* يحفظ السجلات ثم يحذف المحذوفة فعليًا من الجدول (بدون علامة __deleted وبدون أي تغيير في SQL). */
-  async function __applyRecords(client, org, rows, dels) {
+  /*
+   * يحفظ السجلات ويحذف المحذوفة.
+   * المسار الأول: دالة apply_app_records في قاعدة البيانات (عملية واحدة: إما تنجح كلها أو لا يُحفظ شيء).
+   * إن لم تكن الدالة مُنشأة بعد في Supabase نرجع للطريقة القديمة (حفظ ثم حذف في طلبين).
+   */
+  let __rpcMissing = !1;
+  const __isMissingFn = (er) =>
+    !!er && (er.code === "PGRST202" || er.code === "42883" || /could not find the function|does not exist/i.test(String(er.message || "")));
+  async function __applyRecordsLegacy(client, org, rows, dels) {
     if (rows.length) {
       const r = await client.from("app_records").upsert(rows, { onConflict: "organization_id,collection,id" });
       if (r.error) return { error: r.error };
     }
     if (dels.length) {
       const q = (v) => `"${String(v).replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
-      const or = dels.map(({ collection: c, id: i }) => `and(collection.eq.${q(c)},id.eq.${q(i)})`).join(",");
-      const r = await client.from("app_records").delete().eq("organization_id", org).or(or);
-      if (r.error) return { error: r.error };
+      /* دفعات صغيرة حتى لا يطول عنوان الطلب عند حذف سجلات كثيرة */
+      for (let i = 0; i < dels.length; i += 40) {
+        const or = dels.slice(i, i + 40).map(({ collection: c, id: d }) => `and(collection.eq.${q(c)},id.eq.${q(d)})`).join(",");
+        const r = await client.from("app_records").delete().eq("organization_id", org).or(or);
+        if (r.error) return { error: r.error };
+      }
     }
     return { error: null };
+  }
+  async function __applyRecords(client, org, rows, dels) {
+    if (!rows.length && !dels.length) return { error: null };
+    if (!__rpcMissing && client && typeof client.rpc === "function") {
+      const r = await client.rpc("apply_app_records", {
+        p_org: org,
+        p_upserts: rows.map(({ collection: c, id: i, payload: p }) => ({ collection: c, id: String(i), payload: p })),
+        p_deletes: dels.map(({ collection: c, id: i }) => ({ collection: c, id: String(i) })),
+      });
+      if (!r.error) return { error: null };
+      if (!__isMissingFn(r.error)) return { error: r.error };
+      __rpcMissing = !0;
+    }
+    return __applyRecordsLegacy(client, org, rows, dels);
   }
   function __canon(v) {
     if (Array.isArray(v)) return "[" + v.map(__canon).join(",") + "]";
@@ -1629,21 +1653,9 @@
         return k.length
           ? B(async () => {
               if (de && e) {
-                const j = (s) =>
-                    `"${String(s).replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`,
-                  I = k
-                    .map(
-                      ({ collection: s, id: g }) =>
-                        `and(collection.eq.${j(s)},id.eq.${j(g)})`,
-                    )
-                    .join(",");
                 let M;
                 try {
-                  ({ error: M } = await de
-                    .from("app_records")
-                    .delete()
-                    .eq("organization_id", e)
-                    .or(I));
+                  ({ error: M } = await __applyRecords(de, e, [], k.map(({ collection: s, id: g }) => ({ collection: s, id: g }))));
                 } catch (s) {
                   return (m(s.message || String(s)), !1);
                 }
@@ -1940,6 +1952,59 @@
   ) {
     const t = JSON.stringify(Mt(e), null, 2);
     Ke(new Blob([t], { type: "application/json;charset=utf-8" }), a);
+    try {
+      localStorage.setItem(__bkKey, String(Date.now()));
+      localStorage.removeItem(__bkSnoozeKey);
+    } catch (z) {}
+    try { window.dispatchEvent(new Event("factory-backup")); } catch (z) {}
+  }
+  /* ===== تذكير بالنسخة الاحتياطية إذا مرّ أسبوع بلا نسخة (يُحفظ موعد آخر نسخة في هذا المتصفح) ===== */
+  const __bkKey = "factory_last_backup",
+    __bkSnoozeKey = "factory_backup_snooze",
+    __bkDays = 7;
+  function BackupReminder({ onBackup: e, hasData: a }) {
+    const [, t] = y(0);
+    be(() => {
+      const r = () => t((x) => x + 1);
+      window.addEventListener("factory-backup", r);
+      return () => window.removeEventListener("factory-backup", r);
+    }, []);
+    let last = 0, snooze = 0;
+    try {
+      last = Number(localStorage.getItem(__bkKey) || 0);
+      snooze = Number(localStorage.getItem(__bkSnoozeKey) || 0);
+    } catch (z) {}
+    const now = Date.now(),
+      days = last ? Math.floor((now - last) / 86400000) : null;
+    if (!a || snooze > now || (last && days < __bkDays)) return null;
+    return React.createElement(
+      "div",
+      { className: "backup-banner", role: "status" },
+      React.createElement("span", { className: "backup-icon" }, React.createElement(D, { name: "alert", size: 18 })),
+      React.createElement(
+        "div",
+        { className: "backup-text" },
+        React.createElement("b", null, last ? "مرّ " + days + " يومًا على آخر نسخة احتياطية" : "لم تُحفظ نسخة احتياطية من هذا المتصفح بعد"),
+        React.createElement("span", null, "النسخة تحفظ كل بيانات الشركة في ملف على جهازك، تحسّبًا لأي مشكلة في السحابة."),
+      ),
+      React.createElement(
+        "div",
+        { className: "backup-actions" },
+        React.createElement(K, { onClick: e }, React.createElement(D, { name: "download", size: 15 }), " تنزيل نسخة الآن"),
+        React.createElement(
+          "button",
+          {
+            type: "button",
+            className: "backup-later",
+            onClick: () => {
+              try { localStorage.setItem(__bkSnoozeKey, String(Date.now() + 86400000)); } catch (z) {}
+              t((x) => x + 1);
+            },
+          },
+          "ذكّرني غدًا",
+        ),
+      ),
+    );
   }
   /* التحقق من النسخة الاحتياطية في src/domain/backup.js؛ تُرجع أول خطأ أو نصًا فارغًا. */
   function Tt(e) {
@@ -2291,6 +2356,7 @@
         () => T.reduce((z, J) => __r3(z + Math.max(0, Oe(J, x, B).total)), 0),
         [T, x, B],
       ),
+      __wkTotals = ke(() => FD.workers.workersTotals(O), [O]),
       __supDebt = ke(
         () => f.reduce((z, J) => __r3(z + Math.max(0, Se(J, h).owed)), 0),
         [f, h],
@@ -2838,6 +2904,10 @@
                   "تعذر مزامنة البيانات: ",
                   m,
                 ),
+              React.createElement(BackupReminder, {
+                onBackup: () => Ve(v),
+                hasData: !!d && x.length + h.length + $.length + B.length + T.length + f.length + O.length > 0,
+              }),
               F === "dashboard" &&
                 React.createElement(Et, {
                   projects: x,
@@ -2855,6 +2925,8 @@
                   goInventory: () => U("inventory"),
                   goCustomers: () => { n("customers"); U("accounts"); },
                   goSuppliers: () => { n("suppliers"); U("accounts"); },
+                  workersTotals: __wkTotals,
+                  goWorkers: () => U("workers"),
                 }),
               F !== "dashboard" &&
                 React.createElement(
@@ -3037,6 +3109,8 @@
     goInventory: gi,
     goCustomers: goCus,
     goSuppliers: goSup,
+    workersTotals: wkT = { owedToWorkers: 0, owedByWorkers: 0 },
+    goWorkers: goWk,
   }) {
     const S_NEW = "جديد",
       S_PROG = "قيد التنفيذ",
@@ -3284,6 +3358,9 @@
             ),
           ),
         ),
+        React.createElement(
+          "div",
+          { className: "flex flex-col gap-3" },
         React.createElement(te, {
           icon: "users",
           label:
@@ -3295,6 +3372,15 @@
           accent: "#7c3aed",
           onClick: goCus,
         }),
+          React.createElement(te, {
+            icon: "user",
+            label: "مستحقات العمال",
+            value: N(wkT.owedToWorkers),
+            sub: wkT.owedByWorkers > 0 ? "لهم · وعليهم لنا " + N(wkT.owedByWorkers) : "ما على الشركة للعمال",
+            accent: "var(--progress-fg)",
+            onClick: goWk,
+          }),
+        ),
       ),
       panel(
         null,
@@ -3400,72 +3486,7 @@
       ),
       React.createElement(
         "div",
-        { className: "grid grid-cols-1 lg:grid-cols-2 gap-3" },
-        panel(
-          null,
-          React.createElement(
-            "div",
-            { className: "flex items-center justify-between mb-3" },
-            React.createElement(
-              "h3",
-              { className: "font-semibold text-sm", style: { color: "var(--text-body)" } },
-              "تنبيهات المخزون",
-            ),
-            gi &&
-              t.length > 0 &&
-              React.createElement(
-                "button",
-                {
-                  type: "button",
-                  onClick: gi,
-                  className: "text-xs flex items-center gap-1",
-                  style: { color: "var(--accent)" },
-                },
-                "فتح المخزون ",
-                React.createElement(D, { name: "arrowRight", size: 12 }),
-              ),
-          ),
-          t.length === 0
-            ? React.createElement(ae, {
-                icon: "package",
-                title:
-                  "المخزون ضمن الحد الطبيعي",
-              })
-            : React.createElement(
-                "div",
-                { className: "flex flex-col gap-2" },
-                t.map((u) =>
-                  React.createElement(
-                    "div",
-                    {
-                      key: u.id,
-                      className:
-                        "dash-row flex items-center justify-between rounded-xl px-3 py-2.5",
-                      style: { background: "var(--warn-bg)" },
-                    },
-                    React.createElement(
-                      "div",
-                      {
-                        className: "text-sm",
-                        style: { color: "var(--text-body)" },
-                      },
-                      u.name,
-                    ),
-                    React.createElement(
-                      "div",
-                      {
-                        className: "text-xs font-medium",
-                        style: { color: "var(--danger)" },
-                      },
-                      N(u.quantity),
-                      " ",
-                      u.unit,
-                      " متبقٍ",
-                    ),
-                  ),
-                ),
-              ),
-        ),
+        { className: "grid grid-cols-1 gap-3" },
         panel(
           null,
           React.createElement(
@@ -5513,6 +5534,7 @@
       ]),
       [b, v] = y(null),
       [o, l] = y(null),
+      [__mDate, __setMDate] = y(() => Z()),
       c = e.measurements || [],
       p = (S, T) => d((f) => f.map((O, C) => (C === S ? pt(O, T) : O))),
       m = () =>
@@ -5549,7 +5571,7 @@
         const T = c.find((C) => C.id === o),
           f = {
             id: (T == null ? void 0 : T.id) || ne(),
-            date: (T == null ? void 0 : T.date) || Z(),
+            date: /^\d{4}-\d{2}-\d{2}$/.test(__mDate || "") ? __mDate : (T == null ? void 0 : T.date) || Z(),
             workerName: t.trim(),
             entries: S,
             totalAmount: S.reduce((C, q) => __r3(C + q.total), 0),
@@ -5560,9 +5582,10 @@
         (!T &&
           e.status !== "مكتمل" &&
           ((O.status = "مكتمل"),
-          (O.completedAt = e.completedAt || Z())),
+          (O.completedAt = e.completedAt || f.date)),
           a(O),
           r(""),
+          __setMDate(Z()),
           d([
             {
               label: "تكس",
@@ -5576,6 +5599,7 @@
       h = (S) => {
         (l(S.id),
           r(S.workerName || ""),
+          __setMDate(String(S.date || Z()).slice(0, 10)),
           d(
             (S.entries || []).map((T) => {
               var f, O, C;
@@ -5592,6 +5616,7 @@
       $ = () => {
         (l(null),
           r(""),
+          __setMDate(Z()),
           d([
             {
               label: "تكس",
@@ -5615,18 +5640,28 @@
         },
         React.createElement(
           "div",
-          null,
+          { className: "grid grid-cols-2 gap-2" },
           React.createElement(
-            R,
+            "div",
             null,
-            "اسم العامل (الذي كال العمل)",
+            React.createElement(
+              R,
+              null,
+              "اسم العامل (الذي كال العمل)",
+            ),
+            React.createElement(E, {
+              value: t,
+              onChange: (S) => r(S.target.value),
+              placeholder:
+                "اسم العامل",
+            }),
           ),
-          React.createElement(E, {
-            value: t,
-            onChange: (S) => r(S.target.value),
-            placeholder:
-              "اسم العامل",
-          }),
+          React.createElement(
+            "div",
+            null,
+            React.createElement(R, null, "تاريخ الكيل"),
+            React.createElement(E, { type: "date", value: __mDate, onChange: (S) => __setMDate(S.target.value) }),
+          ),
         ),
         React.createElement(
           "div",
@@ -5964,6 +5999,23 @@
       },
       X = async (n) => {
         var I;
+        /* تنبيه عند تكرار رقم الفاتورة لنفس المورد (خطأ إدخال شائع) */
+        const __no = oe(n.invoiceNumber);
+        if (__no) {
+          const dup = e.find(
+            (z) =>
+              z.id !== n.id &&
+              oe(z.invoiceNumber) === __no &&
+              ((n.supplierId && z.supplierId === n.supplierId) || oe(z.supplierName) === oe(n.supplierName)),
+          );
+          if (
+            dup &&
+            !window.confirm(
+              "يوجد فاتورة أخرى للمورد «" + (n.supplierName || "") + "» بنفس الرقم #" + n.invoiceNumber + " بتاريخ " + (dup.date || "") + " وبمبلغ " + N(dup.amount) + ".\nهل تريد حفظ هذه الفاتورة رغم ذلك؟",
+            )
+          )
+            return !1;
+        }
         const k = [{ collection: "invoices", record: n }];
         if (
           v != null &&
@@ -7622,7 +7674,9 @@
             "div",
             { ref: pg.anchor, className: "list-grid" },
             pg.items.map((C) => {
-              const q = e === "customers" ? Oe(C, l, c).total : we(C);
+              /* الموردون: نفس رصيد كشف الحساب المعروض داخل صفحة المورد ولوحة التحكم */
+              const __st = e === "suppliers" ? Se(C, d) : null,
+                q = e === "customers" ? Oe(C, l, c).total : __st ? (__st.owed > 0 ? __st.owed : -__st.credit) : we(C);
               return React.createElement(
                 "button",
                 {
@@ -7718,6 +7772,7 @@
           onSave: O,
           onDelete: () => {
             if (T && FD.projects.customerDeleteBlockers(S, T, c).length) return;
+            if (e === "suppliers" && f.length) return G("لا يمكن حذف مورد له فواتير.");
             (o(r, S.id), $(null));
           },
           relatedProjects: T,
@@ -7817,7 +7872,9 @@
     onDeleteIncome: __delIncome,
     onApplyBatch: __applyBatch,
   }) {
-    const __custBlock = o ? FD.projects.customerDeleteBlockers(e, o, l) : [],
+    const __custBlock = (o ? FD.projects.customerDeleteBlockers(e, o, l) : []).concat(
+        a === "موردون" && i.length ? [i.length + " فاتورة"] : [],
+      ),
       [m, u] = y(e),
       [w, x] = y(!1),
       [h, $] = y("debit"),
@@ -7827,6 +7884,7 @@
       [q, F] = y(""),
       [U, X] = y(Z()),
       [n, k] = y(""),
+      [__txDate, __setTxDate] = y(Z()),
       j = ye(null),
       I = ye(null);
     const [__gpAmt, __setGpAmt] = y(""),
@@ -7896,14 +7954,18 @@
           );
           return;
         }
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(__txDate || "")) {
+          G("اختر تاريخ الحركة.");
+          return;
+        }
         const _ = {
           id: ne(),
-          date: Z(),
+          date: __txDate,
           type: h,
           amount: Number(B),
           note: T.trim(),
         };
-        (g({ transactions: [_, ...L] }, !0), S(""), f(""));
+        (g({ transactions: [_, ...L] }, !0), S(""), f(""), __setTxDate(Z()));
       },
       Xe = (_) => {
         (g({ transactions: L.filter((z) => z.id !== _) }, !0), C(null));
@@ -8636,12 +8698,22 @@
               onChange: (_) => S(_.target.value),
             }),
           ),
-          React.createElement(E, {
-            placeholder:
-              "ملاحظة (اختياري)",
-            value: T,
-            onChange: (_) => f(_.target.value),
-          }),
+          React.createElement(
+            "div",
+            { className: "grid grid-cols-2 gap-2" },
+            React.createElement(E, {
+              type: "date",
+              value: __txDate,
+              onChange: (_) => __setTxDate(_.target.value),
+              "aria-label": "تاريخ الحركة",
+            }),
+            React.createElement(E, {
+              placeholder:
+                "ملاحظة (اختياري)",
+              value: T,
+              onChange: (_) => f(_.target.value),
+            }),
+          ),
           React.createElement(
             K,
             { onClick: Re, full: !0, disabled: !B },
@@ -8661,7 +8733,7 @@
                 className: "flex flex-col divide-y",
                 style: { borderColor: "var(--divider)" },
               },
-              L.map((_) =>
+              [...L].sort((x1, x2) => String(x2.date || "").localeCompare(String(x1.date || ""))).map((_) =>
                 React.createElement(
                   "div",
                   {
@@ -8746,7 +8818,7 @@
             ? React.createElement(
                 "div",
                 { className: "text-xs text-right", style: { color: "var(--danger)" } },
-                "لا يمكن حذف هذا العميل لأن له: " + __custBlock.join("، ") + ". احذف هذه السجلات أولًا إن كان الحذف مقصودًا.",
+                "لا يمكن حذف " + (a === "موردون" ? "هذا المورد" : "هذا العميل") + " لأن له: " + __custBlock.join("، ") + ". احذف هذه السجلات أولًا إن كان الحذف مقصودًا.",
               )
             : w
             ? React.createElement(
@@ -8818,6 +8890,34 @@
     };
     v.onload = go;
     window.setTimeout(go, 700);
+  }
+  async function __weeklyExcel(sheet) {
+    try {
+      await __loadXlsx();
+    } catch (z) {
+      G("تعذر تحميل مكتبة التصدير، تحقق من الاتصال ثم حاول مجددًا.");
+      return;
+    }
+    const bal = (v) => (v > 0 ? "له " + v : v < 0 ? "عليه " + -v : "0");
+    const aoa = [
+      [Pe],
+      ["كشف العمال الأسبوعي"],
+      ["من الجمعة " + __dmy(sheet.start) + " إلى الخميس " + __dmy(sheet.end)],
+      [],
+      ["#", "العامل", "أيام العمل", "الرصيد السابق", "أُضيف لرصيده", "صُرف له", "الرصيد النهائي", "التوقيع"],
+      ...sheet.rows.map((r0, k) => [k + 1, r0.name, r0.present + r0.half * 0.5, bal(r0.previous), r0.added, r0.paid, bal(r0.final), ""]),
+      ["", "الإجمالي", "", "", sheet.totals.added, sheet.totals.paid, "", ""],
+      [],
+      ["مستحقات العمال (لهم)", sheet.totals.owedToWorkers],
+      ["مستحقاتنا منهم (عليهم)", sheet.totals.owedByWorkers],
+    ];
+    const ws = XLSX.utils.aoa_to_sheet(aoa);
+    ws["!cols"] = [{ wch: 5 }, { wch: 24 }, { wch: 11 }, { wch: 14 }, { wch: 13 }, { wch: 11 }, { wch: 15 }, { wch: 16 }];
+    ws["!merges"] = [0, 1, 2].map((rr) => ({ s: { r: rr, c: 0 }, e: { r: rr, c: 7 } }));
+    const wb = XLSX.utils.book_new();
+    wb.Workbook = { Views: [{ RTL: !0 }] };
+    XLSX.utils.book_append_sheet(wb, ws, "الكشف الأسبوعي");
+    XLSX.writeFile(wb, "كشف-العمال-" + sheet.start + "-الى-" + sheet.end + ".xlsx");
   }
   function Wk({ workers: e, attendance: a, upsert: t, remove: r }) {
     const W = FD.workers,
@@ -9171,10 +9271,25 @@
           ),
         ),
         React.createElement(
-          K,
-          { onClick: () => __printWeekly(sheet), full: !0 },
-          React.createElement(D, { name: "printer", size: 16 }),
-          " طباعة الكشف / حفظ PDF",
+          "div",
+          { className: "grid grid-cols-1 sm:grid-cols-2 gap-2" },
+          React.createElement(
+            K,
+            { onClick: () => __printWeekly(sheet), full: !0 },
+            React.createElement(D, { name: "printer", size: 16 }),
+            " طباعة الكشف / حفظ PDF",
+          ),
+          React.createElement(
+            "button",
+            {
+              type: "button",
+              onClick: () => __weeklyExcel(sheet),
+              className: "inline-flex items-center justify-center gap-1.5 rounded-lg px-4 py-2 text-sm font-medium border transition",
+              style: { borderColor: "var(--accent)", color: "var(--accent)", background: "var(--card-bg)" },
+            },
+            React.createElement(D, { name: "download", size: 16 }),
+            " تنزيل Excel",
+          ),
         ),
       ),
     );
@@ -9430,7 +9545,36 @@
       $ = w.reduce((s, g) => __r3(s + Number(g.amount || 0)), 0),
       B = x.reduce((s, g) => __r3(s + Number(g.amount || 0)), 0),
       S = He(r, l, e),
-      T = h - $ - S,
+      T = __r3(h - $ - S),
+      /* الشهر السابق للمقارنة */
+      __pm = __shiftMonth(e, -1),
+      __sumM = (list, mo) => list.filter((A) => re(A.date) === mo).reduce((s, g) => __r3(s + Number(g.amount || 0)), 0),
+      __ph = __sumM(m, __pm),
+      __p$ = __sumM(i, __pm),
+      __pB = __sumM(r, __pm),
+      __pS = He(r, l, __pm),
+      __pT = __r3(__ph - __p$ - __pS),
+      /* سهم المقارنة: higherIsGood = هل الزيادة جيدة (الواردات والصافي) أم سيئة (المصاريف والفواتير) */
+      __delta = (cur, prev, higherIsGood, extra) => {
+        const name = __monthLabel(__pm).split(" ")[0];
+        let el;
+        if (!prev && !cur) el = null;
+        else if (!prev) el = React.createElement("span", { className: "delta flat" }, "لا بيانات في ", name);
+        else {
+          const pct = Math.round(((cur - prev) / Math.abs(prev)) * 100);
+          el = pct === 0
+            ? React.createElement("span", { className: "delta flat" }, "= مثل ", name)
+            : React.createElement(
+                "span",
+                { className: "delta " + (pct > 0 ? (higherIsGood ? "up-good" : "up-bad") : higherIsGood ? "down-bad" : "down-good"), title: "الشهر السابق: " + N(prev) },
+                pct > 0 ? "▲ " : "▼ ",
+                Math.abs(pct),
+                "% عن ",
+                name,
+              );
+        }
+        return React.createElement("span", { className: "flex items-center gap-1.5 flex-wrap" }, el, extra ? React.createElement("span", null, extra) : null);
+      },
       f = t.filter((s) => s.completedAt && re(s.completedAt) === e),
       O = t.filter((s) => re(s.dateCreated) === e),
       C = Qe.map((s) => ({
@@ -9668,6 +9812,41 @@
                     ),
                     "حضور العمال",
                   ),
+                  (() => {
+                    const ws0 = FD.workers.monthlySheet(v, e, b);
+                    XLSX.utils.book_append_sheet(
+                      s,
+                      XLSX.utils.json_to_sheet(
+                        ws0.rows.length
+                          ? ws0.rows.map((P) => ({
+                              العامل: P.name,
+                              "الرصيد في بداية الشهر": P.previous,
+                              "أُضيف لرصيده": P.added,
+                              "صُرف له": P.paid,
+                              "الرصيد في نهاية الشهر": P.final,
+                              الحالة: FD.workers.balanceLabel(P.final),
+                            }))
+                          : [{ "لا يوجد عمال": "" }],
+                      ),
+                      "أرصدة العمال",
+                    );
+                    const mv0 = FD.workers.monthMovements(v, e);
+                    XLSX.utils.book_append_sheet(
+                      s,
+                      XLSX.utils.json_to_sheet(
+                        mv0.length
+                          ? mv0.map((P) => ({
+                              التاريخ: String(P.date || "").slice(0, 10),
+                              العامل: P.worker,
+                              النوع: P.type === FD.workers.ADD ? "إضافة لرصيده" : "صرف للعامل",
+                              المبلغ: Number(P.amount || 0),
+                              ملاحظة: P.note || "",
+                            }))
+                          : [{ "لا توجد حركات للعمال هذا الشهر": "" }],
+                      ),
+                      "حركات العمال",
+                    );
+                  })(),
                   XLSX.utils.book_append_sheet(
                     s,
                     XLSX.utils.json_to_sheet(
@@ -9765,6 +9944,7 @@
           label:
             "واردات الشهر",
           value: N(h),
+          sub: __delta(h, __ph, !0),
           accent: "var(--success)",
         }),
         React.createElement(te, {
@@ -9772,6 +9952,7 @@
           label:
             "مصاريف الشهر",
           value: N($),
+          sub: __delta($, __p$, !1),
           accent: "var(--danger)",
         }),
         React.createElement(te, {
@@ -9779,9 +9960,7 @@
           label:
             "فواتير الشهر",
           value: N(B),
-          sub:
-            "المدفوع فعليًا: " +
-            N(S),
+          sub: __delta(B, __pB, !1, "المدفوع فعليًا: " + N(S)),
           accent: "var(--warning)",
         }),
         React.createElement(te, {
@@ -9789,6 +9968,7 @@
           label:
             "صافي الحركة النقدية",
           value: N(T),
+          sub: __delta(T, __pT, !0),
           accent: T >= 0 ? "var(--success)" : "var(--danger)",
         }),
       ),
@@ -9801,7 +9981,7 @@
             className: "text-sm font-semibold mb-3",
             style: { color: "var(--text-body)" },
           },
-          "المستحقات حتى اليوم — عملاء وموردون وعمال",
+          "المستحقات حتى اليوم — عملاء وموردون وعمال (لا تتغير بتغيير الشهر المختار)",
         ),
         React.createElement(
           "div",
@@ -9873,7 +10053,7 @@
                 className: "font-semibold text-sm mb-3",
                 style: { color: "var(--text-body)" },
               },
-              "تفصيل مستحقات العملاء",
+              "تفصيل مستحقات العملاء (حتى اليوم)",
             ),
             X.length === 0
               ? React.createElement(ae, {
@@ -9941,7 +10121,7 @@
                 className: "font-semibold text-sm mb-3",
                 style: { color: "var(--text-body)" },
               },
-              "تفصيل مستحقات الموردين",
+              "تفصيل مستحقات الموردين (حتى اليوم)",
             ),
             n.length === 0
               ? React.createElement(ae, {

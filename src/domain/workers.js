@@ -52,19 +52,18 @@
   const weekDays = (start) => Array.from({ length: 7 }, (_, i) => addDays(start, i));
 
   /**
-   * صفوف الكشف الأسبوعي لكل العمال:
-   * الرصيد السابق (قبل الجمعة) + ما أُضيف لرصيده − ما صُرف له = الرصيد النهائي.
+   * كشف العمال لأي فترة (أسبوع أو شهر): لكل عامل
+   * الرصيد السابق (قبل بداية الفترة) + ما أُضيف لرصيده − ما صُرف له = الرصيد النهائي.
    */
-  const weeklySheet = (workers = [], start, attendance = []) => {
-    const { end } = weekRange(start);
-    const inWeek = (d) => d && d >= start && d <= end;
+  const periodSheet = (workers = [], start, end, attendance = []) => {
+    const inRange = (d) => d && d >= start && d <= end;
     const rows = (workers || [])
       .map((w) => {
-        const tx = (w.transactions || []).filter((t) => inWeek(dayOf(t)));
+        const tx = (w.transactions || []).filter((t) => inRange(dayOf(t)));
         const previous = workerBalance(w, start);
         const added = round3(tx.filter((t) => t.type === ADD).reduce((s, t) => s + positiveAmount(t.amount), 0));
         const paid = round3(tx.filter((t) => t.type !== ADD).reduce((s, t) => s + positiveAmount(t.amount), 0));
-        const att = (attendance || []).filter((a) => a.workerId === w.id && inWeek(dayOf(a)));
+        const att = (attendance || []).filter((a) => a.workerId === w.id && inRange(dayOf(a)));
         return {
           id: w.id,
           name: w.name || "",
@@ -92,6 +91,22 @@
     };
   };
 
+  /** الكشف الأسبوعي: من الجمعة إلى الخميس. */
+  const weeklySheet = (workers = [], start, attendance = []) => periodSheet(workers, start, weekRange(start).end, attendance);
+
+  /** آخر يوم في الشهر YYYY-MM. */
+  const monthEnd = (month) => {
+    const [y, m] = String(month).split("-").map(Number);
+    return fromUtc(Date.UTC(y, m, 0));
+  };
+
+  /** كشف العمال لشهر كامل، وحركات الشهر مرتبة بالتاريخ. */
+  const monthlySheet = (workers = [], month, attendance = []) => periodSheet(workers, month + "-01", monthEnd(month), attendance);
+  const monthMovements = (workers = [], month) =>
+    (workers || [])
+      .flatMap((w) => (w.transactions || []).filter((t) => dayOf(t).slice(0, 7) === month).map((t) => ({ worker: w.name || "", ...t })))
+      .sort((a, b) => dayOf(a).localeCompare(dayOf(b)) || String(a.id).localeCompare(String(b.id)));
+
   /** مجموع ما للعمال وما عليهم الآن. */
   const workersTotals = (workers = []) =>
     (workers || []).reduce(
@@ -104,5 +119,5 @@
       { owedToWorkers: 0, owedByWorkers: 0 },
     );
 
-  return { ADD, PAY, signedAmount, workerBalance, balanceLabel, weekRange, weekDays, addDays, weeklySheet, workersTotals };
+  return { ADD, PAY, signedAmount, workerBalance, balanceLabel, weekRange, weekDays, addDays, periodSheet, weeklySheet, monthEnd, monthlySheet, monthMovements, workersTotals };
 });
