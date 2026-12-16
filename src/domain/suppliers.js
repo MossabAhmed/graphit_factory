@@ -60,6 +60,12 @@
         .filter((t) => !debtIds.has(t.id) && !t.supplierPayment && t.type === "debit")
         .reduce((s, t) => s + positiveAmount(t.amount), 0),
     );
+    /* الرصيد اليدوي: الحركات المسجّلة من بطاقة المورد فقط، بلا قيود الفواتير ولا السدادات (موجب = علينا). */
+    const manualNet = round3(
+      transactions
+        .filter((t) => !debtIds.has(t.id) && !t.supplierPayment)
+        .reduce((s, t) => s + (t.type === "debit" ? 1 : -1) * positiveAmount(t.amount), 0),
+    );
     const paymentExcess = credits;
     const net = round3(invoiceDebt + manualBalance - paymentExcess);
     return {
@@ -67,6 +73,7 @@
       invoiceDebt,
       invoicePaid,
       manualBalance,
+      manualNet,
       paymentExcess,
       owed: Math.max(0, net),
       credit: Math.max(0, -net),

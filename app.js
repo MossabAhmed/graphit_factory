@@ -1067,6 +1067,58 @@
       )
     );
   }
+  /* ===== سجل مختصر: أحدث 7 ثم «إظهار المزيد» ===== */
+  const __MORE_STEP = 7;
+  function __useMore(list, resetKey) {
+    const [n, setN] = y(__MORE_STEP),
+      anchor = ye(null);
+    be(() => setN(__MORE_STEP), [resetKey]);
+    return {
+      items: list.slice(0, n),
+      left: Math.max(0, list.length - n),
+      expanded: n > __MORE_STEP && list.length > __MORE_STEP,
+      anchor,
+      more: () => setN((v) => v + __MORE_STEP),
+      less: () => {
+        setN(__MORE_STEP);
+        const el = anchor.current;
+        el && el.scrollIntoView && el.scrollIntoView({ block: "nearest" });
+      },
+    };
+  }
+  function MoreBar({ m }) {
+    if (!m.left && !m.expanded) return null;
+    return React.createElement(
+      "div",
+      { className: "more-bar" },
+      m.left > 0 && React.createElement("button", { type: "button", className: "more-btn", onClick: m.more }, "إظهار المزيد (", m.left, ")"),
+      m.expanded && React.createElement("button", { type: "button", className: "more-btn is-less", onClick: m.less }, "إظهار أقل"),
+    );
+  }
+  /* قفل الحفظ: يمنع تكرار السجل عند ضغط Enter أو الزر مرتين قبل اكتمال الحفظ. */
+  function __useLock(fn) {
+    const on = ye(!1),
+      [busy, setBusy] = y(!1);
+    return [
+      async (...args) => {
+        if (on.current) return;
+        on.current = !0;
+        setBusy(!0);
+        try {
+          return await fn(...args);
+        } finally {
+          on.current = !1;
+          setBusy(!1);
+        }
+      },
+      busy,
+    ];
+  }
+  /* بعد الحفظ بـ Enter يعود المؤشر للحقل الأول؛ وبعد النقر لا ننقله حتى لا تظهر لوحة مفاتيح الهاتف. */
+  const __focusIn = (box, sel, always) => {
+    const el = box.current && box.current.querySelector(sel);
+    if (el && (always || (document.activeElement && document.activeElement.tagName === "INPUT"))) el.focus();
+  };
   function R({ children: e }) {
     return React.createElement(
       "label",
@@ -1117,11 +1169,13 @@
     type: t = "button",
     full: r,
     disabled: i,
+    enter: en,
   }) {
     return React.createElement(
       "button",
       {
         type: t,
+        "data-enter": en,
         onClick: a,
         disabled: i,
         className:
@@ -1132,10 +1186,11 @@
       e,
     );
   }
-  function he({ children: e, onClick: a, danger: t, tone: r }) {
+  function he({ children: e, onClick: a, danger: t, tone: r, enter: en }) {
     return React.createElement(
       "button",
       {
+        "data-enter": en,
         type: "button",
         onClick: a,
         className:
@@ -1158,15 +1213,17 @@
       e,
     );
   }
+  /* a: قيمة enter على زر النموذج (data-enter)، أو جزء من نص الزر. كل نموذج يضغط زره هو فقط. */
   function submitOnEnter(e, a) {
+    if (e.defaultPrevented) return; /* عالجه نموذج داخلي */
     if (e.key !== "Enter" || e.shiftKey || (e.nativeEvent && e.nativeEvent.isComposing)) return;
     const tag = e.target.tagName;
     if (tag === "TEXTAREA" || tag === "BUTTON" || tag === "A" || (e.target.closest && e.target.closest("[data-no-enter]"))) return;
     const buttons = Array.from(e.currentTarget.querySelectorAll("button"));
-    const save = buttons.find((r) => r.textContent.trim().startsWith("حفظ")) || buttons.find((r) => r.textContent.includes(a));
+    const save = buttons.find((r) => r.getAttribute && r.getAttribute("data-enter") === a) || buttons.find((r) => r.textContent.trim().startsWith("حفظ")) || buttons.find((r) => r.textContent.includes(a));
     if (!save) return;
     e.preventDefault();
-    if (!save.disabled) save.click();
+    if (!save.disabled && !e.repeat) save.click();
   }
   const __modalStack = [];
   let __scrollLocks = 0,
@@ -1629,9 +1686,18 @@
         n.filter(
           (M) => M && __cols.includes(M.collection) && M.record && M.record.id,
         ).forEach((M) => j.set(`${M.collection}\0${M.record.id}`, M));
-        const I = Array.from(j.values());
-        return I.length
+        const __queued = Array.from(j.values());
+        return __queued.length
           ? B(async () => {
+              /* record.__update: تُحسب على أحدث نسخة محفوظة عند وصول دورها، فلا تمسح حركةٌ سريعة حركةً قبلها. */
+              const I = __queued
+                .map((M) => {
+                  if (typeof M.record.__update !== "function") return M;
+                  const cur = (h.current[M.collection] || []).find((A) => A.id === M.record.id);
+                  return cur ? { collection: M.collection, record: { ...M.record.__update(cur), id: cur.id } } : null;
+                })
+                .filter(Boolean);
+              if (!I.length) return !1;
               if (de && e) {
                 const M = I.filter(({ record: A }) => !A.__deleted).map(({ collection: g, record: A }) => ({
                   organization_id: e,
@@ -2142,7 +2208,7 @@
         ),
         React.createElement(
           "div",
-          { className: "flex flex-col gap-3" },
+          { className: "flex flex-col gap-3", onKeyDown: (ev) => submitOnEnter(ev, "login") },
           false &&
             React.createElement(
               React.Fragment,
@@ -2223,6 +2289,7 @@
                       ));
               },
               full: !0,
+              enter: "login",
               disabled: u || !r.trim() || d.length < 6,
             },
             u
@@ -3921,6 +3988,7 @@
           {
             className: "rounded-lg border p-2.5 flex flex-col gap-2",
             style: { borderColor: "var(--card-border)" },
+            onKeyDown: (ev) => submitOnEnter(ev, "quick-customer"),
           },
           React.createElement(E, {
             placeholder:
@@ -3957,6 +4025,7 @@
                   (i(m), b(!1));
                 },
                 disabled: !v.trim(),
+                enter: "quick-customer",
               },
               React.createElement(D, { name: "plus", size: 14 }),
               " إضافة واختيار",
@@ -3992,6 +4061,7 @@
       [T, f] = y("تكس"),
       [O, C] = y(""),
       [q, F] = y(null),
+      [__send, __busy] = __useLock(a),
       U = (n) => {
         (r("customers", n), F(n), d(n.id), b || v(n.phone || ""));
       },
@@ -4035,7 +4105,7 @@
                 "دفعة عند إنشاء المشروع",
             }
           : null;
-        a({
+        __send({
           id: ne(),
           customerId: n.id,
           customerName: n.name,
@@ -4059,7 +4129,7 @@
       },
       React.createElement(
         "div",
-        { className: "flex flex-col gap-3" },
+        { className: "flex flex-col gap-3", onKeyDown: (ev) => submitOnEnter(ev, "project") },
         React.createElement(
           "div",
           null,
@@ -4214,7 +4284,7 @@
         ),
         React.createElement(
           K,
-          { onClick: X, full: !0, disabled: !i },
+          { onClick: X, full: !0, disabled: !i || __busy, enter: "project" },
           React.createElement(D, { name: "plus", size: 16 }),
           " إنشاء المشروع",
         ),
@@ -5175,6 +5245,7 @@
       {
         className: "rounded-xl border p-3 flex flex-col gap-2",
         style: { borderColor: "var(--card-border)" },
+        onKeyDown: (ev) => submitOnEnter(ev, "project-payment"),
       },
       React.createElement(
         "div",
@@ -5232,6 +5303,7 @@
       React.createElement(
         he,
         {
+          enter: "project-payment",
           onClick: () => {
             if (!H(t)) {
               G(
@@ -5265,12 +5337,19 @@
       [b, v] = y(""),
       [o, l] = y("كيس"),
       [c, p] = y(null),
+      __box = ye(null),
       m = e.items || [],
       u = () => {
-        if (!i.trim() || !H(b)) {
+        if (!i.trim()) {
+          G("أدخل اسم المادة.");
+          __focusIn(__box, "[data-f=name]", !0);
+          return;
+        }
+        if (!H(b)) {
           G(
             "أدخل كمية موجبة.",
           );
+          __focusIn(__box, "[data-f=qty]", !0);
           return;
         }
         const $ = {
@@ -5291,7 +5370,8 @@
             "قيد التنفيذ"),
           a($),
           d(""),
-          v(""));
+          v(""),
+          __focusIn(__box, "[data-f=name]"));
       },
       w = (h) => {
         (a({ items: m.filter(($) => $.id !== h) }), p(null));
@@ -5309,6 +5389,16 @@
         {
           className: "rounded-xl border p-3 flex flex-col gap-2",
           style: { borderColor: "var(--card-border)" },
+          ref: __box,
+          onKeyDown: (ev) => {
+            /* Enter في اسم المادة والكمية فارغة: انتقل للكمية بدل رسالة خطأ */
+            if (ev.key === "Enter" && !(ev.nativeEvent && ev.nativeEvent.isComposing) && ev.target.getAttribute("data-f") === "name" && i.trim() && b === "") {
+              ev.preventDefault();
+              __focusIn(__box, "[data-f=qty]", !0);
+              return;
+            }
+            submitOnEnter(ev, "item");
+          },
         },
         React.createElement(
           "div",
@@ -5334,6 +5424,7 @@
           ),
           React.createElement(E, {
             list: "item-suggestions",
+            "data-f": "name",
             placeholder:
               "اسم المادة",
             value: i,
@@ -5358,13 +5449,14 @@
           { className: "flex gap-2" },
           React.createElement(E, {
             type: "number",
+            "data-f": "qty",
             placeholder: "الكمية",
             value: b,
             onChange: (h) => v(h.target.value),
           }),
           React.createElement(
             K,
-            { onClick: u },
+            { onClick: u, enter: "item" },
             React.createElement(D, { name: "plus", size: 16 }),
             " تسجيل",
           ),
@@ -5564,6 +5656,7 @@
         {
           className: "rounded-xl border p-3 flex flex-col gap-3",
           style: { borderColor: "var(--card-border)" },
+          onKeyDown: (ev) => submitOnEnter(ev, "measure"),
         },
         React.createElement(
           "div",
@@ -5701,7 +5794,7 @@
           { className: "flex gap-2" },
           React.createElement(
             K,
-            { onClick: x, full: !0 },
+            { onClick: x, full: !0, enter: "measure" },
             React.createElement(D, { name: o ? "check" : "plus", size: 16 }),
             " ",
             o
@@ -6405,7 +6498,8 @@
       I = j > 0 ? j : Number(u || 0),
       M = Number(x || 0),
       s = kt(I, M),
-      g = s.netAmount;
+      g = s.netAmount,
+      [__send, __busy] = __useLock(e);
     be(() => {
       const L = t.find((Q) => Q.id === o);
       L && p(L.name);
@@ -6454,7 +6548,7 @@
           items: L,
           debtTransactionId: Q,
         };
-      e(ee);
+      __send(ee);
     };
     return React.createElement(
       "div",
@@ -6747,7 +6841,7 @@
       ),
       React.createElement(
         K,
-        { onClick: A, full: !0, disabled: !H(I) },
+        { onClick: A, full: !0, disabled: !H(I) || __busy },
         React.createElement(D, { name: "plus", size: 16 }),
         " ",
         r
@@ -7260,7 +7354,8 @@
       [p, m] = y(r != null && r.amount ? String(r.amount) : ""),
       [u, w] = y(Be(r == null ? void 0 : r.date)),
       [x, h] = y((r == null ? void 0 : r.description) || ""),
-      [$, B] = y((r == null ? void 0 : r.includeInIncome) !== !1);
+      [$, B] = y((r == null ? void 0 : r.includeInIncome) !== !1),
+      [__send, __busy] = __useLock(e);
     return React.createElement(
       "div",
       { className: "flex flex-col gap-3", onKeyDown: (p) => submitOnEnter(p, "حفظ الوارد") },
@@ -7395,7 +7490,7 @@
             }
             const f = a.find((C) => C.id === d),
               O = f ? null : t.find((C) => C.id === v);
-            e({
+            __send({
               ...r,
               id: (r == null ? void 0 : r.id) || ne(),
               paymentId: r == null ? void 0 : r.paymentId,
@@ -7410,7 +7505,7 @@
             });
           },
           full: !0,
-          disabled: !p,
+          disabled: !p || __busy,
         },
         React.createElement(D, { name: "plus", size: 16 }),
         " ",
@@ -7721,7 +7816,7 @@
       [b, v] = y("");
     return React.createElement(
       "div",
-      { className: "flex flex-col gap-3" },
+      { className: "flex flex-col gap-3", onKeyDown: (ev) => submitOnEnter(ev, "contact") },
       React.createElement(
         "div",
         null,
@@ -7794,6 +7889,7 @@
             }
           },
           full: !0,
+          enter: "contact",
           disabled: !t.trim(),
         },
         React.createElement(D, { name: "plus", size: 16 }),
@@ -7837,7 +7933,8 @@
       [__gpDate, __setGpDate] = y(Le()),
       [__gpNote, __setGpNote] = y(""),
       [__gpDel, __setGpDel] = y(null),
-      [__gpSel, __setGpSel] = y([]);
+      [__gpSel, __setGpSel] = y([]),
+      __txBox = ye(null);
     be(() => u(e), [e.id]);
     const M = () => {
         (j.current && clearTimeout(j.current),
@@ -7873,9 +7970,14 @@
       W = () => {
         (M(), v());
       },
-      P = we(m),
       L = m.transactions || [],
       Q = a === "موردون" ? Se(m, r) : null,
+      /* المورد: الحركات المسجّلة يدويًا من بطاقته فقط (بلا فواتير ولا سدادات) */
+      P = Q ? Q.manualNet : we(m),
+      __net = Q ? __r3(Q.owed - Q.credit) : 0,
+      __openRows = Q ? Q.rows.filter((_) => _.remaining > 0) : [],
+      __invMore = __useMore(__openRows, e.id),
+      __txMore = __useMore([...L].sort((x1, x2) => String(x2.date || "").localeCompare(String(x1.date || ""))), e.id),
       ee = qe(p, m.name),
       V = (o || []).reduce(
         (_, z) => {
@@ -7911,7 +8013,7 @@
           amount: Number(B),
           note: T.trim(),
         };
-        (g({ transactions: [_, ...L] }, !0), S(""), f(""), __setTxDate(Z()));
+        (g({ transactions: [_, ...L] }, !0), S(""), f(""), __setTxDate(Z()), __focusIn(__txBox, "input[type=number]"), G("تم تسجيل الحركة.", "success"));
       },
       Xe = (_) => {
         (g({ transactions: L.filter((z) => z.id !== _) }, !0), C(null));
@@ -8089,6 +8191,25 @@
                   : `له ${N(-P)}`,
           ),
         ),
+        Q &&
+          React.createElement(
+            "div",
+            {
+              className: "rounded-xl p-3 flex items-center justify-between gap-3",
+              style: { background: __net > 0 ? "var(--warn-bg)" : __net < 0 ? "var(--good-bg)" : "var(--divider)" },
+            },
+            React.createElement(
+              "span",
+              { className: "text-sm", style: { color: "var(--text-body)" } },
+              "إجمالي المستحق",
+              React.createElement("small", { className: "block text-xs", style: { color: "var(--text-muted)" } }, "الفواتير الآجلة + الرصيد اليدوي − السداد"),
+            ),
+            React.createElement(
+              "span",
+              { className: "font-bold text-lg shrink-0", style: { color: __net > 0 ? "var(--danger)" : __net < 0 ? "var(--success)" : "var(--text-strong)" } },
+              __net === 0 ? "لا يوجد" : __net > 0 ? `علينا ${N(__net)}` : `لنا ${N(-__net)}`,
+            ),
+          ),
         a === "موردون" &&
           Q &&
           React.createElement(
@@ -8187,6 +8308,7 @@
               {
                 className: "rounded-lg border p-3 flex flex-col gap-2",
                 style: { borderColor: "var(--card-border)" },
+                onKeyDown: (ev) => submitOnEnter(ev, "supplier-payment"),
               },
               React.createElement(
                 "div",
@@ -8225,32 +8347,33 @@
               ),
               React.createElement(
                 K,
-                { onClick: Ne, full: !0, disabled: !q },
+                { onClick: Ne, full: !0, disabled: !q, enter: "supplier-payment" },
                 React.createElement(D, { name: "plus", size: 16 }),
                 " تسجيل السداد",
               ),
             ),
             React.createElement(
               "div",
-              { className: "flex flex-col gap-1" },
+              { className: "flex flex-col gap-1", ref: __invMore.anchor },
               React.createElement(
                 "div",
                 {
                   className: "text-xs font-medium",
                   style: { color: "var(--text-muted)" },
                 },
-                "الفواتير الآجلة",
+                "الفواتير الآجلة غير المسددة",
+                __openRows.length ? " (" + __openRows.length + ")" : "",
               ),
-              Q.rows.length === 0
+              __openRows.length === 0
                 ? React.createElement(
                     "div",
                     {
                       className: "text-xs",
                       style: { color: "var(--text-muted)" },
                     },
-                    "لا توجد فواتير آجلة لهذا المورد.",
+                    Q.rows.length ? "كل الفواتير الآجلة مسددة." : "لا توجد فواتير آجلة لهذا المورد.",
                   )
-                : Q.rows.map((_) =>
+                : __invMore.items.map((_) =>
                     React.createElement(
                       "div",
                       {
@@ -8269,19 +8392,13 @@
                       ),
                       React.createElement(
                         "span",
-                        {
-                          style: {
-                            color: _.remaining
-                              ? "var(--danger)"
-                              : "var(--success)",
-                          },
-                        },
-                        _.remaining
-                          ? `متبقي ${N(_.remaining)}`
-                          : "مسددة",
+                        { style: { color: "var(--danger)" } },
+                        _.paid > 0 && React.createElement("span", { style: { color: "var(--text-muted)" } }, "من ", N(_.invoice.amount), " \xB7 "),
+                        `متبقي ${N(_.remaining)}`,
                       ),
                     ),
                   ),
+              React.createElement(MoreBar, { m: __invMore }),
             ),
           ),
         o != null &&
@@ -8402,12 +8519,7 @@
                 {
                   className: "rounded-lg border p-3 flex flex-col gap-2",
                   style: { borderColor: "var(--card-border)" },
-                  onKeyDown: (ev) => {
-                    if (ev.key === "Enter" && ev.target.tagName === "INPUT") {
-                      ev.preventDefault();
-                      __saveGeneralPayment();
-                    }
-                  },
+                  onKeyDown: (ev) => submitOnEnter(ev, "customer-payment"),
                 },
                 React.createElement("div", { className: "text-sm font-medium", style: { color: "var(--text-body)" } }, "تسجيل سداد عام من العميل"),
                 React.createElement(
@@ -8472,7 +8584,7 @@
                     ),
                 ),
                 React.createElement("div", { className: "text-xs", style: { color: "var(--text-muted)" } }, "يُسجَّل المبلغ واردًا بتاريخه. ما يُوزَّع على مشاريع يُسجَّل دفعةً عادية على كل مشروع بالتاريخ نفسه، وما يزيد (أو كل المبلغ إن لم تختر مشاريع) يُضاف لرصيد العميل."),
-                React.createElement(K, { onClick: __saveGeneralPayment, full: !0, disabled: !__gpAmt }, React.createElement(D, { name: "plus", size: 16 }), " تسجيل السداد العام"),
+                React.createElement(K, { onClick: __saveGeneralPayment, full: !0, disabled: !__gpAmt, enter: "customer-payment" }, React.createElement(D, { name: "plus", size: 16 }), " تسجيل السداد العام"),
               ),
             ze.length > 0 &&
               React.createElement(
@@ -8608,6 +8720,8 @@
           {
             className: "rounded-xl border p-3 flex flex-col gap-2",
             style: { borderColor: "var(--card-border)" },
+            ref: __txBox,
+            onKeyDown: (ev) => submitOnEnter(ev, "contact-tx"),
           },
           React.createElement(
             R,
@@ -8662,7 +8776,7 @@
           ),
           React.createElement(
             K,
-            { onClick: Re, full: !0, disabled: !B },
+            { onClick: Re, full: !0, disabled: !B, enter: "contact-tx" },
             React.createElement(D, { name: "plus", size: 16 }),
             " تسجيل الحركة",
           ),
@@ -8678,8 +8792,9 @@
               {
                 className: "flex flex-col divide-y",
                 style: { borderColor: "var(--divider)" },
+                ref: __txMore.anchor,
               },
-              [...L].sort((x1, x2) => String(x2.date || "").localeCompare(String(x1.date || ""))).map((_) =>
+              __txMore.items.map((_) =>
                 React.createElement(
                   "div",
                   {
@@ -8753,6 +8868,7 @@
                   ),
                 ),
               ),
+              React.createElement(MoreBar, { m: __txMore }),
             ),
         React.createElement(
           "div",
@@ -9006,6 +9122,19 @@
       [notes, setNotes] = y(e.notes || ""),
       [delW, setDelW] = y(!1),
       opening = W.openingOf(e),
+      [pending, setPending] = y(0),
+      __box = ye(null),
+      /* كل تعديل دالة تُطبَّق على أحدث سجل للعامل عند وصول دورها في الحفظ */
+      save = async (update) => {
+        setPending((n) => n + 1);
+        try {
+          const ok = await t({ id: e.id, __update: update });
+          if (!ok) G("تعذر الحفظ. تحقق من الاتصال ثم أعد المحاولة.");
+          return ok;
+        } finally {
+          setPending((n) => n - 1);
+        }
+      },
       [op, setOp] = y(null),
       [delOp, setDelOp] = y(!1),
       openOp = () => {
@@ -9015,24 +9144,37 @@
       saveOp = () => {
         if (!H(op.amount)) return G("أدخل مبلغًا صحيحًا أكبر من صفر.");
         if (!/^\d{4}-\d{2}-\d{2}$/.test(op.date)) return G("اختر تاريخ الرصيد الافتتاحي.");
-        (t({ ...e, transactions: W.withOpening(e.transactions, { id: opening ? opening.id : ne(), date: op.date, type: op.type, amount: Number(op.amount), note: op.note.trim() }) }), setOp(null));
+        const rec = { id: opening ? opening.id : ne(), date: op.date, type: op.type, amount: Number(op.amount), note: op.note.trim() };
+        (save((cur) => ({ ...cur, transactions: W.withOpening(cur.transactions, rec) })), setOp(null));
       },
       txs = [...(e.transactions || [])].sort((p, q) => String(q.date || "").localeCompare(String(p.date || "")) || String(q.id).localeCompare(String(p.id))),
+      txMore = __useMore(txs, e.id),
       reset = () => { (setEditId(null), setAmount(""), setNote(""), setDate(Z()), setKind(W.ADD)); },
       submit = () => {
         if (!H(amount)) return G("أدخل مبلغًا صحيحًا أكبر من صفر.");
         if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return G("اختر تاريخ الحركة.");
         const rec = { id: editId || ne(), date, type: kind, amount: Number(amount), note: note.trim() };
-        const list = editId ? (e.transactions || []).map((p) => (p.id === editId ? { ...p, ...rec } : p)) : [rec, ...(e.transactions || [])];
-        (t({ ...e, transactions: list }), reset());
+        const eid = editId;
+        reset();
+        __focusIn(__box, "input[type=number]");
+        save((cur) => {
+          const old = cur.transactions || [];
+          return { ...cur, transactions: eid ? old.map((p) => (p.id === eid ? { ...p, ...rec } : p)) : [rec, ...old] };
+        }).then((ok) => {
+          if (ok) return G("تم حفظ الحركة.", "success");
+          /* فشل الحفظ: أعد ما كتبه المستخدم إن لم يبدأ حركة أخرى */
+          const el = __box.current && __box.current.querySelector("input[type=number]");
+          if (el && el.value === "") (setEditId(eid), setKind(rec.type), setAmount(String(rec.amount)), setDate(rec.date), setNote(rec.note));
+        });
       },
       startEdit = (p) => {
         (setEditId(p.id), setKind(p.type === W.ADD ? W.ADD : W.PAY), setAmount(String(p.amount || "")), setDate(String(p.date || Z()).slice(0, 10)), setNote(p.note || ""));
+        __box.current && __box.current.scrollIntoView && __box.current.scrollIntoView({ block: "center", behavior: "smooth" });
       },
       saveInfo = () => {
         if (!name.trim()) return G("أدخل اسم العامل.");
         if (qe(x, name)) return G("هذا الاسم مسجل مسبقًا.");
-        (t({ ...e, name: name.trim(), phone: phone.trim(), notes: notes.trim() }), setInfo(!1));
+        (save((cur) => ({ ...cur, name: name.trim(), phone: phone.trim(), notes: notes.trim() })), setInfo(!1));
       },
       kindBtn = (k, lb, ic, color, cur = kind, set = setKind) =>
         React.createElement(
@@ -9107,21 +9249,21 @@
             ),
             opening &&
               (delOp
-                ? React.createElement(ge, { label: "حذف الرصيد الافتتاحي؟", onConfirm: () => { (t({ ...e, transactions: W.withOpening(e.transactions, null) }), setOp(null)); }, onCancel: () => setDelOp(!1) })
+                ? React.createElement(ge, { label: "حذف الرصيد الافتتاحي؟", onConfirm: () => { (save((cur) => ({ ...cur, transactions: W.withOpening(cur.transactions, null) })), setOp(null)); }, onCancel: () => setDelOp(!1) })
                 : React.createElement("button", { type: "button", className: "text-xs flex items-center gap-1 self-start", style: { color: "var(--danger)" }, onClick: () => setDelOp(!0) }, React.createElement(D, { name: "trash", size: 13 }), " حذف الرصيد الافتتاحي")),
           ),
         info &&
           React.createElement(
             "div",
-            { className: "gp-block" },
+            { className: "gp-block", onKeyDown: (ev) => submitOnEnter(ev, "worker-info") },
             React.createElement("div", null, React.createElement(R, null, "الاسم"), React.createElement(E, { value: name, onChange: (z) => setName(z.target.value) })),
             React.createElement("div", null, React.createElement(R, null, "رقم الهاتف"), React.createElement(E, { value: phone, onChange: (z) => setPhone(z.target.value) })),
             React.createElement("div", null, React.createElement(R, null, "ملاحظات"), React.createElement(E, { value: notes, onChange: (z) => setNotes(z.target.value) })),
-            React.createElement(K, { onClick: saveInfo, full: !0 }, "حفظ البيانات"),
+            React.createElement(K, { onClick: saveInfo, full: !0, enter: "worker-info" }, "حفظ البيانات"),
           ),
         React.createElement(
           "div",
-          { className: "gp-block" },
+          { className: "gp-block", ref: __box, onKeyDown: (ev) => submitOnEnter(ev, "worker-tx") },
           React.createElement("div", { className: "gp-title" }, editId ? "تعديل حركة" : "حركة جديدة"),
           React.createElement(
             "div",
@@ -9139,20 +9281,20 @@
           React.createElement(
             "div",
             { className: "flex gap-2" },
-            React.createElement(K, { onClick: submit, full: !0, disabled: !H(amount) }, editId ? "حفظ التعديل" : kind === W.ADD ? "إضافة لرصيده" : "صرف للعامل"),
+            React.createElement(K, { onClick: submit, full: !0, disabled: !H(amount), enter: "worker-tx" }, editId ? "حفظ التعديل" : kind === W.ADD ? "إضافة لرصيده" : "صرف للعامل"),
             editId && React.createElement("button", { type: "button", onClick: reset, className: "text-sm px-3 rounded-lg border", style: { borderColor: "var(--card-border)", color: "var(--text-body)" } }, "إلغاء"),
           ),
         ),
         React.createElement(
           "div",
           null,
-          React.createElement("div", { className: "text-sm font-semibold mb-2", style: { color: "var(--text-body)" } }, "الحركات (", txs.length, ")"),
+          React.createElement("div", { className: "text-sm font-semibold mb-2", style: { color: "var(--text-body)" } }, "الحركات (", txs.length, ")", pending > 0 && React.createElement("small", { style: { color: "var(--text-muted)", fontWeight: 400 } }, " · جارٍ الحفظ…")),
           txs.length === 0
             ? React.createElement("div", { className: "text-xs py-3 text-center", style: { color: "var(--text-muted)" } }, "لا توجد حركات بعد")
             : React.createElement(
                 "div",
-                { className: "flex flex-col gap-1.5 max-h-72 overflow-y-auto" },
-                txs.map((p) => {
+                { className: "flex flex-col gap-1.5", ref: txMore.anchor },
+                txMore.items.map((p) => {
                   const add = p.type === W.ADD;
                   return React.createElement(
                     "div",
@@ -9172,7 +9314,7 @@
                       { className: "flex items-center gap-2 shrink-0" },
                       React.createElement("span", { className: "font-semibold text-sm", style: { color: add ? "var(--success)" : "var(--danger)" } }, add ? "+" : "−", N(p.amount)),
                       delTx === p.id
-                        ? React.createElement(ge, { onConfirm: () => { (t({ ...e, transactions: (e.transactions || []).filter((z) => z.id !== p.id) }), setDelTx(null), editId === p.id && reset()); }, onCancel: () => setDelTx(null) })
+                        ? React.createElement(ge, { onConfirm: () => { (save((cur) => ({ ...cur, transactions: (cur.transactions || []).filter((z) => z.id !== p.id) })), setDelTx(null), editId === p.id && reset()); }, onCancel: () => setDelTx(null) })
                         : React.createElement(
                             React.Fragment,
                             null,
@@ -9182,6 +9324,7 @@
                     ),
                   );
                 }),
+                React.createElement(MoreBar, { m: txMore }),
               ),
         ),
         React.createElement(
@@ -10566,7 +10709,7 @@
       [v, o] = y("");
     return React.createElement(
       "div",
-      { className: "flex flex-col gap-3" },
+      { className: "flex flex-col gap-3", onKeyDown: (ev) => submitOnEnter(ev, "personal") },
       React.createElement(
         "div",
         null,
@@ -10646,6 +10789,7 @@
             });
           },
           full: !0,
+          enter: "personal",
           disabled: !r,
         },
         React.createElement(D, { name: "plus", size: 16 }),
@@ -10906,7 +11050,7 @@
       };
     return React.createElement(
       "div",
-      { className: "flex flex-col gap-3" },
+      { className: "flex flex-col gap-3", onKeyDown: (ev) => submitOnEnter(ev, "inventory") },
       React.createElement(
         "div",
         null,
@@ -10973,7 +11117,7 @@
       ),
       React.createElement(
         K,
-        { onClick: c, full: !0, disabled: !t.trim() },
+        { onClick: c, full: !0, disabled: !t.trim(), enter: "inventory" },
         React.createElement(D, { name: "plus", size: 16 }),
         " إضافة إلى المخزون",
       ),

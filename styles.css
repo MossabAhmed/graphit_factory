@@ -1532,3 +1532,10 @@ input[type="date"], input[type="datetime-local"], input[type="month"] { height: 
 :root[data-theme="dark"] .print-button-statement { color: #93c5fd; background: #16273f; border-color: #2c5591; }
 :root[data-theme="dark"] .print-button-monthly { color: #fcd34d; background: #33270f; border-color: #7c5a14; }
 :root[data-theme="dark"] .print-button-annual { color: #c4b5fd; background: #281f42; border-color: #5b47a0; }
+
+/* سجل مختصر: «إظهار المزيد / إظهار أقل» */
+.more-bar { display: flex; gap: 8px; padding-top: 8px; }
+.more-btn { flex: 1; min-height: 40px; padding: 8px 12px; border-radius: 10px; border: 1px dashed var(--card-border); background: transparent; color: var(--accent); font-size: 13px; font-weight: 600; cursor: pointer; transition: border-color 140ms ease; }
+.more-btn:hover { border-color: var(--accent); }
+.more-btn.is-less { color: var(--text-muted); }
+.more-btn:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 40%, transparent); outline-offset: 2px; }
