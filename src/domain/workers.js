@@ -1,4 +1,4 @@
-/* حسابات العمال: الرصيد (له / عليه) والكشف الأسبوعي من الجمعة إلى الخميس. */
+/* حسابات العمال: الرصيد (له / عليه)، والرصيد الافتتاحي، والكشوفات: أسبوعي (الجمعة إلى الخميس) وشهري وسنوي. */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory(require("./money.js"));
   else {
@@ -31,6 +31,19 @@
         .reduce((s, t) => s + signedAmount(t), 0),
     );
 
+  /**
+   * الرصيد الافتتاحي: حركة واحدة على الأكثر لكل عامل تحمل `opening: true`.
+   * النوع "credit" = له على الشركة، و"debit" = عليه للشركة. تدخل في الرصيد كأي حركة،
+   * لكنها في الكشوفات جزء من «الرصيد السابق» لا من «أُضيف لرصيده» أو «صُرف له».
+   */
+  const isOpening = (t) => !!(t && t.opening);
+  const openingOf = (worker) => ((worker && worker.transactions) || []).find(isOpening) || null;
+  /** يضع الرصيد الافتتاحي (أو يستبدل الموجود)، وnull يحذفه. لا يغيّر القائمة الأصلية. */
+  const withOpening = (transactions = [], opening = null) => {
+    const rest = (transactions || []).filter((t) => !isOpening(t));
+    return opening ? [...rest, { ...opening, opening: true }] : rest;
+  };
+
   /** نص الرصيد بالعربية. */
   const balanceLabel = (balance) => (balance > 0 ? "له" : balance < 0 ? "عليه" : "لا يوجد رصيد");
 
@@ -54,13 +67,15 @@
   /**
    * كشف العمال لأي فترة (أسبوع أو شهر): لكل عامل
    * الرصيد السابق (قبل بداية الفترة) + ما أُضيف لرصيده − ما صُرف له = الرصيد النهائي.
+   * الرصيد الافتتاحي المؤرخ داخل الفترة يُحسب ضمن الرصيد السابق.
    */
   const periodSheet = (workers = [], start, end, attendance = []) => {
     const inRange = (d) => d && d >= start && d <= end;
     const rows = (workers || [])
       .map((w) => {
-        const tx = (w.transactions || []).filter((t) => inRange(dayOf(t)));
-        const previous = workerBalance(w, start);
+        const all = (w.transactions || []).filter((t) => inRange(dayOf(t)));
+        const tx = all.filter((t) => !isOpening(t));
+        const previous = round3(workerBalance(w, start) + all.filter(isOpening).reduce((s, t) => s + signedAmount(t), 0));
         const added = round3(tx.filter((t) => t.type === ADD).reduce((s, t) => s + positiveAmount(t.amount), 0));
         const paid = round3(tx.filter((t) => t.type !== ADD).reduce((s, t) => s + positiveAmount(t.amount), 0));
         const att = (attendance || []).filter((a) => a.workerId === w.id && inRange(dayOf(a)));
@@ -102,6 +117,23 @@
 
   /** كشف العمال لشهر كامل، وحركات الشهر مرتبة بالتاريخ. */
   const monthlySheet = (workers = [], month, attendance = []) => periodSheet(workers, month + "-01", monthEnd(month), attendance);
+
+  /** كشف العمال لسنة كاملة YYYY. */
+  const yearlySheet = (workers = [], year, attendance = []) => periodSheet(workers, year + "-01-01", year + "-12-31", attendance);
+
+  /** حدود الفترة التي يقع فيها اليوم حسب نوع الكشف: week | month | year. */
+  const sheetRange = (kind, ymd) => {
+    const day = String(ymd).slice(0, 10);
+    if (kind === "year") return { start: day.slice(0, 4) + "-01-01", end: day.slice(0, 4) + "-12-31" };
+    if (kind === "month") return { start: day.slice(0, 7) + "-01", end: monthEnd(day.slice(0, 7)) };
+    return weekRange(day);
+  };
+  /** بداية الفترة السابقة (n = −1) أو التالية (n = 1). */
+  const shiftSheet = (kind, start, n) => {
+    if (kind === "week") return addDays(start, 7 * n);
+    const [y, m] = start.split("-").map(Number);
+    return kind === "year" ? fromUtc(Date.UTC(y + n, 0, 1)) : fromUtc(Date.UTC(y, m - 1 + n, 1));
+  };
   const monthMovements = (workers = [], month) =>
     (workers || [])
       .flatMap((w) => (w.transactions || []).filter((t) => dayOf(t).slice(0, 7) === month).map((t) => ({ worker: w.name || "", ...t })))
@@ -119,5 +151,5 @@
       { owedToWorkers: 0, owedByWorkers: 0 },
     );
 
-  return { ADD, PAY, signedAmount, workerBalance, balanceLabel, weekRange, weekDays, addDays, periodSheet, weeklySheet, monthEnd, monthlySheet, monthMovements, workersTotals };
+  return { ADD, PAY, isOpening, openingOf, withOpening, yearlySheet, sheetRange, shiftSheet, signedAmount, workerBalance, balanceLabel, weekRange, weekDays, addDays, periodSheet, weeklySheet, monthEnd, monthlySheet, monthMovements, workersTotals };
 });

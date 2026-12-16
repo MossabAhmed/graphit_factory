@@ -1,5 +1,6 @@
 (() => {
   const { useState: y, useEffect: be, useMemo: ke, useRef: ye } = React;
+  const __useLayout = React.useLayoutEffect || be; /* قفل التمرير قبل رسم الإطار الأول حتى لا تظهر أي قفزة */
   const FD = window.FactoryDomain;
   const __r3 = (v) => Math.round(Number(v || 0) * 1e3) / 1e3; /* تقريب المجاميع المعروضة إلى 3 خانات */
   if (!FD || !FD.money || !FD.projects || !FD.suppliers || !FD.invoiceNumber || !FD.backup || !FD.workers) {
@@ -205,6 +206,27 @@
         React.createElement("line", { x1: "3", y1: "10", x2: "21", y2: "10" }),
         React.createElement("line", { x1: "8", y1: "2", x2: "8", y2: "6" }),
         React.createElement("line", { x1: "16", y1: "2", x2: "16", y2: "6" }),
+      ),
+      calendarWeek: React.createElement(
+        React.Fragment,
+        null,
+        React.createElement("rect", { x: "3", y: "5", width: "18", height: "16", rx: "2" }),
+        React.createElement("path", { d: "M3 10h18M8 2v4M16 2v4" }),
+        React.createElement("path", { d: "M7 15.5h10", strokeWidth: "3.4" }),
+      ),
+      calendarMonth: React.createElement(
+        React.Fragment,
+        null,
+        React.createElement("rect", { x: "3", y: "5", width: "18", height: "16", rx: "2" }),
+        React.createElement("path", { d: "M3 10h18M8 2v4M16 2v4" }),
+        React.createElement("path", { d: "M7.5 14h.01M12 14h.01M16.5 14h.01M7.5 17.5h.01M12 17.5h.01M16.5 17.5h.01", strokeWidth: "2.6" }),
+      ),
+      calendarYear: React.createElement(
+        React.Fragment,
+        null,
+        React.createElement("rect", { x: "3", y: "5", width: "18", height: "16", rx: "2" }),
+        React.createElement("path", { d: "M3 10h18M8 2v4M16 2v4" }),
+        React.createElement("path", { d: "M8 18v-2M12 18v-5M16 18v-3.5" }),
       ),
       user: React.createElement(
         React.Fragment,
@@ -1148,23 +1170,34 @@
   }
   const __modalStack = [];
   let __scrollLocks = 0,
-    __prevOverflow = "";
+    __prevBody = null;
+  /* إخفاء شريط التمرير يوسّع الصفحة فتقفز؛ لذلك يُعوَّض عرضه بحشوة في الجهة نفسها ما دامت النافذة مفتوحة. */
   const __lockScroll = () => {
     if (__scrollLocks++ === 0) {
-      __prevOverflow = document.body.style.overflow;
-      document.body.style.overflow = "hidden";
+      const st = document.body.style,
+        root = document.documentElement,
+        bar = root && typeof window !== "undefined" ? Math.max(0, window.innerWidth - root.clientWidth) : 0,
+        side = root && root.clientLeft > 0 ? "paddingLeft" : "paddingRight";
+      __prevBody = { overflow: st.overflow, side, pad: st[side] };
+      st.overflow = "hidden";
+      if (bar) st[side] = bar + "px";
     }
   };
   const __unlockScroll = () => {
     if (--__scrollLocks <= 0) {
       __scrollLocks = 0;
-      document.body.style.overflow = __prevOverflow;
+      if (!__prevBody) return;
+      document.body.style.overflow = __prevBody.overflow;
+      document.body.style[__prevBody.side] = __prevBody.pad;
+      __prevBody = null;
     }
   };
+  /* النوافذ تُرسم في body مباشرة: داخل .tab-view كانت ترث حركة ظهور التبويب فتتأخر وتنزلق. */
+  const __portal = (node) => (typeof ReactDOM !== "undefined" && ReactDOM.createPortal ? ReactDOM.createPortal(node, document.body) : node);
   function ce({ title: e, onClose: a, children: t, wide: r }) {
     const __closeRef = ye(a);
     __closeRef.current = a;
-    be(() => {
+    __useLayout(() => {
       const token = {};
       __modalStack.push(token);
       __lockScroll();
@@ -1179,11 +1212,12 @@
         __unlockScroll();
       };
     }, []);
-    return React.createElement(
+    return __portal(React.createElement(
       "div",
       {
-        className: "fixed inset-0 z-50 flex items-center justify-center p-3",
+        className: "modal-overlay fixed inset-0 z-50 flex items-center justify-center p-3",
         style: { background: "rgba(0,0,0,.45)", backdropFilter: "blur(4px)" },
+        dir: "rtl",
         onMouseDown: (i) => i.target === i.currentTarget && a(),
       },
       React.createElement(
@@ -1193,7 +1227,9 @@
             "rounded-2xl w-full max-h-[90vh] flex flex-col shadow-2xl " +
             (r ? "max-w-3xl" : "max-w-md"),
           style: { background: "var(--bg)" },
-          dir: "rtl",
+          role: "dialog",
+          "aria-modal": "true",
+          "aria-label": e,
           onMouseDown: (i) => i.stopPropagation(),
         },
         React.createElement(
@@ -1216,7 +1252,7 @@
           ),
           React.createElement(
             "button",
-            { onClick: a, style: { color: "var(--text-muted)" } },
+            { type: "button", onClick: a, className: "modal-close", "aria-label": "إغلاق" },
             React.createElement(D, { name: "x", size: 20 }),
           ),
         ),
@@ -1226,7 +1262,7 @@
           t,
         ),
       ),
-    );
+    ));
   }
   function ge({ onConfirm: e, onCancel: a, label: t }) {
     return React.createElement(
@@ -1872,7 +1908,7 @@
         العمال: a.workers.map((o) => ({
           الاسم: o.name,
           الهاتف: o.phone,
-          الرصيد: we(o),
+          الرصيد: FD.workers.workerBalance(o),
           ملاحظات: o.notes,
         })),
         الموردون: a.suppliers.map((o) => ({
@@ -4185,123 +4221,59 @@
       ),
     );
   }
+  /* فتح نافذة الطباعة: تنتظر الخط والشعار (بحد أقصى) ثم تطبع مرة واحدة. */
+  function __openPrint(html, what) {
+    if (!html) return G("تعذر تجهيز " + what + ".");
+    const v = window.open("", "_blank", "width=1000,height=1000");
+    if (!v) return G("يرجى السماح بالنوافذ المنبثقة لطباعة " + what + ".");
+    (v.document.open(), v.document.write(html), v.document.close());
+    let printed = !1;
+    const go = () => {
+        if (printed || v.closed) return;
+        printed = !0;
+        try { (v.focus(), v.print()); } catch (z) { console.error("Print failed:", z); }
+      },
+      ready = () => {
+        const f = v.document.fonts;
+        f && f.ready ? f.ready.then(go, go) : go();
+      };
+    v.document.readyState === "complete" ? ready() : (v.onload = ready);
+    window.setTimeout(go, 3000);
+  }
+  const __logoUrl = () => new URL("Earthlog.jpeg", window.location.href).href,
+    __reports = () => window.FactoryReports || {};
   function Ot(e, a = []) {
     const t = Ce(e, a),
-      r = Math.max(0, t.cost - t.waived),
+      r = Math.max(0, __r3(t.cost - t.waived)),
       i = Math.max(0, t.remaining),
       d = t.settled || (r > 0 && i === 0 && t.surplus === 0),
-      b = d
-        ? "خالص"
-        : t.surplus > 0
-          ? "خالص — رصيد للزبون"
-          : "غير خالص",
-      v = St(r),
-      o = FD.invoiceNumber.formatInvoiceNumber(e.invoiceSerial) || "—",
-      l = (e.measurements || []).flatMap((h) =>
-        (h.entries || []).map(($) => ({
-          label:
-            $.label ||
-            $.name ||
-            "بند قياس نهائي",
-          quantity: Number($.quantity || 0),
-          unitPrice: Number($.unitPrice || 0),
-          total: Number($.total || $.totalAmount || 0),
-        })),
-      ),
-      c = l.length
-        ? l
-            .map(
-              (h, $) =>
-                `<tr><td class="index">${$ + 1}</td><td class="item-name">${Y(h.label)}</td><td>${N(h.quantity)}</td><td>${N(h.unitPrice)}</td><td class="num">${N(h.total)}</td></tr>`,
-            )
-            .join("")
-        : '<tr><td colspan="5" class="empty-row">لا توجد قياسات نهائية مسجلة</td></tr>',
-      p = new URL("Earthlog.jpeg", window.location.href).href,
-      m = window.open("", "_blank", "width=900,height=1000");
-    if (!m) {
-      G(
-        "يرجى السماح بالنوافذ المنبثقة لطباعة الفاتورة.",
-      );
-      return;
-    }
-    const u = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><title>فاتورة قياس نهائي - ${Y(e.customerName || "")}</title><style>
-    @page{size:A4 portrait;margin:0}
-    *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-    :root{--ink:#17212b;--muted:#64727d;--brand:#125b5f;--brand-dark:#0b3e42;--gold:#d8a84e;--line:#dce6e7;--soft:#f1f7f6;--paper:#fff}
-    body{margin:0;background:#eef2f1;color:var(--ink);font-family:'Cairo',Arial,Tahoma,sans-serif;font-size:12px}
-    .page{position:relative;width:210mm;min-height:297mm;margin:0 auto;background:var(--paper);padding:10mm 14mm 16mm;overflow:hidden}
-    .shape{position:absolute;z-index:0;top:-30mm;left:-35mm;width:92mm;height:92mm;border-radius:50%;background:var(--soft);opacity:.9}
-    .shape2{position:absolute;z-index:0;top:-14mm;right:-30mm;width:72mm;height:72mm;border-radius:50%;border:10mm solid #f7fbfa;opacity:.9}
-    .topline{position:absolute;z-index:1;top:0;right:0;left:0;height:5mm;background:linear-gradient(90deg,var(--brand-dark),var(--brand),var(--gold))}
-    .content{position:relative;z-index:2}
-    .header{display:grid;grid-template-columns:1.25fr .95fr;gap:14px;align-items:start;padding-top:2mm;padding-bottom:8px;border-bottom:1px solid var(--line)}
-    .identity{display:flex;align-items:center;gap:12px}
-    .logo{width:58px;height:58px;flex:0 0 58px;border-radius:14px;object-fit:cover;box-shadow:0 6px 14px rgba(18,91,95,.18)}
-    .company{font-size:21px;line-height:1.35;font-weight:800;color:var(--brand-dark)}
-    .subtitle{font-size:11px;color:var(--muted);margin-top:2px;font-weight:600}
-    .address{font-size:10.5px;color:var(--muted);margin-top:5px}
-    .meta{display:grid;grid-template-columns:1fr 1fr;gap:7px}
-    .meta-card{border:1px solid var(--line);border-radius:11px;padding:7px 9px;background:#fbfdfd}
-    .meta-card.wide{grid-column:1 / -1}
-    .meta-label{display:block;font-size:9.5px;color:var(--muted);margin-bottom:2px}
-    .meta-value{display:block;font-size:11px;font-weight:800;color:var(--brand-dark)}
-    .managers{margin-top:7px;border-radius:12px;background:var(--soft);padding:6px 10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-    .managers-title{font-size:10px;color:var(--brand-dark);font-weight:800;margin-left:3px}
-    .manager{font-size:10px;color:var(--ink);white-space:nowrap;padding-left:9px;border-left:1px solid #c8dada}
-    .manager:last-child{border-left:0}
-    .manager b{color:var(--brand-dark);margin-left:4px}
-    .title-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:11px 0 8px}
-    .title{font-size:20px;font-weight:800;color:var(--brand-dark);margin:0}
-    .title-badge{border-radius:999px;background:var(--brand);color:#fff;padding:6px 14px;font-size:10px;font-weight:700}
-    .customer-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:9px}
-    .customer-card{border:1px solid var(--line);border-radius:13px;padding:7px 11px;background:#fff}
-    .customer-card .label{font-size:9.5px;color:var(--muted);margin-bottom:3px}
-    .customer-card .value{font-size:13px;font-weight:800;color:var(--ink);min-height:19px}
-    table{width:100%;border-collapse:separate;border-spacing:0;overflow:hidden;border:1px solid var(--line);border-radius:13px;background:#fff}
-    th{background:var(--brand-dark);color:#fff;padding:7px 6px;font-size:10.5px;font-weight:700;text-align:center}
-    td{padding:6px 6px;border-top:1px solid var(--line);text-align:center;font-size:11px}
-    tbody tr:nth-child(even) td{background:#f8fbfa}
-    .index{color:var(--brand);font-weight:800;width:8%}.item-name{text-align:right;padding-right:12px;font-weight:700;width:42%}.num{font-weight:800;color:var(--brand-dark)}
-    .empty-row{padding:25px;color:var(--muted)}
-    .summary{display:grid;grid-template-columns:1.15fr .85fr;gap:10px;margin-top:9px}
-    .words-card,.total-card{border:1px solid var(--line);border-radius:13px;overflow:hidden}
-    .words-card{padding:9px 12px;background:var(--soft);line-height:1.7}
-    .section-label{font-size:10px;font-weight:800;color:var(--brand-dark);margin-bottom:4px}
-    .words{font-size:12px;font-weight:700;color:var(--ink)}
-    .status{margin-top:7px;display:inline-flex;border-radius:999px;padding:4px 10px;background:${d ? "#e5f3e9" : "#fff1dc"};color:${d ? "#267044" : "#9a5a0b"};font-weight:800;font-size:10px}
-    .note{font-size:10px;color:var(--muted);margin-top:5px}
-    .total-card{background:#fff}
-    .total-row{display:flex;justify-content:space-between;align-items:center;padding:7px 11px;font-size:11px}
-    .total-row + .total-row{border-top:1px solid var(--line)}
-    .total-row strong{font-size:12px;color:var(--brand-dark)}
-    .total-row.main{background:var(--brand-dark);color:#fff;font-size:13px;font-weight:800}
-    .total-row.main strong{color:#fff;font-size:17px}
-    .total-row.discount{color:#9a5a0b;background:#fffaf0}
-    .total-row.balance{color:${i > 0 ? "#a04336" : "#267044"};font-weight:800;background:${i > 0 ? "#fff5f2" : "#f0faf3"}}
-    .signatures{display:grid;grid-template-columns:1fr 1fr;gap:45px;margin:16px 20px 0;text-align:center;color:var(--muted);font-size:10px}
-    .signature-line{border-top:1px solid #9daeb0;margin-top:18px;padding-top:4px}
-    .footer{position:absolute;bottom:0;right:0;left:0;padding:8px 14mm;background:var(--brand-dark);color:#fff;text-align:center;font-size:11px;font-weight:700;letter-spacing:.1px}
-    @media print{body{background:#fff}.page{margin:0;box-shadow:none}}
-  </style></head><body><main class="page"><div class="topline"></div><div class="shape"></div><div class="shape2"></div><div class="content">
-    <header class="header"><div><div class="identity"><img class="logo" onerror="this.style.display='none'" src="${p}" alt="شعار الشركة" /><div><div class="company">${Pe}</div><div class="address">ليبيا - طرابلس - عين زارة - بجانب شيل البرقان</div></div></div><div class="managers"><span class="manager"><b>عبدو</b>0913551514</span><span class="manager"><b>محمد</b>0925881514</span><span class="manager"><b>محمد</b>0935001514</span></div></div><div class="meta"><div class="meta-card"><span class="meta-label">التاريخ</span><span class="meta-value">${Z()}</span></div><div class="meta-card"><span class="meta-label">رقم الفاتورة</span><span class="meta-value">${o}</span></div><div class="meta-card wide"><span class="meta-label">تاريخ إنشاء المشروع</span><span class="meta-value">${Y(e.dateCreated || "غير محدد")}</span></div></div></header>
-    <section class="customer-grid"><div class="customer-card"><div class="label">اسم الزبون</div><div class="value">${Y(e.customerName || "غير محدد")}</div></div><div class="customer-card"><div class="label">موقع المشروع</div><div class="value">${Y(e.location || "غير محدد")}</div></div></section>
-    <table><thead><tr><th>#</th><th>البند / القياس النهائي</th><th>الكمية</th><th>سعر الوحدة</th><th>الإجمالي</th></tr></thead><tbody>${c}</tbody></table>
-    <section class="summary"><div class="words-card"><div class="section-label">صافي الفاتورة بالحروف</div><div class="words">${Y(v)} ليبي فقط لا غير</div><div class="status">الحالة: ${b}</div></div><div class="total-card"><div class="total-row"><span>الإجمالي قبل الخصم</span><strong>${N(t.cost)}</strong></div>${t.waived > 0 ? `<div class="total-row discount"><span>الخصم</span><strong>−${N(t.waived)}</strong></div>` : ""}<div class="total-row main"><span>صافي الفاتورة</span><strong>${N(r)}</strong></div><div class="total-row"><span>المدفوع</span><strong>${N(t.paid)}</strong></div><div class="total-row balance"><span>${t.surplus > 0 ? "رصيد للزبون" : "الباقي"}</span><strong>${t.surplus > 0 ? N(t.surplus) : N(i)}</strong></div></div></section>
-    <div class="signatures"><div>إعداد الفاتورة<div class="signature-line">التوقيع</div></div><div>اعتماد الإدارة<div class="signature-line">التوقيع والختم</div></div></div>
-  </div><div class="footer">${Pe} — شكرا لتعاملكم معنا</div></main></body></html>`;
-    (m.document.open(), m.document.write(u), m.document.close());
-    let w = !1;
-    const x = () => {
-      if (!w) {
-        w = !0;
-        try {
-          (m.focus(), m.print());
-        } catch (h) {
-          console.error("Print failed:", h);
-        }
-      }
-    };
-    ((m.onload = x), window.setTimeout(x, 700));
+      R = __reports();
+    __openPrint(
+      R.createProjectInvoiceHtml &&
+        R.createProjectInvoiceHtml({
+          project: e,
+          summary: t,
+          net: r,
+          netWords: St(r),
+          statusLabel: t.surplus > 0 ? "خالص — رصيد للزبون" : d ? "خالص" : "غير خالص",
+          isSettled: d || t.surplus > 0,
+          items: (e.measurements || []).flatMap((h) =>
+            (h.entries || []).map((k) => ({
+              label: k.label || k.name || "بند قياس نهائي",
+              quantity: Number(k.quantity || 0),
+              unitPrice: Number(k.unitPrice || 0),
+              total: Number(k.total || k.totalAmount || 0),
+            })),
+          ),
+          invoiceNumber: FD.invoiceNumber.formatInvoiceNumber(e.invoiceSerial) || "—",
+          today: Z(),
+          companyName: Pe,
+          address: "ليبيا - طرابلس - عين زارة - بجانب شيل البرقان",
+          contacts: [["عبدو", "0913551514"], ["محمد", "0925881514"], ["محمد", "0935001514"]],
+          logoUrl: __logoUrl(),
+        }),
+      "الفاتورة",
+    );
   }
   function Rt(
     e,
@@ -4489,15 +4461,8 @@
           : "كشف حساب زبون") +
         " - " +
         (a.name || ""),
-      h = new URL("Earthlog.jpeg", window.location.href).href,
-      $ = window.open("", "_blank", "width=900,height=1000");
-    if (!$) {
-      G(
-        "يرجى السماح بالنوافذ المنبثقة لطباعة الكشف.",
-      );
-      return;
-    }
-    const B = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><title>${Y(x)}</title><style>
+      h = __logoUrl();
+    const B = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><title>${Y(x)}</title>${(__reports().base || {}).FONT || ""}<style>
     @page{size:A4 portrait;margin:10mm}
     *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
     :root{--ink:#17212b;--muted:#64727d;--brand:#125b5f;--brand-dark:#0b3e42;--gold:#d8a84e;--line:#dce6e7;--soft:#f1f7f6}
@@ -4546,91 +4511,53 @@
     <div class="signatures"><div><div class="signature-line">توقيع المحاسب</div></div><div><div class="signature-line">توقيع ${d ? "المورّد" : "الزبون"}</div></div></div>
     <div class="footer">${Pe}</div>
   </main></body></html>`;
-    ($.document.open(), $.document.write(B), $.document.close());
-    let S = !1;
-    const T = () => {
-      if (!S) {
-        S = !0;
-        try {
-          ($.focus(), $.print());
-        } catch (f) {
-          console.error("Print failed:", f);
-        }
-      }
-    };
-    (($.onload = T), window.setTimeout(T, 700));
+    __openPrint(B, "الكشف");
   }
-  function Xt({
-    month: e,
-    projects: a = [],
-    invoices: t = [],
-    expenses: r = [],
-    income: i = [],
-    customers: d = [],
-    suppliers: b = [],
-  }) {
-    const o = Ie(a, i).filter((F) => re(F.date) === e),
-      l = r.filter((F) => re(F.date) === e),
-      c = t.filter((F) => re(F.date) === e),
-      p = o.reduce((F, U) => __r3(F + Number(U.amount || 0)), 0),
-      m = l.reduce((F, U) => __r3(F + Number(U.amount || 0)), 0),
-      u = c.reduce((F, U) => __r3(F + Number(U.amount || 0)), 0),
-      w = He(t, b, e),
-      x = p - m - w,
-      h = d.reduce((F, U) => __r3(F + Math.max(0, Oe(U, a, i).total)), 0),
-      $ = b.reduce((F, U) => __r3(F + Se(U, t).owed), 0),
-      B = new Date(`${e}-01T00:00`).toLocaleDateString("ar-LY", {
-        year: "numeric",
-        month: "long",
-      }),
-      S = new URL("Earthlog.jpeg", window.location.href).href,
-      T = window.open("", "_blank", "width=900,height=1000");
-    if (!T) {
-      G(
-        "يرجى السماح بالنوافذ المنبثقة لطباعة التقرير.",
-      );
-      return;
-    }
-    const f = (F, U, X = "") =>
-        `<div class="summary-row ${X}"><span>${F}</span><strong>${N(U)}</strong></div>`,
-      O = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="UTF-8" /><title>التقرير المالي الشهري - ${Y(B)}</title><style>
-    @page{size:A4 portrait;margin:10mm}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-    body{margin:0;background:#eef2f1;color:#17212b;font-family:'Cairo',Arial,Tahoma,sans-serif;font-size:12px}.page{width:210mm;margin:0 auto;background:#fff;padding:8mm 12mm 10mm}.topline{height:5mm;margin:-8mm -12mm 6mm;background:linear-gradient(90deg,#0b3e42,#125b5f,#d8a84e)}
-    .header{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #dce6e7;padding-bottom:10px}.identity{display:flex;align-items:center;gap:12px}.logo{width:54px;height:54px;border-radius:12px;object-fit:cover}.company{font-size:19px;font-weight:800;color:#0b3e42}.subtitle,.meta,.period{font-size:11px;color:#64727d}.title{font-size:20px;font-weight:800;color:#0b3e42;margin:16px 0 4px}
-    .summary{border:1px solid #dce6e7;border-radius:12px;overflow:hidden;margin-bottom:16px}.summary-row{display:flex;justify-content:space-between;padding:8px 12px;border-bottom:1px solid #dce6e7}.summary-row:last-child{border-bottom:0}.summary-row.main{background:#125b5f;color:#fff;font-size:14px}.summary-row.debt{background:#fff5f1;color:#a04336}
-    .section-title{font-size:14px;font-weight:800;color:#0b3e42;margin:14px 0 6px}table{width:100%;border-collapse:collapse;border:1px solid #dce6e7}th{background:#0b3e42;color:#fff;padding:7px 5px}td{padding:6px 5px;border-top:1px solid #dce6e7;text-align:center}td.name{text-align:right}tbody tr:nth-child(even) td{background:#f8fbfa}.footer{margin-top:22px;text-align:center;color:#64727d;font-size:10px}@media print{body{background:#fff}.page{width:auto;margin:0;padding:0}.topline{margin:0 0 6mm}}
-  </style></head><body><main class="page"><div class="topline"></div><header class="header"><div class="identity"><img class="logo" onerror="this.style.display='none'" src="${S}" alt="الشعار"/><div><div class="company">${Pe}</div></div></div><div class="meta">تاريخ الطباعة<br/><strong>${ut(Le())}</strong></div></header>
-    <h1 class="title">التقرير المالي الشهري</h1><div class="period">عن شهر ${Y(B)}</div><section class="summary">${f("إجمالي الواردات", p)}${f("إجمالي المصاريف", m)}${f("إجمالي الفواتير", u)}${f("الفواتير المدفوعة فعليًا", w)}${f("الصافي النقدي", x, "main")}${f("إجمالي مستحقاتنا على العملاء", h, "debt")}${f("إجمالي مستحقات الموردين", $, "debt")}</section>
-    <div class="section-title">ملخص الشهر</div><table><thead><tr><th>النوع</th><th>عدد العمليات</th><th>الإجمالي</th></tr></thead><tbody><tr><td class="name">الواردات</td><td>${o.length}</td><td>${N(p)}</td></tr><tr><td class="name">المصاريف</td><td>${l.length}</td><td>${N(m)}</td></tr><tr><td class="name">الفواتير</td><td>${c.length}</td><td>${N(u)}</td></tr></tbody></table><div class="footer">تم إنشاء هذا التقرير آليًا من نظام الحسابات.</div></main></body></html>`;
-    (T.document.write(O), T.document.close());
-    let C = !1;
-    const q = () => {
-      if (!C) {
-        C = !0;
-        try {
-          (T.focus(), T.print());
-        } catch (F) {
-          console.error("Print failed:", F);
-        }
-      }
-    };
-    ((T.onload = q), window.setTimeout(q, 700));
+  function Xt({ month: e, projects: a = [], invoices: t = [], expenses: r = [], income: i = [], customers: d = [], suppliers: b = [] }) {
+    const inc = Ie(a, i),
+      prev = __shiftMonth(e, -1),
+      of = (list, mo) => list.filter((F) => re(F.date) === mo),
+      sum = (list) => list.reduce((F, U) => __r3(F + Number(U.amount || 0)), 0),
+      totals = (mo) => {
+        const income = sum(of(inc, mo)), expenses = sum(of(r, mo)), paidInvoices = He(t, b, mo);
+        return { income, expenses, invoices: sum(of(t, mo)), paidInvoices, net: __r3(income - expenses - paidInvoices) };
+      },
+      ranked = (list) => list.filter((F) => F.total > 0).sort((F, U) => U.total - F.total),
+      R = __reports();
+    __openPrint(
+      R.createMonthlyReportHtml &&
+        R.createMonthlyReportHtml({
+          monthLabel: __monthLabel(e),
+          prevLabel: __monthLabel(prev).split(" ")[0],
+          current: totals(e),
+          previous: totals(prev),
+          incomeCount: of(inc, e).length,
+          expenses: of(r, e),
+          invoices: of(t, e),
+          customers: ranked(d.map((F) => ({ name: F.name, total: Oe(F, a, i).total }))),
+          suppliers: ranked(b.map((F) => ({ name: F.name, total: Se(F, t).owed }))),
+          companyName: Pe,
+          logoUrl: __logoUrl(),
+          generatedAt: ut(Le()),
+        }),
+      "التقرير الشهري",
+    );
   }
   function annualReportPrint({ year: e, invoices: a = [], expenses: t = [], income: r = [], suppliers: i = [] }) {
-    const d = window.FactoryFinance && window.FactoryFinance.buildAnnualRows ? window.FactoryFinance.buildAnnualRows({ year: e, invoices: a, expenses: t, income: r, suppliers: i }) : [];
-    const b = window.FactoryReports && window.FactoryReports.createAnnualReportHtml ? window.FactoryReports.createAnnualReportHtml({ year: e, rows: d, companyName: Pe, logoUrl: new URL("Earthlog.jpeg", window.location.href).href, generatedAt: ut(Le()) }) : "";
-    if (!b) return G("تعذر تجهيز التقرير السنوي.");
-    const v = window.open("", "_blank", "width=1200,height=900");
-    if (!v) return G("يرجى السماح بالنوافذ المنبثقة لطباعة التقرير السنوي.");
-    v.document.open(); v.document.write(b); v.document.close();
-    let oPrinted = !1;
-    const o = () => {
-      if (oPrinted || v.closed) return;
-      oPrinted = !0;
-      try { v.focus(); v.print(); } catch (l) { console.error("Annual print failed:", l); }
-    };
-    v.onload = o;
-    window.setTimeout(o, 700);
+    const R = __reports(),
+      F = window.FactoryFinance;
+    __openPrint(
+      R.createAnnualReportHtml &&
+        F &&
+        R.createAnnualReportHtml({
+          year: e,
+          rows: F.buildAnnualRows({ year: e, invoices: a, expenses: t, income: r, suppliers: i }),
+          companyName: Pe,
+          logoUrl: __logoUrl(),
+          generatedAt: ut(Le()),
+        }),
+      "التقرير السنوي",
+    );
   }
   function Ut({ remaining: e, waived: a, onApply: t, onReset: r }) {
     const [i, d] = y(""),
@@ -7785,8 +7712,11 @@
         }),
     );
   }
-  function Zt({ onAdd: e, existing: a = [] }) {
-    const [t, r] = y(""),
+  function Zt({ onAdd: e, existing: a = [], withOpening: wo = !1 }) {
+    const [oType, setOType] = y("credit"),
+      [oAmount, setOAmount] = y(""),
+      [oDate, setODate] = y(() => Z()),
+      [t, r] = y(""),
       [i, d] = y(""),
       [b, v] = y("");
     return React.createElement(
@@ -7827,6 +7757,19 @@
           onChange: (l) => v(l.target.value),
         }),
       ),
+      wo &&
+        React.createElement(
+          "div",
+          { className: "gp-block" },
+          React.createElement("div", { className: "gp-title" }, "الرصيد الافتتاحي ", React.createElement("small", null, "(اختياري)")),
+          React.createElement(
+            "div",
+            { className: "grid grid-cols-3 gap-2" },
+            React.createElement("div", null, React.createElement(R, null, "الحالة"), React.createElement(me, { value: oType, onChange: (l) => setOType(l.target.value) }, React.createElement("option", { value: "credit" }, "له"), React.createElement("option", { value: "debit" }, "عليه"))),
+            React.createElement("div", null, React.createElement(R, null, "المبلغ"), React.createElement(E, { type: "number", inputMode: "decimal", value: oAmount, onChange: (l) => setOAmount(l.target.value), placeholder: "0" })),
+            React.createElement("div", null, React.createElement(R, null, "التاريخ"), React.createElement(E, { type: "date", value: oDate, onChange: (l) => setODate(l.target.value) })),
+          ),
+        ),
       React.createElement(
         K,
         {
@@ -7838,12 +7781,15 @@
                 );
                 return;
               }
+              const hasOpening = wo && String(oAmount).trim() !== "" && Number(oAmount) !== 0;
+              if (hasOpening && !H(oAmount)) return G("مبلغ الرصيد الافتتاحي يجب أن يكون موجبًا، واختر «له» أو «عليه».");
+              if (hasOpening && !/^\d{4}-\d{2}-\d{2}$/.test(oDate)) return G("اختر تاريخ الرصيد الافتتاحي.");
               e({
                 id: ne(),
                 name: t.trim(),
                 phone: i.trim(),
                 notes: b.trim(),
-                transactions: [],
+                transactions: hasOpening ? FD.workers.withOpening([], { id: ne(), date: oDate, type: oType, amount: Number(oAmount), note: "" }) : [],
               });
             }
           },
@@ -8860,7 +8806,7 @@
       ),
     );
   }
-  /* ===== تبويب العمال: بطاقات العمال وأرصدتهم + الحضور + الكشف الأسبوعي ===== */
+  /* ===== تبويب العمال: بطاقات العمال وأرصدتهم + الحضور + الكشوفات ===== */
   const __wkSecKey = "factory_workers_section";
   const __dmy = (d) => {
     const [yy, mm, dd] = String(d || "").slice(0, 10).split("-");
@@ -8873,51 +8819,48 @@
         ? React.createElement("span", { className: "pill pill-bad" }, "عليه ", N(-b))
         : React.createElement("span", { className: "pill pill-neutral" }, "لا يوجد رصيد");
   }
-  function __printWeekly(sheet) {
-    const R = window.FactoryReports;
-    const html = R && R.createWeeklyWorkersHtml
-      ? R.createWeeklyWorkersHtml({ sheet, companyName: Pe, logoUrl: new URL("Earthlog.jpeg", window.location.href).href, generatedAt: ut(Le()) })
-      : "";
-    if (!html) return G("تعذر تجهيز الكشف الأسبوعي.");
-    const v = window.open("", "_blank", "width=900,height=1000");
-    if (!v) return G("يرجى السماح بالنوافذ المنبثقة لطباعة الكشف.");
-    v.document.open(); v.document.write(html); v.document.close();
-    let done = !1;
-    const go = () => {
-      if (done || v.closed) return;
-      done = !0;
-      try { v.focus(); v.print(); } catch (z) { console.error("Weekly print failed:", z); }
-    };
-    v.onload = go;
-    window.setTimeout(go, 700);
+  /* أنواع كشوفات العمال: نافذة واحدة وقالب واحد، والفرق في الفترة فقط. */
+  const __sheetKinds = {
+    week: { name: "الكشف الأسبوعي", icon: "calendarWeek", unit: "الأسبوع", now: "هذا الأسبوع", prev: "الأسبوع السابق", next: "الأسبوع التالي", label: (s) => "الجمعة " + __dmy(s.start) + " ← الخميس " + __dmy(s.end) },
+    month: { name: "الكشف الشهري", icon: "calendarMonth", unit: "الشهر", now: "هذا الشهر", prev: "الشهر السابق", next: "الشهر التالي", label: (s) => __monthLabel(s.start.slice(0, 7)) },
+    year: { name: "الكشف السنوي", icon: "calendarYear", unit: "السنة", now: "هذه السنة", prev: "السنة السابقة", next: "السنة التالية", label: (s) => "سنة " + s.start.slice(0, 4) },
+  };
+  function __printSheet(kind, sheet) {
+    const R = __reports();
+    __openPrint(
+      R.createWorkersSheetHtml &&
+        R.createWorkersSheetHtml({ kind, sheet, periodLabel: kind === "week" ? "" : __sheetKinds[kind].label(sheet), companyName: Pe, logoUrl: __logoUrl(), generatedAt: ut(Le()) }),
+      "الكشف",
+    );
   }
-  async function __weeklyExcel(sheet) {
+  async function __sheetExcel(kind, sheet) {
     try {
       await __loadXlsx();
     } catch (z) {
       G("تعذر تحميل مكتبة التصدير، تحقق من الاتصال ثم حاول مجددًا.");
       return;
     }
-    const bal = (v) => (v > 0 ? "له " + v : v < 0 ? "عليه " + -v : "0");
+    const K0 = __sheetKinds[kind],
+      bal = (v) => (v > 0 ? "له " + v : v < 0 ? "عليه " + -v : "0");
     const aoa = [
       [Pe],
-      ["كشف العمال الأسبوعي"],
-      ["من الجمعة " + __dmy(sheet.start) + " إلى الخميس " + __dmy(sheet.end)],
+      [K0.name + " للعمال"],
+      [kind === "week" ? "من الجمعة " + __dmy(sheet.start) + " إلى الخميس " + __dmy(sheet.end) : K0.label(sheet) + " (من " + __dmy(sheet.start) + " إلى " + __dmy(sheet.end) + ")"],
       [],
-      ["#", "العامل", "أيام العمل", "الرصيد السابق", "أُضيف لرصيده", "صُرف له", "الرصيد النهائي", "التوقيع"],
-      ...sheet.rows.map((r0, k) => [k + 1, r0.name, r0.present + r0.half * 0.5, bal(r0.previous), r0.added, r0.paid, bal(r0.final), ""]),
-      ["", "الإجمالي", "", "", sheet.totals.added, sheet.totals.paid, "", ""],
+      ["#", "العامل", "الرصيد السابق", "أُضيف لرصيده", "صُرف له", "الرصيد النهائي"],
+      ...sheet.rows.map((r0, k) => [k + 1, r0.name, bal(r0.previous), r0.added, r0.paid, bal(r0.final)]),
+      ["", "الإجمالي", "", sheet.totals.added, sheet.totals.paid, ""],
       [],
-      ["مستحقات العمال (لهم)", sheet.totals.owedToWorkers],
-      ["مستحقاتنا منهم (عليهم)", sheet.totals.owedByWorkers],
+      ["", "مستحقات العمال (لهم)", sheet.totals.owedToWorkers],
+      ["", "مستحقاتنا منهم (عليهم)", sheet.totals.owedByWorkers],
     ];
     const ws = XLSX.utils.aoa_to_sheet(aoa);
-    ws["!cols"] = [{ wch: 5 }, { wch: 24 }, { wch: 11 }, { wch: 14 }, { wch: 13 }, { wch: 11 }, { wch: 15 }, { wch: 16 }];
-    ws["!merges"] = [0, 1, 2].map((rr) => ({ s: { r: rr, c: 0 }, e: { r: rr, c: 7 } }));
+    ws["!cols"] = [{ wch: 5 }, { wch: 26 }, { wch: 16 }, { wch: 14 }, { wch: 12 }, { wch: 16 }];
+    ws["!merges"] = [0, 1, 2].map((rr) => ({ s: { r: rr, c: 0 }, e: { r: rr, c: 5 } }));
     const wb = XLSX.utils.book_new();
     wb.Workbook = { Views: [{ RTL: !0 }] };
-    XLSX.utils.book_append_sheet(wb, ws, "الكشف الأسبوعي");
-    XLSX.writeFile(wb, "كشف-العمال-" + sheet.start + "-الى-" + sheet.end + ".xlsx");
+    XLSX.utils.book_append_sheet(wb, ws, K0.name);
+    XLSX.writeFile(wb, K0.name.replace(" ", "-") + "-للعمال-" + (kind === "week" ? sheet.start : kind === "month" ? sheet.start.slice(0, 7) : sheet.start.slice(0, 4)) + ".xlsx");
   }
   function Wk({ workers: e, attendance: a, upsert: t, remove: r }) {
     const W = FD.workers,
@@ -8927,7 +8870,7 @@
       [q, setQ] = y(""),
       [adding, setAdding] = y(!1),
       [openId, setOpenId] = y(null),
-      [sheetOpen, setSheetOpen] = y(!1),
+      [sheetKind, setSheetKind] = y(null),
       today = Z(),
       bal = ke(() => new Map(e.map((w) => [w.id, W.workerBalance(w)])), [e]),
       totals = ke(() => W.workersTotals(e), [e]),
@@ -8941,18 +8884,24 @@
       try { sessionStorage.setItem(__wkSecKey, sec); } catch (z) {}
       window.scrollTo(0, 0);
     }, [sec]);
-    const lastMove = (w) => (w.transactions || []).reduce((m, x) => (String(x.date || "") > m ? String(x.date || "") : m), "");
+    const lastMove = (w) => (w.transactions || []).filter((x) => !W.isOpening(x)).reduce((m, x) => (String(x.date || "") > m ? String(x.date || "") : m), "");
     return React.createElement(
       "div",
       { className: "flex flex-col gap-5" },
       React.createElement(
         PageHead,
-        { title: "العمال", sub: "أرصدة العمال (له / عليه) والحضور اليومي والكشف الأسبوعي" },
+        { title: "العمال", sub: "أرصدة العمال (له / عليه) والحضور اليومي والكشوفات" },
         React.createElement(
-          "button",
-          { type: "button", className: "dash-chip", onClick: () => setSheetOpen(!0) },
-          React.createElement(D, { name: "printer", size: 14 }),
-          " الكشف الأسبوعي",
+          "div",
+          { className: "sheet-btns", role: "group", "aria-label": "كشوفات العمال" },
+          Object.keys(__sheetKinds).map((k) =>
+            React.createElement(
+              "button",
+              { key: k, type: "button", className: "sheet-btn sheet-" + k, onClick: () => setSheetKind(k) },
+              React.createElement(D, { name: __sheetKinds[k].icon, size: 17 }),
+              __sheetKinds[k].name,
+            ),
+          ),
         ),
         sec === "list" &&
           React.createElement(K, { onClick: () => setAdding(!0) }, React.createElement(D, { name: "plus", size: 16 }), " إضافة عامل"),
@@ -9028,7 +8977,7 @@
         React.createElement(
           ce,
           { title: "إضافة عامل", onClose: () => setAdding(!1) },
-          React.createElement(Zt, { existing: e, onAdd: (rec) => { (t("workers", rec), setAdding(!1)); } }),
+          React.createElement(Zt, { existing: e, withOpening: !0, onAdd: (rec) => { (t("workers", rec), setAdding(!1)); } }),
         ),
       open &&
         React.createElement(WkDetail, {
@@ -9040,7 +8989,7 @@
           onSave: (rec) => t("workers", rec),
           onDelete: () => { (r("workers", open.id), setOpenId(null)); },
         }),
-      sheetOpen && React.createElement(WkSheet, { workers: e, attendance: a, onClose: () => setSheetOpen(!1) }),
+      sheetKind && React.createElement(WkSheet, { key: sheetKind, kind: sheetKind, workers: e, attendance: a, onClose: () => setSheetKind(null) }),
     );
   }
   function WkDetail({ worker: e, balance: b, existing: x, onClose: a, onSave: t, onDelete: r }) {
@@ -9056,6 +9005,18 @@
       [phone, setPhone] = y(e.phone || ""),
       [notes, setNotes] = y(e.notes || ""),
       [delW, setDelW] = y(!1),
+      opening = W.openingOf(e),
+      [op, setOp] = y(null),
+      [delOp, setDelOp] = y(!1),
+      openOp = () => {
+        setDelOp(!1);
+        setOp({ type: opening ? opening.type : W.ADD, amount: opening ? String(opening.amount || "") : "", date: String((opening && opening.date) || Z()).slice(0, 10), note: (opening && opening.note) || "" });
+      },
+      saveOp = () => {
+        if (!H(op.amount)) return G("أدخل مبلغًا صحيحًا أكبر من صفر.");
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(op.date)) return G("اختر تاريخ الرصيد الافتتاحي.");
+        (t({ ...e, transactions: W.withOpening(e.transactions, { id: opening ? opening.id : ne(), date: op.date, type: op.type, amount: Number(op.amount), note: op.note.trim() }) }), setOp(null));
+      },
       txs = [...(e.transactions || [])].sort((p, q) => String(q.date || "").localeCompare(String(p.date || "")) || String(q.id).localeCompare(String(p.id))),
       reset = () => { (setEditId(null), setAmount(""), setNote(""), setDate(Z()), setKind(W.ADD)); },
       submit = () => {
@@ -9073,14 +9034,15 @@
         if (qe(x, name)) return G("هذا الاسم مسجل مسبقًا.");
         (t({ ...e, name: name.trim(), phone: phone.trim(), notes: notes.trim() }), setInfo(!1));
       },
-      kindBtn = (k, lb, ic, color) =>
+      kindBtn = (k, lb, ic, color, cur = kind, set = setKind) =>
         React.createElement(
           "button",
           {
             type: "button",
-            onClick: () => setKind(k),
+            onClick: () => set(k),
+            "aria-pressed": cur === k,
             className: "flex-1 flex items-center justify-center gap-1.5 rounded-lg border px-3 py-2.5 text-sm font-semibold transition",
-            style: kind === k ? { background: color, borderColor: color, color: "#fff" } : { background: "var(--card-bg)", borderColor: "var(--card-border)", color: "var(--text-body)" },
+            style: cur === k ? { background: color, borderColor: color, color: "#fff" } : { background: "var(--card-bg)", borderColor: "var(--card-border)", color: "var(--text-body)" },
           },
           React.createElement(D, { name: ic, size: 15 }),
           lb,
@@ -9108,6 +9070,46 @@
             React.createElement("button", { type: "button", className: "text-xs", style: { color: "var(--accent)" }, onClick: () => setInfo((v) => !v) }, info ? "إلغاء" : "تعديل البيانات"),
           ),
         ),
+        !op &&
+          React.createElement(
+            "button",
+            { type: "button", className: "opening-btn", onClick: openOp },
+            React.createElement(D, { name: "wallet", size: 17 }),
+            React.createElement("span", null, "الرصيد الافتتاحي"),
+            opening
+              ? React.createElement(React.Fragment, null, __balPill(W.signedAmount(opening)), React.createElement("small", null, "تعديل"))
+              : React.createElement("small", null, "إضافة"),
+          ),
+        op &&
+          React.createElement(
+            "div",
+            { className: "gp-block", onKeyDown: (z) => submitOnEnter(z, "حفظ الرصيد الافتتاحي") },
+            React.createElement("div", { className: "gp-title" }, "الرصيد الافتتاحي"),
+            React.createElement(
+              "div",
+              { className: "flex gap-2" },
+              kindBtn(W.ADD, "له", "trendUp", "var(--success)", op.type, (k) => setOp({ ...op, type: k })),
+              kindBtn(W.PAY, "عليه", "trendDown", "var(--danger)", op.type, (k) => setOp({ ...op, type: k })),
+            ),
+            React.createElement(
+              "div",
+              { className: "grid grid-cols-2 gap-2" },
+              React.createElement("div", null, React.createElement(R, null, "المبلغ"), React.createElement(E, { type: "number", inputMode: "decimal", autoFocus: !0, value: op.amount, onChange: (z) => setOp({ ...op, amount: z.target.value }), placeholder: "0" })),
+              React.createElement("div", null, React.createElement(R, null, "التاريخ"), React.createElement(E, { type: "date", value: op.date, onChange: (z) => setOp({ ...op, date: z.target.value }) })),
+            ),
+            React.createElement("div", null, React.createElement(R, null, "ملاحظة (اختياري)"), React.createElement(E, { value: op.note, onChange: (z) => setOp({ ...op, note: z.target.value }) })),
+            React.createElement("div", { className: "gp-empty" }, "يظهر في الكشوفات ضمن «الرصيد السابق» ابتداءً من هذا التاريخ."),
+            React.createElement(
+              "div",
+              { className: "flex gap-2 items-center" },
+              React.createElement(K, { onClick: saveOp, full: !0, disabled: !H(op.amount) }, "حفظ الرصيد الافتتاحي"),
+              React.createElement("button", { type: "button", onClick: () => setOp(null), className: "text-sm px-3 py-2 rounded-lg border", style: { borderColor: "var(--card-border)", color: "var(--text-body)" } }, "إلغاء"),
+            ),
+            opening &&
+              (delOp
+                ? React.createElement(ge, { label: "حذف الرصيد الافتتاحي؟", onConfirm: () => { (t({ ...e, transactions: W.withOpening(e.transactions, null) }), setOp(null)); }, onCancel: () => setDelOp(!1) })
+                : React.createElement("button", { type: "button", className: "text-xs flex items-center gap-1 self-start", style: { color: "var(--danger)" }, onClick: () => setDelOp(!0) }, React.createElement(D, { name: "trash", size: 13 }), " حذف الرصيد الافتتاحي")),
+          ),
         info &&
           React.createElement(
             "div",
@@ -9162,7 +9164,7 @@
                     React.createElement(
                       "div",
                       { className: "min-w-0" },
-                      React.createElement("div", { className: "text-sm font-medium", style: { color: "var(--text-strong)" } }, add ? "إضافة لرصيده" : "صرف للعامل"),
+                      React.createElement("div", { className: "text-sm font-medium", style: { color: "var(--text-strong)" } }, W.isOpening(p) ? "رصيد افتتاحي " + (add ? "(له)" : "(عليه)") : add ? "إضافة لرصيده" : "صرف للعامل"),
                       React.createElement("div", { className: "text-xs truncate", style: { color: "var(--text-muted)" } }, __dmy(p.date), p.note ? " · " + p.note : ""),
                     ),
                     React.createElement(
@@ -9174,7 +9176,7 @@
                         : React.createElement(
                             React.Fragment,
                             null,
-                            React.createElement("button", { type: "button", className: "text-xs", style: { color: "var(--accent)" }, onClick: () => startEdit(p) }, "تعديل"),
+                            React.createElement("button", { type: "button", className: "text-xs", style: { color: "var(--accent)" }, onClick: () => (W.isOpening(p) ? openOp() : startEdit(p)) }, "تعديل"),
                             React.createElement("button", { type: "button", "aria-label": "حذف الحركة", style: { color: "var(--text-muted)" }, onClick: () => setDelTx(p.id) }, React.createElement(D, { name: "trash", size: 14 })),
                           ),
                     ),
@@ -9194,11 +9196,12 @@
       ),
     );
   }
-  function WkSheet({ workers: e, attendance: a, onClose: c }) {
+  function WkSheet({ kind, workers: e, attendance: a, onClose: c }) {
     const W = FD.workers,
-      [start, setStart] = y(() => W.weekRange(Z()).start),
-      sheet = ke(() => W.weeklySheet(e, start, a), [e, start, a]),
-      cur = W.weekRange(Z()).start,
+      info = __sheetKinds[kind],
+      cur = W.sheetRange(kind, Z()).start,
+      [start, setStart] = y(cur),
+      sheet = ke(() => W.periodSheet(e, start, W.sheetRange(kind, start).end, a), [e, start, a]),
       cell = (v) => v > 0
         ? React.createElement("span", { style: { color: "var(--success)", fontWeight: 700 } }, "له ", N(v))
         : v < 0
@@ -9208,7 +9211,7 @@
       td = { padding: "8px 6px", fontSize: 13, textAlign: "center", borderTop: "1px solid var(--divider)", whiteSpace: "nowrap" };
     return React.createElement(
       ce,
-      { title: "الكشف الأسبوعي للعمال", onClose: c, wide: !0 },
+      { title: info.name + " للعمال", onClose: c, wide: !0 },
       React.createElement(
         "div",
         { className: "flex flex-col gap-4" },
@@ -9218,16 +9221,16 @@
           React.createElement(
             "div",
             { className: "month-nav" },
-            React.createElement("button", { type: "button", onClick: () => setStart(W.addDays(start, -7)), "aria-label": "الأسبوع السابق" }, React.createElement(D, { name: "arrowRight", size: 16 })),
-            React.createElement("span", { style: { minWidth: 190 } }, "الجمعة ", __dmy(sheet.start), " ← الخميس ", __dmy(sheet.end)),
-            React.createElement("button", { type: "button", onClick: () => setStart(W.addDays(start, 7)), "aria-label": "الأسبوع التالي" }, React.createElement(D, { name: "arrowRight", size: 16, style: { transform: "scaleX(-1)" } })),
+            React.createElement("button", { type: "button", onClick: () => setStart(W.shiftSheet(kind, start, -1)), "aria-label": info.prev }, React.createElement(D, { name: "arrowRight", size: 16 })),
+            React.createElement("span", { style: { minWidth: kind === "week" ? 190 : 130 } }, info.label(sheet)),
+            React.createElement("button", { type: "button", onClick: () => setStart(W.shiftSheet(kind, start, 1)), "aria-label": info.next }, React.createElement(D, { name: "arrowRight", size: 16, style: { transform: "scaleX(-1)" } })),
           ),
-          start !== cur && React.createElement("button", { type: "button", className: "dash-chip", onClick: () => setStart(cur) }, "هذا الأسبوع"),
+          start !== cur && React.createElement("button", { type: "button", className: "dash-chip", onClick: () => setStart(cur) }, info.now),
         ),
         React.createElement(
           "div",
           { className: "stat-grid" },
-          React.createElement(te, { icon: "trendUp", label: "مستحقات العمال في نهاية الأسبوع", value: N(sheet.totals.owedToWorkers), accent: "var(--success)" }),
+          React.createElement(te, { icon: "trendUp", label: "مستحقات العمال في نهاية " + info.unit, value: N(sheet.totals.owedToWorkers), accent: "var(--success)" }),
           React.createElement(te, { icon: "trendDown", label: "مستحقاتنا منهم", value: N(sheet.totals.owedByWorkers), accent: "var(--danger)" }),
         ),
         React.createElement(
@@ -9275,7 +9278,7 @@
           { className: "grid grid-cols-1 sm:grid-cols-2 gap-2" },
           React.createElement(
             K,
-            { onClick: () => __printWeekly(sheet), full: !0 },
+            { onClick: () => __printSheet(kind, sheet), full: !0 },
             React.createElement(D, { name: "printer", size: 16 }),
             " طباعة الكشف / حفظ PDF",
           ),
@@ -9283,7 +9286,7 @@
             "button",
             {
               type: "button",
-              onClick: () => __weeklyExcel(sheet),
+              onClick: () => __sheetExcel(kind, sheet),
               className: "inline-flex items-center justify-center gap-1.5 rounded-lg px-4 py-2 text-sm font-medium border transition",
               style: { borderColor: "var(--accent)", color: "var(--accent)", background: "var(--card-bg)" },
             },
@@ -9838,7 +9841,7 @@
                           ? mv0.map((P) => ({
                               التاريخ: String(P.date || "").slice(0, 10),
                               العامل: P.worker,
-                              النوع: P.type === FD.workers.ADD ? "إضافة لرصيده" : "صرف للعامل",
+                              النوع: FD.workers.isOpening(P) ? "رصيد افتتاحي " + (P.type === FD.workers.ADD ? "(له)" : "(عليه)") : P.type === FD.workers.ADD ? "إضافة لرصيده" : "صرف للعامل",
                               المبلغ: Number(P.amount || 0),
                               ملاحظة: P.note || "",
                             }))

@@ -64,4 +64,34 @@ const mv = W.monthMovements([ahmed, ali, idle], "2026-12");
 assert.equal(mv.length, 7);
 assert.equal(mv[0].date, "2026-12-05");
 assert.equal(mv[0].worker, "أحمد");
+
+// الرصيد الافتتاحي: ضمن «الرصيد السابق» لا ضمن الإضافة أو الصرف، مهما كانت الفترة
+const opened = { id: "o", name: "عمر", transactions: W.withOpening([{ id: "m", type: "debit", amount: 100, date: "2026-12-12" }], { id: "op", type: "credit", amount: 500, date: "2026-12-12" }) };
+assert.equal(W.workerBalance(opened), 400);
+assert.equal(W.openingOf(opened).amount, 500);
+for (const sh of [W.weeklySheet([opened], "2026-12-11"), W.monthlySheet([opened], "2026-12"), W.yearlySheet([opened], "2026")]) {
+  const [x] = sh.rows;
+  assert.deepEqual([x.previous, x.added, x.paid, x.final, x.movements], [500, 0, 100, 400, 1]);
+}
+assert.equal(W.weeklySheet([opened], "2026-12-18").rows[0].previous, 400, "لا يُحسب مرتين في الفترة التالية");
+assert.equal(W.monthlySheet([opened], "2026-11").rows[0].final, 0, "لا يظهر قبل تاريخه");
+const owes = { id: "d", name: "د", transactions: W.withOpening([], { id: "x", type: "debit", amount: 70, date: "2026-12-01" }) };
+assert.equal(W.yearlySheet([owes], "2026").rows[0].previous, -70, "عليه = سالب");
+const replaced = W.withOpening(opened.transactions, { id: "op", type: "debit", amount: 50, date: "2026-12-01" });
+assert.equal(replaced.filter(W.isOpening).length, 1, "رصيد افتتاحي واحد فقط");
+assert.equal(W.withOpening(replaced, null).length, 1, "الحذف لا يمس بقية الحركات");
+
+// فترات الكشوفات والتنقل بينها
+assert.deepEqual(W.sheetRange("week", "2026-12-16"), { start: "2026-12-11", end: "2026-12-17" });
+assert.deepEqual(W.sheetRange("month", "2028-02-10"), { start: "2028-02-01", end: "2028-02-29" });
+assert.deepEqual(W.sheetRange("year", "2026-12-16"), { start: "2026-01-01", end: "2026-12-31" });
+assert.equal(W.shiftSheet("week", "2026-12-11", 1), "2026-12-18");
+assert.equal(W.shiftSheet("month", "2026-12-01", 1), "2027-01-01");
+assert.equal(W.shiftSheet("month", "2026-01-01", -1), "2025-12-01");
+assert.equal(W.shiftSheet("year", "2026-01-01", -1), "2025-01-01");
+
+// الصرف للعامل لا يدخل في المصاريف ولا في صافي التقارير: قسم الحسابات المالية لا يستقبل العمال أصلًا
+const { buildAnnualRows } = require("../src/finance/metrics.js");
+const noWorkers = buildAnnualRows({ year: 2026, workers: [ahmed, ali] });
+assert.ok(noWorkers.every((m) => m.expenses === 0 && m.net === 0));
 console.log("workers tests: ok");

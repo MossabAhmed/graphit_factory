@@ -69,6 +69,14 @@ assert.equal(bodyBg.style.overflow, "hidden", "ما زالت نافذة مفتو
 ui.__unlockScroll();
 assert.equal(bodyBg.style.overflow, "");
 
+// عرض شريط التمرير يُعوَّض أثناء فتح النافذة ثم يعود كما كان
+const body2 = { style: { overflow: "", paddingRight: "" } };
+const ui2 = new Function("document", "window", app.slice(a, b) + "\nreturn { __lockScroll, __unlockScroll };")({ body: body2, documentElement: { clientWidth: 1358, clientLeft: 0 } }, { innerWidth: 1366 });
+ui2.__lockScroll();
+assert.equal(body2.style.paddingRight, "8px");
+ui2.__unlockScroll();
+assert.equal(body2.style.paddingRight, "");
+
 // ربط الأرقام والترحيل داخل التطبيق
 assert.ok(app.includes("nextInvoiceSerial(x, __lastSerial)"), "مشروع جديد يأخذ رقمًا تسلسليًا");
 assert.ok(app.includes("assignMissingSerials(x, __lastSerial)"), "المشاريع القديمة تُرقَّم مرة واحدة");
@@ -77,7 +85,9 @@ assert.ok(app.includes("FD.projects.buildGeneralPayment("), "السداد الع
 assert.ok(app.includes("__applyBatch({ upserts: out.upserts })"), "يُحفظ كل التوزيع في عملية واحدة");
 assert.ok(app.includes('__uiStateKey = "factory_ui_state_v1"'), "حالة القسم لها مفتاح تخزين مستقل");
 assert.ok(app.includes("localStorage.setItem(__uiStateKey, JSON.stringify({ section: F, subSection: X }))"), "القسم الحالي محفوظ بعد التحديث");
-assert.ok(app.includes("if (oPrinted || v.closed) return;"), "التقرير السنوي لا يطبع مرتين");
+assert.ok(app.includes("if (printed || v.closed) return;"), "لا تُطبع أي ورقة مرتين");
+assert.equal((app.match(/window\.open\("", "_blank"/g) || []).length, 1, "كل المطبوعات تمر من __openPrint");
+assert.ok(app.includes("return __portal(React.createElement("), "النوافذ تُرسم خارج .tab-view حتى لا ترث حركته");
 assert.ok(app.includes('name: "printer"'), "أزرار الطباعة تستخدم أيقونة طابعة");
 assert.ok(app.includes("goReports: () => U(\"reports\")"), "بطاقات لوحة التحكم تستطيع فتح التقارير");
 assert.ok(app.includes("dashboard-card") && app.includes('" interactive"'), "بطاقات لوحة التحكم تفاعلية");

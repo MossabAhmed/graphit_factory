@@ -1485,3 +1485,50 @@ button.item-card:focus-visible, .item-card.is-click:focus-visible { outline: 3px
 .delta.up-good, .delta.down-good { color: var(--st-complete); background: var(--st-complete-bg); }
 .delta.up-bad, .delta.down-bad { color: var(--st-bad); background: var(--st-bad-bg); }
 .delta.flat { color: var(--st-unknown); background: var(--st-unknown-bg); }
+
+/* ===== النوافذ: ظهور بالشفافية فقط، بلا أي إزاحة ===== */
+.modal-overlay { animation: modal-in 130ms ease-out both; }
+@keyframes modal-in { from { opacity: 0; } to { opacity: 1; } }
+.modal-close { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; margin: -6px 0 -6px -8px; border-radius: 10px; color: var(--text-muted); transition: background 140ms ease, color 140ms ease; }
+.modal-close:hover { background: var(--divider); color: var(--text-strong); }
+.modal-close:focus-visible { outline: 2px solid color-mix(in srgb, var(--accent) 60%, transparent); }
+/* حقول التاريخ أعلى بقليل من بقية الحقول في بعض المتصفحات */
+input[type="date"], input[type="datetime-local"], input[type="month"] { height: 38px; }
+@media (prefers-reduced-motion: reduce) { .modal-overlay { animation: none; } }
+
+/* ===== أزرار كشوفات العمال ===== */
+.sheet-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.sheet-btn {
+  --c: #1d4ed8;
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 38px; padding: 7px 14px; border-radius: 10px;
+  font-size: 13px; font-weight: 700; white-space: nowrap; color: var(--c);
+  background: color-mix(in srgb, var(--c) 9%, var(--card-bg)); border: 1px solid color-mix(in srgb, var(--c) 38%, var(--card-border));
+  transition: background 160ms ease, color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+.sheet-month { --c: #a1480a; }
+.sheet-year { --c: #6d28d9; }
+:root[data-theme="dark"] .sheet-week { --c: #7db4fb; }
+:root[data-theme="dark"] .sheet-month { --c: #fbbf5a; }
+:root[data-theme="dark"] .sheet-year { --c: #b9a2fb; }
+.sheet-btn:hover { background: var(--c); border-color: var(--c); color: #fff; box-shadow: 0 5px 14px color-mix(in srgb, var(--c) 30%, transparent); }
+:root[data-theme="dark"] .sheet-btn:hover { color: #1c1a17; }
+.sheet-btn:active { box-shadow: none; }
+.sheet-btn:focus-visible, .opening-btn:focus-visible { outline: 3px solid color-mix(in srgb, var(--c, var(--accent)) 42%, transparent); outline-offset: 2px; }
+@media (max-width: 639px) {
+  .dash-quick:has(> .sheet-btns) { width: 100%; }
+  .dash-quick:has(> .sheet-btns) > * { width: 100%; }
+  .sheet-btns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .sheet-btn { flex-direction: column; gap: 3px; padding: 8px 4px; font-size: 12px; }
+}
+
+/* ===== الرصيد الافتتاحي ===== */
+.opening-btn { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 42px; padding: 8px 14px; border-radius: 12px; font-size: 13.5px; font-weight: 700; text-align: start; color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--card-bg)); border: 1px solid color-mix(in srgb, var(--accent) 38%, var(--card-border)); transition: background 160ms ease, border-color 160ms ease; }
+.opening-btn:hover { background: color-mix(in srgb, var(--accent) 17%, var(--card-bg)); border-color: var(--accent); }
+.opening-btn > span:first-of-type { flex: 1; }
+.opening-btn small { font-size: 12px; font-weight: 600; }
+
+/* أزرار الطباعة في الوضع الليلي */
+:root[data-theme="dark"] .print-button-invoice { color: #6ee7b7; background: #12302a; border-color: #1f6b54; }
+:root[data-theme="dark"] .print-button-statement { color: #93c5fd; background: #16273f; border-color: #2c5591; }
+:root[data-theme="dark"] .print-button-monthly { color: #fcd34d; background: #33270f; border-color: #7c5a14; }
+:root[data-theme="dark"] .print-button-annual { color: #c4b5fd; background: #281f42; border-color: #5b47a0; }

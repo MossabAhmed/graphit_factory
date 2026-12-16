@@ -8,12 +8,12 @@ const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const local = [...html.matchAll(/<script[^>]*\ssrc="([^"]+)"/g)].map((m) => m[1]).filter((s) => !/^https?:/.test(s));
 local.forEach((f) => assert.ok(fs.existsSync(path.join(root, f)), "الملف غير موجود: " + f));
 const idx = (f) => local.indexOf(f);
-["src/domain/money.js", "src/domain/projects.js", "src/domain/suppliers.js", "src/domain/invoice-number.js", "src/domain/backup.js", "src/finance/metrics.js", "src/reports/annual-report.js", "src/domain/workers.js", "src/reports/weekly-workers.js"]
+["src/domain/money.js", "src/domain/projects.js", "src/domain/suppliers.js", "src/domain/invoice-number.js", "src/domain/backup.js", "src/finance/metrics.js", "src/reports/annual-report.js", "src/domain/workers.js", "src/reports/print-base.js", "src/reports/monthly-report.js", "src/reports/project-invoice.js", "src/reports/workers-sheet.js"]
   .forEach((f) => assert.ok(idx(f) >= 0 && idx(f) < idx("app.js"), f + " يجب أن يُحمَّل قبل app.js"));
 assert.ok(idx("src/domain/money.js") < idx("src/domain/projects.js"), "money قبل projects");
 assert.ok(idx("src/domain/money.js") < idx("src/domain/suppliers.js"), "money قبل suppliers");
 assert.ok(idx("src/domain/money.js") < idx("src/domain/workers.js"), "money قبل workers");
-assert.ok(idx("src/reports/annual-report.js") < idx("src/reports/weekly-workers.js"), "التقرير السنوي قبل الأسبوعي (لا يُستبدل FactoryReports)");
+["annual-report", "monthly-report", "project-invoice", "workers-sheet"].forEach((f) => assert.ok(idx("src/reports/print-base.js") < idx("src/reports/" + f + ".js"), "print-base قبل " + f));
 assert.ok(html.includes('href="styles.css"'));
 assert.ok(fs.existsSync(path.join(root, "styles.css")));
 
