@@ -30,6 +30,7 @@
     .identity{display:flex;align-items:center;gap:12px;min-width:0}
     .logo{width:64px;height:64px;flex:none;object-fit:contain}
     .company{font-size:18px;line-height:1.35;font-weight:800;color:var(--dark)}
+    .company-desc{font-size:12px;line-height:1.4;font-weight:700;color:var(--brand)}
     .company-sub{font-size:10.5px;color:var(--muted)}
     .doc{flex:none;text-align:left}
     .doc h1{margin:0;font-size:21px;line-height:1.3;font-weight:800;color:var(--dark)}
@@ -52,10 +53,10 @@
     @media print{body{background:#fff}.page{width:auto;margin:0;padding:0}}`;
 
   /** مستند كامل: ترويسة الشركة على اليمين وعنوان المستند على اليسار. القيم النصية كلها تُهرَّب هنا. */
-  const doc = ({ title, heading, sub = "", meta = "", companyName, companySub = "", logoUrl, landscape = false, style = "", body }) =>
+  const doc = ({ title, heading, sub = "", meta = "", companyName, companyDesc = "", companySub = "", logoUrl, landscape = false, style = "", body }) =>
     `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>${esc(title)}</title>${FONT}<style>${css(landscape)}${style}</style></head><body><main class="page">
-    <header><div class="identity"><img class="logo" src="${esc(logoUrl)}" alt="" onerror="this.style.display='none'" /><div><div class="company">${esc(companyName)}</div>${companySub ? `<div class="company-sub">${companySub}</div>` : ""}</div></div>
+    <header><div class="identity"><img class="logo" src="${esc(logoUrl)}" alt="" onerror="this.style.display='none'" /><div><div class="company">${esc(companyName)}</div>${companyDesc ? `<div class="company-desc">${esc(companyDesc)}</div>` : ""}${companySub ? `<div class="company-sub">${companySub}</div>` : ""}</div></div>
     <div class="doc"><h1>${esc(heading)}</h1>${sub ? `<div class="doc-sub">${esc(sub)}</div>` : ""}${meta ? `<div class="doc-meta">${esc(meta)}</div>` : ""}</div></header><div class="rule"></div>
     ${body}</main></body></html>`;
 

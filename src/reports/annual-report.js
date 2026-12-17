@@ -35,7 +35,7 @@
     return `<section class="chart keep"><h2>الوارد والخارج لكل شهر<small class="legend"><i style="background:${IN}"></i>الواردات<i style="background:${OUT}"></i>الخارج (المصاريف + الفواتير المدفوعة)</small></h2><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="الوارد والخارج لكل شهر">${grid}${bars}</svg></section>`;
   };
 
-  function createAnnualReportHtml({ year, rows, companyName, logoUrl, generatedAt }) {
+  function createAnnualReportHtml({ year, rows, companyName, companyDesc, logoUrl, generatedAt }) {
     const KEYS = ["income", "expenses", "paidInvoices", "invoices", "net"];
     const totals = Object.fromEntries(KEYS.map((k) => [k, r3(rows.reduce((s, r) => s + Number(r[k] || 0), 0))]));
     const cell = (v) => (v < 0 ? `<span class="neg">${num(v)}</span>` : dash(v));
@@ -52,6 +52,7 @@
       sub: "سنة " + year,
       meta: "تاريخ الطباعة: " + generatedAt,
       companyName,
+      companyDesc,
       companySub: "الواردات والمصاريف والفواتير وصافي الحركة النقدية",
       logoUrl,
       landscape: true,

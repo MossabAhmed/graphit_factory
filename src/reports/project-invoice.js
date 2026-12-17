@@ -7,7 +7,7 @@
   const { esc, num, dash, dmy, doc } = base;
 
   /** summary: ناتج projectSummary. net: الصافي بعد الخصم. items: بنود القياس. */
-  function createProjectInvoiceHtml({ project, summary, net, netWords, statusLabel, isSettled, items, invoiceNumber, today, companyName, address, contacts = [], logoUrl }) {
+  function createProjectInvoiceHtml({ project, summary, net, netWords, statusLabel, isSettled, items, invoiceNumber, today, companyName, companyDesc, address, contacts = [], logoUrl }) {
     const rows = items
       .map((r, i) => `<tr><td class="idx">${i + 1}</td><td class="name">${esc(r.label)}</td><td>${dash(r.quantity)}</td><td>${dash(r.unitPrice)}</td><td class="amount">${num(r.total)}</td></tr>`)
       .join("");
@@ -19,6 +19,7 @@
       sub: "رقم " + invoiceNumber,
       meta: "التاريخ: " + dmy(today),
       companyName,
+      companyDesc,
       companySub: `${esc(address)}<br/>${contacts.map(([n, t]) => `<span class="tel">${esc(n)} <bdi dir="ltr">${esc(t)}</bdi></span>`).join("")}`,
       logoUrl,
       style: `.tel{white-space:nowrap;margin-left:12px;color:var(--ink);font-weight:600}

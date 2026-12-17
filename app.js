@@ -3,7 +3,7 @@
   const __useLayout = React.useLayoutEffect || be; /* قفل التمرير قبل رسم الإطار الأول حتى لا تظهر أي قفزة */
   const FD = window.FactoryDomain;
   const __r3 = (v) => Math.round(Number(v || 0) * 1e3) / 1e3; /* تقريب المجاميع المعروضة إلى 3 خانات */
-  if (!FD || !FD.money || !FD.projects || !FD.suppliers || !FD.invoiceNumber || !FD.backup || !FD.workers) {
+  if (!FD || !FD.money || !FD.projects || !FD.suppliers || !FD.invoiceNumber || !FD.backup || !FD.workers || !FD.company) {
     const __root = document.getElementById("root");
     if (__root) __root.textContent = "تعذر تحميل ملفات الحسابات (src/domain). تأكد من رفع مجلد src كاملًا مع الموقع.";
     throw new Error("FactoryDomain modules are missing");
@@ -20,6 +20,43 @@
           : "light";
     (lt = document.documentElement) == null || lt.setAttribute("data-theme", a);
   } catch (e) {}
+  /* ===== هوية الشركة (الاسم والوصف والشعار) =====
+   * المصدر: سجل company-profile في مجموعة meta. نسخة منه في هذا المتصفح تُستعمل قبل اكتمال التحميل وفي شاشة الدخول. */
+  const __brandKey = "factory_company_profile";
+  let __brand = FD.company.profileOf(null);
+  try {
+    __brand = FD.company.profileOf(JSON.parse(localStorage.getItem(__brandKey) || "null"));
+  } catch (e) {}
+  const __applyBrand = (b) => {
+    __brand = b;
+    try {
+      document.title = b.name;
+      let link = document.querySelector("link[rel=icon]");
+      if (!link) {
+        link = document.createElement("link");
+        link.rel = "icon";
+        document.head.appendChild(link);
+      }
+      link.href = b.logo || FD.company.DEFAULT_LOGO;
+    } catch (e) {}
+  };
+  __applyBrand(__brand);
+  const __rememberBrand = (b) => {
+    try {
+      localStorage.setItem(__brandKey, JSON.stringify(b));
+    } catch (e) {}
+  };
+  /* key يتغير مع الشعار حتى لا يبقى مخفيًا بعد فشل تحميل شعار سابق. */
+  function BrandLogo({ logo, size = 36, className = "" }) {
+    return React.createElement("img", {
+      key: logo || "default",
+      src: logo || FD.company.DEFAULT_LOGO,
+      alt: "شعار الشركة",
+      className: "rounded-xl shrink-0 " + className,
+      style: { width: size, height: size, ...(logo ? { objectFit: "contain", background: "#fff" } : { objectFit: "cover" }) },
+      onError: (ev) => { ev.currentTarget.style.display = "none"; },
+    });
+  }
   const it = "https://vztrttetazdswwtroude.supabase.co",
     ct = "sb_publishable_llWBFoeSd2chUVvsqCkInA_8zMmyIZC";
   var dt;
@@ -29,8 +66,6 @@
       !ct.startsWith("YOUR_") &&
       !!((dt = window.supabase) != null && dt.createClient),
     de = _e && window.supabase ? window.supabase.createClient(it, ct) : null,
-    Pe =
-      "شركة الشرق الكبرى للطلاء الخارجي",
     Ee = "Africa/Tripoli",
     ht = {
       dashboard: React.createElement(
@@ -359,6 +394,13 @@
         React.createElement("path", { d: "M12 21V9" }),
         React.createElement("polyline", { points: "7,14 12,9 17,14" }),
         React.createElement("line", { x1: "4", y1: "21", x2: "20", y2: "21" }),
+      ),
+      settings: React.createElement(
+        React.Fragment,
+        null,
+        React.createElement("path", { d: "M4 7h9M19 7h1M4 17h1M11 17h9" }),
+        React.createElement("circle", { cx: "16", cy: "7", r: "3" }),
+        React.createElement("circle", { cx: "8", cy: "17", r: "3" }),
       ),
       more: React.createElement(
         React.Fragment,
@@ -1531,7 +1573,7 @@
                 ie.some((Q) => !Array.isArray(L[Q]))
               )
                 throw new Error("Invalid combined local data");
-              ((A = Object.fromEntries(ie.map((Q) => [Q, L[Q]]))), (W = !0));
+              ((A = Object.fromEntries(__cols.map((Q) => [Q, Array.isArray(L[Q]) ? L[Q] : []]))), (W = !0));
             }
           } catch (P) {
             g.push(
@@ -1814,6 +1856,11 @@
         const vr = FD.backup.validateBackup(n, ie);
         if (vr.errors.length) throw new Error(vr.errors[0]);
         const plan = FD.backup.planImport(n, w, ie);
+      /* تُستعاد هوية الشركة من النسخة فقط إن لم تكن محددة حاليًا، فلا تستبدل نسخةٌ قديمة شعارًا أحدث. */
+      if (n.company && typeof n.company === "object" && !FD.company.findRecord(w.meta)) {
+        plan.changes.push({ collection: "meta", record: FD.company.companyRecord(n.company) });
+        plan.added++;
+      }
         if (!plan.changes.length) return { added: 0, updated: 0, unchanged: plan.unchanged, chunks: 0 };
         if (opts.confirm && !(await opts.confirm({ ...plan, warnings: vr.warnings })))
           return { cancelled: !0, added: 0, updated: 0, unchanged: plan.unchanged, chunks: 0 };
@@ -2036,6 +2083,7 @@
   const Mt = (e) => ({
     schemaVersion: 1,
     exportedAt: new Date().toISOString(),
+    company: FD.company.findRecord(e && e.meta) || undefined /* هوية الشركة: خارج collections فتبقى النسخ القديمة والجديدة متوافقة */,
     collections: Object.fromEntries(
       ie.map((a) => {
         if (!e || !Array.isArray(e[a]))
@@ -2128,7 +2176,7 @@
             (($ = m.user.user_metadata) == null
               ? void 0
               : $.organization_name) ||
-            "شركة الشرق الكبرى للطلاء الخارجي",
+            FD.company.DEFAULT_NAME,
           w =
             ((B = m.user.user_metadata) == null
               ? void 0
@@ -2166,9 +2214,7 @@
     const [a, t] = y("signin"),
       [r, i] = y(""),
       [d, b] = y(""),
-      [v, o] = y(
-        "شركة الشرق الكبرى للطلاء الخارجي",
-      ),
+      [v, o] = y(FD.company.DEFAULT_NAME),
       [l, c] = y(""),
       [p, m] = y(""),
       [u, w] = y(!1);
@@ -2189,15 +2235,19 @@
           },
         },
         React.createElement(
-          "h1",
-          {
-            className: "text-xl font-bold mb-1",
-            style: {
-              fontFamily: "'El Messiri', sans-serif",
-              color: "var(--text-strong)",
-            },
-          },
-          "شركة الشرق الكبرى للطلاء الخارجي",
+          "div",
+          { className: "flex items-center gap-3 mb-3" },
+          React.createElement(BrandLogo, { logo: __brand.logo, size: 52 }),
+          React.createElement(
+            "div",
+            { className: "min-w-0" },
+            React.createElement(
+              "h1",
+              { className: "text-xl font-bold", style: { fontFamily: "'El Messiri', sans-serif", color: "var(--text-strong)" } },
+              __brand.name,
+            ),
+            __brand.desc && React.createElement("div", { className: "text-sm", style: { color: "var(--text-muted)" } }, __brand.desc),
+          ),
         ),
         React.createElement(
           "p",
@@ -2396,6 +2446,14 @@
       const top = FD.invoiceNumber.maxSerial(x);
       if (top > __lastSerial) l({ upserts: [{ collection: "meta", record: FD.invoiceNumber.counterRecord(top) }] });
     }, [i, d, b, m, x, __lastSerial]);
+    /* الهوية: من السجل المحفوظ متى اكتمل التحميل، وقبله من نسخة هذا المتصفح. */
+    const __brandRec = FD.company.findRecord(v.meta),
+      brand = ke(() => (d || b ? FD.company.profileOf(__brandRec) : __brand), [__brandRec, d, b]),
+      [__brandOpen, __setBrandOpen] = y(!1);
+    be(() => {
+      __applyBrand(brand);
+      if (d || b) __rememberBrand(brand);
+    }, [brand]);
     const [__menuPos, __setMenuPos] = y(null);
     be(() => {
       if (!__menuPos) return undefined;
@@ -2634,12 +2692,7 @@
               React.createElement(
                 "div",
                 { className: "px-2 pb-5 flex items-center gap-2" },
-                React.createElement("img", {
-                  src: "Earthlog.jpeg",
-                  alt: "شعار الشركة",
-                  className: "w-9 h-9 rounded-xl object-cover shrink-0",
-                  onError: (ev) => { ev.currentTarget.style.display = "none"; },
-                }),
+                React.createElement(BrandLogo, { logo: brand.logo }),
                 React.createElement(
                   "div",
                   null,
@@ -2649,12 +2702,12 @@
                       className: "text-white font-bold text-sm",
                       style: { fontFamily: "'El Messiri', sans-serif" },
                     },
-                    "شركة الشرق الكبرى للطلاء الخارجي",
+                    brand.name,
                   ),
                   React.createElement(
                     "div",
                     { className: "text-[11px] text-stone-400" },
-                    "إدارة المحاسبة",
+                    brand.desc || "إدارة المحاسبة",
                   ),
                 ),
               ),
@@ -2711,6 +2764,12 @@
                   React.createElement(D, { name: "upload", size: 14 }),
                   " استيراد نسخة JSON",
                 ),
+                React.createElement(
+                  "button",
+                  { disabled: !d, onClick: () => __setBrandOpen(!0), title: "تغيير شعار الشركة واسمها ووصفها", className: "flex items-center gap-2 px-3 py-2.5 rounded-xl text-xs border border-stone-600 text-stone-300 hover:text-white transition disabled:opacity-50 disabled:cursor-not-allowed" },
+                  React.createElement(D, { name: "settings", size: 14 }),
+                  " بيانات الشركة",
+                ),
               ),
               React.createElement(
                 "div",
@@ -2743,6 +2802,7 @@
                     __menuItem("download", "تقرير Excel (ملخص)", () => tt(p, v), !d),
                     __menuItem("download", "نسخة احتياطية كاملة (JSON)", () => Ve(v), !d, "تحفظ بيانات التطبيق فقط، ولا تشمل حسابات المستخدمين أو إعدادات Supabase"),
                     __menuItem("upload", "استيراد نسخة JSON", () => { var z; return (z = Q.current) == null ? void 0 : z.click(); }, !d, "يدمج البيانات ويحدّث السجلات ذات المعرف نفسه"),
+                    __menuItem("settings", "بيانات الشركة", () => __setBrandOpen(!0), !d, "تغيير شعار الشركة واسمها ووصفها"),
                   ),
               ),
               React.createElement("input", { ref: Q, type: "file", accept: ".json,application/json", onChange: Xe, className: "hidden" }),
@@ -2905,6 +2965,17 @@
                   " استيراد نسخة JSON",
                 ),
                 React.createElement(
+                  "button",
+                  {
+                    disabled: !d,
+                    onClick: () => { (g(!1), __setBrandOpen(!0)); },
+                    className: "flex items-center gap-2 px-3 py-2 rounded-lg text-sm border disabled:opacity-50",
+                    style: { borderColor: "var(--card-border)", color: "var(--text-body)" },
+                  },
+                  React.createElement(D, { name: "settings", size: 15 }),
+                  " بيانات الشركة",
+                ),
+                React.createElement(
                   "div",
                   {
                     className: "text-[10px] leading-relaxed px-1",
@@ -2926,12 +2997,7 @@
                     borderColor: "var(--card-border)",
                   },
                 },
-                React.createElement("img", {
-                  src: "Earthlog.jpeg",
-                  alt: "شعار الشركة",
-                  className: "w-9 h-9 rounded-xl object-cover shrink-0",
-                  onError: (ev) => { ev.currentTarget.style.display = "none"; },
-                }),
+                React.createElement(BrandLogo, { logo: brand.logo }),
                 React.createElement(
                   "div",
                   { className: "min-w-0 flex-1" },
@@ -2944,8 +3010,9 @@
                         color: "var(--text-strong)",
                       },
                     },
-                    "شركة الشرق الكبرى للطلاء الخارجي",
+                    brand.name,
                   ),
+                  brand.desc && React.createElement("div", { className: "text-xs truncate", style: { color: "var(--text-body)" } }, brand.desc),
                   React.createElement(
                     "div",
                     {
@@ -3152,6 +3219,12 @@
                 customers: T,
                 income: B,
                 upsertCustomer: (z) => o("customers", z),
+              }),
+            __brandOpen &&
+              React.createElement(CompanySettings, {
+                record: __brandRec,
+                onClose: () => __setBrandOpen(!1),
+                onSave: (rec) => o("meta", rec),
               }),
             I &&
               React.createElement(qt, {
@@ -4310,7 +4383,7 @@
     v.document.readyState === "complete" ? ready() : (v.onload = ready);
     window.setTimeout(go, 3000);
   }
-  const __logoUrl = () => new URL("Earthlog.jpeg", window.location.href).href,
+  const __logoUrl = () => __brand.logo || new URL(FD.company.DEFAULT_LOGO, window.location.href).href,
     __reports = () => window.FactoryReports || {};
   function Ot(e, a = []) {
     const t = Ce(e, a),
@@ -4337,7 +4410,7 @@
           ),
           invoiceNumber: FD.invoiceNumber.formatInvoiceNumber(e.invoiceSerial) || "—",
           today: Z(),
-          companyName: Pe,
+          companyName: __brand.name, companyDesc: __brand.desc,
           address: "ليبيا - طرابلس - عين زارة - بجانب شيل البرقان",
           contacts: [["عبدو", "0913551514"], ["محمد", "0925881514"], ["محمد", "0935001514"]],
           logoUrl: __logoUrl(),
@@ -4541,7 +4614,7 @@
     .topline{height:5mm;margin:-8mm -12mm 6mm;background:linear-gradient(90deg,var(--brand-dark),var(--brand),var(--gold))}
     .header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:8px;border-bottom:1px solid var(--line)}
     .identity{display:flex;align-items:center;gap:12px}
-    .logo{width:54px;height:54px;border-radius:12px;object-fit:cover}
+    .logo{width:54px;height:54px;border-radius:12px;object-fit:contain}
     .company{font-size:19px;font-weight:800;color:var(--brand-dark)}
     .subtitle{font-size:11px;color:var(--muted);font-weight:600}
     .address{font-size:10px;color:var(--muted);margin-top:3px}
@@ -4573,13 +4646,13 @@
     .footer{margin-top:14px;padding:7px;background:var(--brand-dark);color:#fff;text-align:center;font-size:10.5px;font-weight:700;border-radius:8px}
     @media print{body{background:#fff}.page{margin:0;width:auto;padding:0}.topline{margin:0 0 6mm}}
   </style></head><body><main class="page"><div class="topline"></div>
-    <header class="header"><div class="identity"><img class="logo" onerror="this.style.display='none'" src="${h}" alt="" /><div><div class="company">${Pe}</div><div class="address">ليبيا - طرابلس - عين زارة - بجانب شيل البرقان</div></div></div><div class="meta">تاريخ الكشف<br><b>${Z()}</b></div></header>
+    <header class="header"><div class="identity"><img class="logo" onerror="this.style.display='none'" src="${h}" alt="" /><div><div class="company">${Y(__brand.name)}</div>${__brand.desc ? `<div class="subtitle">${Y(__brand.desc)}</div>` : ""}<div class="address">ليبيا - طرابلس - عين زارة - بجانب شيل البرقان</div></div></div><div class="meta">تاريخ الكشف<br><b>${Z()}</b></div></header>
     <div class="title-row"><h1 class="title">${d ? "كشف حساب مورّد" : "كشف حساب زبون"}</h1><span class="badge">${m}: ${N(u)} دينار</span></div>
     <div class="party"><div><span>${d ? "اسم المورّد" : "اسم الزبون"}</span><strong>${Y(a.name || "")}</strong></div>${a.phone ? `<div><span>الهاتف</span><strong>${Y(a.phone)}</strong></div>` : ""}</div>
     ${p}
     <div class="words">${m}: ${Y(Fe(u))} دينار ليبي فقط لا غير</div>
     <div class="signatures"><div><div class="signature-line">توقيع المحاسب</div></div><div><div class="signature-line">توقيع ${d ? "المورّد" : "الزبون"}</div></div></div>
-    <div class="footer">${Pe}</div>
+    <div class="footer">${Y(__brand.name)}</div>
   </main></body></html>`;
     __openPrint(B, "الكشف");
   }
@@ -4606,7 +4679,7 @@
           invoices: of(t, e),
           customers: ranked(d.map((F) => ({ name: F.name, total: Oe(F, a, i).total }))),
           suppliers: ranked(b.map((F) => ({ name: F.name, total: Se(F, t).owed }))),
-          companyName: Pe,
+          companyName: __brand.name, companyDesc: __brand.desc,
           logoUrl: __logoUrl(),
           generatedAt: ut(Le()),
         }),
@@ -4622,7 +4695,7 @@
         R.createAnnualReportHtml({
           year: e,
           rows: F.buildAnnualRows({ year: e, invoices: a, expenses: t, income: r, suppliers: i }),
-          companyName: Pe,
+          companyName: __brand.name, companyDesc: __brand.desc,
           logoUrl: __logoUrl(),
           generatedAt: ut(Le()),
         }),
@@ -8922,6 +8995,83 @@
       ),
     );
   }
+  /* ===== بيانات الشركة: الاسم والوصف والشعار ===== */
+  /* يصغّر الصورة إلى 480px كحد أقصى ويحوّلها لنص، حتى لا تثقل المزامنة. الشفافية تبقى ما دام الحجم مقبولًا. */
+  function __readLogo(file) {
+    return new Promise((res, rej) => {
+      const url = URL.createObjectURL(file), img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        try {
+          const k = Math.min(1, 480 / Math.max(img.naturalWidth, img.naturalHeight)),
+            c = document.createElement("canvas"), x = c.getContext("2d");
+          c.width = Math.max(1, Math.round(img.naturalWidth * k));
+          c.height = Math.max(1, Math.round(img.naturalHeight * k));
+          x.drawImage(img, 0, 0, c.width, c.height);
+          let out = file.type === "image/jpeg" ? "" : c.toDataURL("image/png");
+          if (!out || out.length > 400000) {
+            /* JPEG بلا شفافية: خلفية بيضاء بدل السوداء */
+            x.globalCompositeOperation = "destination-over";
+            x.fillStyle = "#fff";
+            x.fillRect(0, 0, c.width, c.height);
+            out = c.toDataURL("image/jpeg", 0.88);
+          }
+          FD.company.validLogo(out) ? res(out) : rej(new Error("invalid logo"));
+        } catch (er) { rej(er); }
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); rej(new Error("unreadable image")); };
+      img.src = url;
+    });
+  }
+  function CompanySettings({ record, onClose, onSave }) {
+    const C = FD.company, h = React.createElement,
+      init = C.profileOf(record),
+      [name, setName] = y(init.name),
+      [desc, setDesc] = y(init.desc),
+      [logo, setLogo] = y(init.logo),
+      [reading, setReading] = y(!1),
+      file = ye(null),
+      pick = async (ev) => {
+        const f = ev.target.files && ev.target.files[0];
+        ev.target.value = "";
+        if (!f) return;
+        if (!/^image\/(png|jpeg|webp)$/.test(f.type)) return G("اختر صورة بصيغة PNG أو JPG أو WebP.");
+        if (f.size > 15 * 1024 * 1024) return G("حجم الصورة كبير جدًا. اختر صورة أصغر من 15 ميغابايت.");
+        setReading(!0);
+        try { setLogo(await __readLogo(f)); } catch (er) { G("تعذرت قراءة هذه الصورة. جرّب صورة أخرى."); }
+        setReading(!1);
+      },
+      [save, busy] = __useLock(async () => {
+        if (!name.trim()) return G("أدخل اسم الشركة.");
+        if (!(await onSave(C.companyRecord({ name, desc, logo })))) return G("تعذر حفظ بيانات الشركة. تحقق من الاتصال ثم أعد المحاولة.");
+        G("تم حفظ بيانات الشركة وتطبيقها على كل الصفحات والمطبوعات.", "success");
+        onClose();
+      });
+    return h(
+      ce,
+      { title: "بيانات الشركة", onClose },
+      h(
+        "div",
+        { className: "flex flex-col gap-4", onKeyDown: (ev) => submitOnEnter(ev, "company") },
+        h(
+          "div",
+          { className: "company-preview" },
+          h(BrandLogo, { logo, size: 64 }),
+          h("div", { className: "min-w-0" }, h("b", null, name.trim() || "اسم الشركة"), h("span", null, desc.trim() || "وصف الشركة")),
+        ),
+        h(
+          "div",
+          { className: "flex gap-2 flex-wrap" },
+          h(he, { onClick: () => file.current && file.current.click() }, h(D, { name: "upload", size: 15 }), reading ? " جارٍ التجهيز…" : " تغيير الشعار"),
+          logo && h(he, { onClick: () => setLogo("") }, h(D, { name: "rotate", size: 15 }), " الشعار الأصلي"),
+          h("input", { ref: file, type: "file", accept: "image/png,image/jpeg,image/webp", onChange: pick, className: "hidden", "aria-label": "ملف الشعار" }),
+        ),
+        h("div", null, h(R, null, "اسم الشركة"), h(E, { value: name, maxLength: C.MAX_NAME, onChange: (ev) => setName(ev.target.value), "aria-label": "اسم الشركة" })),
+        h("div", null, h(R, null, "وصف الشركة (اختياري)"), h(E, { value: desc, maxLength: C.MAX_DESC, onChange: (ev) => setDesc(ev.target.value), placeholder: "مثال: للطلاء الخارجي والديكور", "aria-label": "وصف الشركة" })),
+        h(K, { onClick: save, full: !0, enter: "company", disabled: busy || reading || !name.trim() }, h(D, { name: "check", size: 16 }), busy ? " جارٍ الحفظ…" : " حفظ بيانات الشركة"),
+      ),
+    );
+  }
   /* ===== تبويب العمال: بطاقات العمال وأرصدتهم + الحضور + الكشوفات ===== */
   const __wkSecKey = "factory_workers_section";
   const __dmy = (d) => {
@@ -8945,7 +9095,7 @@
     const R = __reports();
     __openPrint(
       R.createWorkersSheetHtml &&
-        R.createWorkersSheetHtml({ kind, sheet, periodLabel: kind === "week" ? "" : __sheetKinds[kind].label(sheet), companyName: Pe, logoUrl: __logoUrl(), generatedAt: ut(Le()) }),
+        R.createWorkersSheetHtml({ kind, sheet, periodLabel: kind === "week" ? "" : __sheetKinds[kind].label(sheet), companyName: __brand.name, companyDesc: __brand.desc, logoUrl: __logoUrl(), generatedAt: ut(Le()) }),
       "الكشف",
     );
   }
@@ -8959,7 +9109,8 @@
     const K0 = __sheetKinds[kind],
       bal = (v) => (v > 0 ? "له " + v : v < 0 ? "عليه " + -v : "0");
     const aoa = [
-      [Pe],
+      [__brand.name],
+      ...(__brand.desc ? [[__brand.desc]] : []),
       [K0.name + " للعمال"],
       [kind === "week" ? "من الجمعة " + __dmy(sheet.start) + " إلى الخميس " + __dmy(sheet.end) : K0.label(sheet) + " (من " + __dmy(sheet.start) + " إلى " + __dmy(sheet.end) + ")"],
       [],
@@ -8972,7 +9123,7 @@
     ];
     const ws = XLSX.utils.aoa_to_sheet(aoa);
     ws["!cols"] = [{ wch: 5 }, { wch: 26 }, { wch: 16 }, { wch: 14 }, { wch: 12 }, { wch: 16 }];
-    ws["!merges"] = [0, 1, 2].map((rr) => ({ s: { r: rr, c: 0 }, e: { r: rr, c: 5 } }));
+    ws["!merges"] = (__brand.desc ? [0, 1, 2, 3] : [0, 1, 2]).map((rr) => ({ s: { r: rr, c: 0 }, e: { r: rr, c: 5 } }));
     const wb = XLSX.utils.book_new();
     wb.Workbook = { Views: [{ RTL: !0 }] };
     XLSX.utils.book_append_sheet(wb, ws, K0.name);
@@ -9121,6 +9272,7 @@
       [phone, setPhone] = y(e.phone || ""),
       [notes, setNotes] = y(e.notes || ""),
       [delW, setDelW] = y(!1),
+      [stmt, setStmt] = y(!1),
       opening = W.openingOf(e),
       [pending, setPending] = y(0),
       __box = ye(null),
@@ -9212,6 +9364,13 @@
             React.createElement("button", { type: "button", className: "text-xs", style: { color: "var(--accent)" }, onClick: () => setInfo((v) => !v) }, info ? "إلغاء" : "تعديل البيانات"),
           ),
         ),
+        React.createElement(
+          "button",
+          { type: "button", className: "print-button print-button-statement w-full rounded-lg border px-4 py-2.5 text-sm font-medium flex items-center justify-center gap-2", onClick: () => setStmt(!0) },
+          React.createElement(D, { name: "printer", size: 16 }),
+          " كشف حساب العامل",
+        ),
+        stmt && React.createElement(WkStatement, { worker: e, onClose: () => setStmt(!1) }),
         !op &&
           React.createElement(
             "button",
@@ -9336,6 +9495,83 @@
               ? React.createElement(ge, { label: "حذف العامل؟", onConfirm: r, onCancel: () => setDelW(!1) })
               : React.createElement("button", { type: "button", className: "text-xs flex items-center gap-1", style: { color: "var(--danger)" }, onClick: () => setDelW(!0) }, React.createElement(D, { name: "trash", size: 13 }), " حذف العامل"),
         ),
+      ),
+    );
+  }
+  /* كشف حساب عامل واحد: معاينة ثم طباعة بالأرقام العربية والإنجليزية معًا. */
+  function WkStatement({ worker, onClose }) {
+    const W = FD.workers, h = React.createElement, today = Z(),
+      [mode, setMode] = y("all"),
+      [from, setFrom] = y(today.slice(0, 7) + "-01"),
+      [to, setTo] = y(today),
+      range = mode === "all" ? { start: "", end: "" } : mode === "custom" ? { start: from, end: to } : W.sheetRange(mode, today),
+      bad = mode === "custom" && !!from && !!to && from > to,
+      st = ke(() => W.workerStatement(worker, range.start, range.end), [worker, range.start, range.end]),
+      print = () => {
+        const R0 = __reports(), words = St(Math.abs(st.final)) + " ليبي";
+        __openPrint(
+          R0.createWorkerStatementHtml &&
+            R0.createWorkerStatementHtml({
+              worker, statement: st, today,
+              finalWords: st.final > 0 ? "له " + words : st.final < 0 ? "عليه " + words : "",
+              companyName: __brand.name, companyDesc: __brand.desc, logoUrl: __logoUrl(),
+            }),
+          "كشف الحساب",
+        );
+      },
+      bal = (v) => h("b", { style: { color: v > 0 ? "var(--success)" : v < 0 ? "var(--danger)" : "var(--text-muted)" } }, v > 0 ? "له " + N(v) : v < 0 ? "عليه " + N(-v) : "0"),
+      LABEL = { opening: "رصيد افتتاحي", add: "إضافة لرصيده", pay: "صرف للعامل" };
+    return h(
+      ce,
+      { title: "كشف حساب — " + worker.name, onClose, wide: !0 },
+      h(
+        "div",
+        { className: "flex flex-col gap-4" },
+        h(
+          "div",
+          { className: "seg", role: "group", "aria-label": "فترة الكشف" },
+          [["all", "كل الحركات"], ["month", "هذا الشهر"], ["year", "هذه السنة"], ["custom", "فترة محددة"]].map(([k, lb]) =>
+            h("button", { key: k, type: "button", className: "seg-btn" + (mode === k ? " is-active" : ""), "aria-pressed": mode === k, onClick: () => setMode(k) }, lb),
+          ),
+        ),
+        mode === "custom" &&
+          h(
+            "div",
+            { className: "grid grid-cols-2 gap-2" },
+            h("div", null, h(R, null, "من تاريخ"), h(E, { type: "date", value: from, onChange: (ev) => setFrom(ev.target.value), "aria-label": "من تاريخ" })),
+            h("div", null, h(R, null, "إلى تاريخ"), h(E, { type: "date", value: to, onChange: (ev) => setTo(ev.target.value), "aria-label": "إلى تاريخ" })),
+          ),
+        bad
+          ? h("div", { className: "text-sm", style: { color: "var(--danger)" } }, "تاريخ البداية بعد تاريخ النهاية.")
+          : h(
+              "div",
+              { className: "statement-box" },
+              h(
+                "table",
+                null,
+                h("thead", null, h("tr", null, ["التاريخ", "البيان", "أُضيف", "صُرف", "الرصيد"].map((x) => h("th", { key: x }, x)))),
+                h(
+                  "tbody",
+                  null,
+                  !!range.start && h("tr", { className: "is-sum" }, h("td", null), h("td", null, "الرصيد السابق"), h("td", null), h("td", null), h("td", null, bal(st.previous))),
+                  st.rows.length === 0 && h("tr", null, h("td", { colSpan: 5 }, "لا توجد حركات في هذه الفترة")),
+                  st.rows.map((x) =>
+                    h(
+                      "tr",
+                      { key: x.id },
+                      h("td", null, __dmy(x.date) || "—"),
+                      h("td", { className: "is-text" }, LABEL[x.kind], !!x.note && h("small", null, x.note)),
+                      h("td", null, x.added ? N(x.added) : "—"),
+                      h("td", null, x.paid ? N(x.paid) : "—"),
+                      h("td", null, bal(x.balance)),
+                    ),
+                  ),
+                  h("tr", { className: "is-sum" }, h("td", null), h("td", null, "الإجمالي"), h("td", null, N(st.added)), h("td", null, N(st.paid)), h("td", null, bal(st.final))),
+                ),
+              ),
+            ),
+        h(K, { onClick: print, full: !0, disabled: bad }, h(D, { name: "printer", size: 16 }), " طباعة الكشف / حفظ PDF"),
+        h("div", { className: "text-xs text-center", style: { color: "var(--text-muted)" } }, "تظهر كل الأرقام والتواريخ في الورقة بالأرقام العربية والإنجليزية معًا."),
       ),
     );
   }

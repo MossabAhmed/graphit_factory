@@ -10,7 +10,7 @@
     v > 0 ? `<span class="pos">له ${plain(v)}</span>` : v < 0 ? `<span class="neg">عليه ${plain(v)}</span>` : '<span class="zero">—</span>';
 
   /** kind: week | month | year. periodLabel: نص الفترة (مثل «ديسمبر 2026»). */
-  function createWorkersSheetHtml({ kind = "week", sheet, periodLabel, companyName, logoUrl, generatedAt }) {
+  function createWorkersSheetHtml({ kind = "week", sheet, periodLabel, companyName, companyDesc, logoUrl, generatedAt }) {
     const { rows, totals, start, end } = sheet;
     const body = rows
       .map(
@@ -23,6 +23,7 @@
       sub: periodLabel,
       meta: "تاريخ الطباعة: " + generatedAt,
       companyName,
+      companyDesc,
       companySub: "كشف حسابات العمال",
       logoUrl,
       style: `.range{display:flex;justify-content:center;gap:28px;margin-bottom:12px;padding:7px;background:var(--soft);font-size:11.5px;color:var(--muted)}.range b{color:var(--dark);font-size:13px;margin-right:5px}

@@ -6,13 +6,13 @@ const read = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
 const app = read("app.js");
 const css = read("styles.css");
 
-// قائمة الثلاث نقاط تضم العناصر الأربعة (داخل كتلة القائمة فقط)
+// قائمة الثلاث نقاط تضم العناصر الخمسة (داخل كتلة القائمة فقط)
 const menuStart = app.indexOf('role: "menu"');
 const menuEnd = app.indexOf('React.createElement("input", { ref: Q', menuStart);
 assert.ok(menuStart > 0 && menuEnd > menuStart, "كتلة القائمة موجودة");
 const menuBlock = app.slice(menuStart, menuEnd);
-assert.equal((menuBlock.match(/__menuItem\(/g) || []).length, 4, "أربعة عناصر");
-for (const label of ["الوضع الفاتح", "الوضع الليلي", "تقرير Excel (ملخص)", "نسخة احتياطية كاملة (JSON)", "استيراد نسخة JSON"]) {
+assert.equal((menuBlock.match(/__menuItem\(/g) || []).length, 5, "خمسة عناصر");
+for (const label of ["الوضع الفاتح", "الوضع الليلي", "تقرير Excel (ملخص)", "نسخة احتياطية كاملة (JSON)", "استيراد نسخة JSON", "بيانات الشركة"]) {
   assert.ok(menuBlock.includes(label), "عنصر القائمة: " + label);
 }
 assert.ok(app.includes('className: "side-more"') && app.includes('role: "menu"'));

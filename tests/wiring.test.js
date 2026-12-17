@@ -8,7 +8,7 @@ const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const local = [...html.matchAll(/<script[^>]*\ssrc="([^"]+)"/g)].map((m) => m[1]).filter((s) => !/^https?:/.test(s));
 local.forEach((f) => assert.ok(fs.existsSync(path.join(root, f)), "الملف غير موجود: " + f));
 const idx = (f) => local.indexOf(f);
-["src/domain/money.js", "src/domain/projects.js", "src/domain/suppliers.js", "src/domain/invoice-number.js", "src/domain/backup.js", "src/finance/metrics.js", "src/reports/annual-report.js", "src/domain/workers.js", "src/reports/print-base.js", "src/reports/monthly-report.js", "src/reports/project-invoice.js", "src/reports/workers-sheet.js"]
+["src/domain/money.js", "src/domain/projects.js", "src/domain/suppliers.js", "src/domain/invoice-number.js", "src/domain/backup.js", "src/finance/metrics.js", "src/reports/annual-report.js", "src/domain/workers.js", "src/domain/company.js", "src/reports/print-base.js", "src/reports/monthly-report.js", "src/reports/project-invoice.js", "src/reports/workers-sheet.js", "src/reports/worker-statement.js"]
   .forEach((f) => assert.ok(idx(f) >= 0 && idx(f) < idx("app.js"), f + " يجب أن يُحمَّل قبل app.js"));
 assert.ok(idx("src/domain/money.js") < idx("src/domain/projects.js"), "money قبل projects");
 assert.ok(idx("src/domain/money.js") < idx("src/domain/suppliers.js"), "money قبل suppliers");

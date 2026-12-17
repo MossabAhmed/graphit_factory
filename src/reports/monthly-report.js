@@ -51,7 +51,7 @@
   };
 
   /** current / previous: { income, expenses, invoices, paidInvoices, net }. customers / suppliers: [{ name, total }] مرتبة تنازليًا. */
-  function createMonthlyReportHtml({ monthLabel, prevLabel, current, previous, incomeCount, expenses, invoices, customers, suppliers, companyName, logoUrl, generatedAt }) {
+  function createMonthlyReportHtml({ monthLabel, prevLabel, current, previous, incomeCount, expenses, invoices, customers, suppliers, companyName, companyDesc, logoUrl, generatedAt }) {
     const sumOf = (list) => Math.round(list.reduce((s, r) => s + r.total, 0) * 1e3) / 1e3;
     const card = (label, key, good, sub) => `<div><span>${label}</span><strong>${num(current[key])}</strong>${compare(current[key], previous[key], good, prevLabel)}<small>${sub}</small></div>`;
     return doc({
@@ -60,6 +60,7 @@
       sub: monthLabel,
       meta: "تاريخ الطباعة: " + generatedAt,
       companyName,
+      companyDesc,
       companySub: "ملخص الحركة المالية والمستحقات",
       logoUrl,
       style: `.net{display:flex;align-items:center;justify-content:space-between;gap:16px;background:var(--dark);color:#fff;padding:12px 18px}.net.loss{background:#7d261f}

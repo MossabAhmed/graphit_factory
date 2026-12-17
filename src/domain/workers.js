@@ -139,6 +139,30 @@
       .flatMap((w) => (w.transactions || []).filter((t) => dayOf(t).slice(0, 7) === month).map((t) => ({ worker: w.name || "", ...t })))
       .sort((a, b) => dayOf(a).localeCompare(dayOf(b)) || String(a.id).localeCompare(String(b.id)));
 
+  /**
+   * كشف حساب عامل واحد: حركاته من الأقدم إلى الأحدث مع الرصيد بعد كل حركة.
+   * start و end (YYYY-MM-DD) اختياريان؛ بلا start يبدأ الكشف من الصفر ويشمل كل الحركات (حتى التي بلا تاريخ).
+   * مع start: الرصيد الافتتاحي المؤرخ داخل الفترة يدخل في «الرصيد السابق»، كما في periodSheet، فتتطابق الأرقام.
+   */
+  const workerStatement = (worker, start = "", end = "") => {
+    const all = ((worker && worker.transactions) || []).slice().sort(
+      (a, b) => dayOf(a).localeCompare(dayOf(b)) || Number(isOpening(b)) - Number(isOpening(a)) || String(a.id).localeCompare(String(b.id)),
+    );
+    const inRange = all.filter((t) => (!start || dayOf(t) >= start) && (!end || dayOf(t) <= end));
+    const shown = start ? inRange.filter((t) => !isOpening(t)) : inRange;
+    const previous = start
+      ? round3(workerBalance(worker, start) + inRange.filter(isOpening).reduce((s, t) => s + signedAmount(t), 0))
+      : 0;
+    let running = previous;
+    const rows = shown.map((t) => {
+      const value = positiveAmount(t.amount), add = t.type === ADD;
+      running = round3(running + signedAmount(t));
+      return { id: t.id, date: dayOf(t), kind: isOpening(t) ? "opening" : add ? "add" : "pay", note: t.note || "", added: add ? value : 0, paid: add ? 0 : value, balance: running };
+    });
+    const sum = (k) => round3(rows.reduce((s, r) => s + r[k], 0));
+    return { start, end, previous, rows, added: sum("added"), paid: sum("paid"), final: running };
+  };
+
   /** مجموع ما للعمال وما عليهم الآن. */
   const workersTotals = (workers = []) =>
     (workers || []).reduce(
@@ -151,5 +175,5 @@
       { owedToWorkers: 0, owedByWorkers: 0 },
     );
 
-  return { ADD, PAY, isOpening, openingOf, withOpening, yearlySheet, sheetRange, shiftSheet, signedAmount, workerBalance, balanceLabel, weekRange, weekDays, addDays, periodSheet, weeklySheet, monthEnd, monthlySheet, monthMovements, workersTotals };
+  return { ADD, PAY, isOpening, openingOf, withOpening, yearlySheet, sheetRange, shiftSheet, signedAmount, workerBalance, balanceLabel, weekRange, weekDays, addDays, periodSheet, weeklySheet, monthEnd, monthlySheet, monthMovements, workersTotals, workerStatement };
 });
