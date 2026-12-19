@@ -2,8 +2,9 @@
   const { useState: y, useEffect: be, useMemo: ke, useRef: ye } = React;
   const __useLayout = React.useLayoutEffect || be; /* قفل التمرير قبل رسم الإطار الأول حتى لا تظهر أي قفزة */
   const FD = window.FactoryDomain;
+  const SAVE = window.FactorySaveState && window.FactorySaveState.store; /* حالة الحفظ المشتركة (src/ui/save-state.js) */
   const __r3 = (v) => Math.round(Number(v || 0) * 1e3) / 1e3; /* تقريب المجاميع المعروضة إلى 3 خانات */
-  if (!FD || !FD.money || !FD.projects || !FD.suppliers || !FD.invoiceNumber || !FD.backup || !FD.workers || !FD.company) {
+  if (!FD || !FD.money || !FD.projects || !FD.suppliers || !FD.invoiceNumber || !FD.backup || !FD.workers || !FD.company || !FD.merge || !FD.period || !FD.attention || !FD.search || !FD.importer || !FD.changes || !window.FactorySaveState || !window.FactoryBack || !window.FactoryUI) {
     const __root = document.getElementById("root");
     if (__root) __root.textContent = "تعذر تحميل ملفات الحسابات (src/domain). تأكد من رفع مجلد src كاملًا مع الموقع.";
     throw new Error("FactoryDomain modules are missing");
@@ -776,7 +777,7 @@
   function __readUiState() {
     try {
       const e = JSON.parse(localStorage.getItem(__uiStateKey) || "{}");
-      const a = ["dashboard", "projects", "invoices", "finance", "accounts", "workers", "inventory", "reports", "personal"];
+      const a = ["dashboard", "projects", "invoices", "finance", "accounts", "workers", "inventory", "reports", "personal", "changes"];
       if (e.section === "attendance") e.section = "workers"; /* تبويب الحضور القديم صار ضمن «العمال» */
       return {
         section: a.includes(e.section) ? e.section : "dashboard",
@@ -1043,72 +1044,14 @@
       t && React.createElement("div", { className: "text-sm mt-1" }, t),
     );
   }
-  function G(e, a = "error") {
+  /* opts.action = { label, run } يضيف زرًا للإشعار (مثل «تراجع»). العرض في src/ui/feedback.js */
+  function G(e, a = "error", opts) {
     window.dispatchEvent(
-      new CustomEvent("factory:toast", { detail: { message: e, type: a } }),
+      new CustomEvent("factory:toast", { detail: { message: e, type: a, ...opts } }),
     );
   }
-  function Ae() {
-    const [e, a] = y([]);
-    return (
-      be(() => {
-        const t = (r) => {
-          const i = ne();
-          (a((d) => {
-            var b, v;
-            return [
-              ...d,
-              {
-                id: i,
-                message:
-                  ((b = r.detail) == null ? void 0 : b.message) ||
-                  "حدث أمر غير متوقع",
-                type: ((v = r.detail) == null ? void 0 : v.type) || "error",
-              },
-            ];
-          }),
-            window.setTimeout(
-              () => a((d) => d.filter((b) => b.id !== i)),
-              4200,
-            ));
-        };
-        return (
-          window.addEventListener("factory:toast", t),
-          () => window.removeEventListener("factory:toast", t)
-        );
-      }, []),
-      React.createElement(
-        "div",
-        {
-          className:
-            "fixed top-4 left-4 right-4 z-[100] flex flex-col items-center gap-2 pointer-events-none",
-          dir: "rtl",
-        },
-        e.map((t) =>
-          React.createElement(
-            "div",
-            {
-              key: t.id,
-              role: "status",
-              className:
-                "pointer-events-auto w-full max-w-md rounded-xl border px-4 py-3 text-sm shadow-lg",
-              style: {
-                background:
-                  t.type === "success" ? "var(--good-bg)" : "var(--warn-bg)",
-                borderColor:
-                  t.type === "success"
-                    ? "var(--good-border)"
-                    : "var(--warn-border)",
-                color:
-                  t.type === "success" ? "var(--success)" : "var(--danger)",
-              },
-            },
-            t.message,
-          ),
-        ),
-      )
-    );
-  }
+  const __feedback = window.FactoryUI.feedback({ React, D, store: SAVE }),
+    Ae = __feedback.Toasts;
   /* ===== سجل مختصر: أحدث 7 ثم «إظهار المزيد» ===== */
   const __MORE_STEP = 7;
   function __useMore(list, resetKey) {
@@ -1136,6 +1079,13 @@
       m.left > 0 && React.createElement("button", { type: "button", className: "more-btn", onClick: m.more }, "إظهار المزيد (", m.left, ")"),
       m.expanded && React.createElement("button", { type: "button", className: "more-btn is-less", onClick: m.less }, "إظهار أقل"),
     );
+  }
+  /* طلب فتح سجل قادم من البحث أو التنبيهات: يُنفَّذ مرة واحدة ثم يُمسح. */
+  function __useOpen(req, kinds, open, done) {
+    be(() => {
+      if (!req || !kinds.includes(req.kind)) return;
+      (open(req.id), done && done());
+    }, [req]);
   }
   /* قفل الحفظ: يمنع تكرار السجل عند ضغط Enter أو الزر مرتين قبل اكتمال الحفظ. */
   function __useLock(fn) {
@@ -1212,6 +1162,7 @@
     full: r,
     disabled: i,
     enter: en,
+    done: dn,
   }) {
     return React.createElement(
       "button",
@@ -1222,7 +1173,7 @@
         disabled: i,
         className:
           "inline-flex items-center justify-center gap-1.5 rounded-lg px-4 py-2 text-sm font-medium text-white transition active:scale-[0.98] disabled:opacity-40 " +
-          (r ? "w-full" : ""),
+          (r ? "w-full" : "") + (dn ? " is-done" : ""),
         style: { background: "var(--accent)" },
       },
       e,
@@ -1293,13 +1244,15 @@
   };
   /* النوافذ تُرسم في body مباشرة: داخل .tab-view كانت ترث حركة ظهور التبويب فتتأخر وتنزلق. */
   const __portal = (node) => (typeof ReactDOM !== "undefined" && ReactDOM.createPortal ? ReactDOM.createPortal(node, document.body) : node);
-  function ce({ title: e, onClose: a, children: t, wide: r }) {
+  let __armBack = () => {}; /* يضبطها التطبيق: تُجهّز زر الرجوع عند فتح نافذة */
+  function ce({ title: e, onClose: a, children: t, wide: r, status: __st }) {
     const __closeRef = ye(a);
     __closeRef.current = a;
     __useLayout(() => {
-      const token = {};
+      const token = { close: () => __closeRef.current() };
       __modalStack.push(token);
       __lockScroll();
+      __armBack();
       const onKey = (b) => {
         if (b.key === "Escape" && __modalStack[__modalStack.length - 1] === token) __closeRef.current();
       };
@@ -1349,6 +1302,7 @@
             },
             e,
           ),
+          __st && React.createElement(__feedback.SaveChip, null),
           React.createElement(
             "button",
             { type: "button", onClick: a, className: "modal-close", "aria-label": "إغلاق" },
@@ -1440,11 +1394,11 @@
     if (!window.__factoryXlsxPromise) {
       window.__factoryXlsxPromise = new Promise((res, rej) => {
         const c = document.createElement("script");
-        c.src = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
+        c.src = "vendor/xlsx-0.18.5.full.min.js";
         c.onload = () => res(window.XLSX);
         c.onerror = () => {
           window.__factoryXlsxPromise = null;
-          rej(new Error("XLSX CDN unavailable"));
+          rej(new Error("XLSX unavailable"));
         };
         document.head.appendChild(c);
       });
@@ -1508,6 +1462,24 @@
     h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
     return s.length + ":" + (h2 >>> 0).toString(36) + (h1 >>> 0).toString(36);
   }
+  /* رسائل الشبكة تأتي بالإنجليزية من المتصفح */
+  const __errText = (er) => {
+    const t = String((er && er.message) || er || "");
+    return /failed to fetch|networkerror|load failed|network request failed|timeout/i.test(t) ? "لا يوجد اتصال بالإنترنت" : /row-level security|permission denied/i.test(t) ? "ليست لديك صلاحية" : t;
+  };
+  /* أحدث نسخة محفوظة في السحابة للسجلات المطلوبة: خريطة "collection\0id" ← السجل. */
+  async function __fetchLatest(client, org, keys) {
+    const by = new Map();
+    keys.forEach(({ collection: c, id: i }) => by.set(c, (by.get(c) || []).concat([String(i)])));
+    const out = new Map();
+    for (const [col, ids] of by)
+      for (let i = 0; i < ids.length; i += 50) {
+        const r = await client.from("app_records").select("id,payload").eq("organization_id", org).eq("collection", col).in("id", ids.slice(i, i + 50));
+        if (r.error) throw r.error;
+        (r.data || []).forEach((x) => out.set(col + "\0" + x.id, { id: x.id, ...(x.payload || {}) }));
+      }
+    return out;
+  }
   /* تحميل كل مجموعة على حدة وبالتوازي (بدل التحميل المتتابع لكل السجلات). */
   async function Lt(e, a) {
     const one = async (col) => {
@@ -1537,6 +1509,8 @@
       [w, x] = y(u),
       h = ye(u),
       __own = ye(new Map()),
+      [__viewer, __setViewer] = y(!1),
+      __viewerRef = ye(!1),
       __remember = (c, A) => {
         try {
           const m = __own.current, key = c + "\0" + A.id, now = Date.now();
@@ -1713,6 +1687,21 @@
         }
       );
     }, [e, r]);
+    /* دور المستخدم: «viewer» للمشاهدة فقط. المنع الحقيقي في قاعدة البيانات، وهنا للتوضيح فقط. */
+    be(() => {
+      if (!de || !e) return undefined;
+      let alive = !0;
+      (async () => {
+        try {
+          const { data: n } = await de.from("organization_members").select("role").eq("organization_id", e);
+          const k = !!(n && n[0] && n[0].role === "viewer");
+          if (alive && k) ((__viewerRef.current = !0), __setViewer(!0));
+        } catch (n) {}
+      })();
+      return () => {
+        alive = !1;
+      };
+    }, [e]);
     const T = (n, k) =>
         k.reduce((j, { collection: I, record: M }) => {
           const s = j[I] || [];
@@ -1723,62 +1712,93 @@
             [I]: g === -1 ? [M, ...s] : s.map((A) => (A.id === M.id ? M : A)),
           };
         }, n),
-      f = async (n, k = {}) => {
+      /* يكتب العمليات بالترتيب. كل تعديل يُدمج على أحدث نسخة محفوظة (src/domain/merge.js) فلا يمسح جهازٌ عمل جهاز آخر.
+         يرجع { ok, error, gone, snap } وsnap = ما قبل كل سجل وما بعده (للتراجع). */
+      __write = (n, k = {}) => {
         const j = new Map();
         n.filter(
           (M) => M && __cols.includes(M.collection) && M.record && M.record.id,
         ).forEach((M) => j.set(`${M.collection}\0${M.record.id}`, M));
         const __queued = Array.from(j.values());
-        return __queued.length
-          ? B(async () => {
-              /* record.__update: تُحسب على أحدث نسخة محفوظة عند وصول دورها، فلا تمسح حركةٌ سريعة حركةً قبلها. */
-              const I = __queued
-                .map((M) => {
-                  if (typeof M.record.__update !== "function") return M;
-                  const cur = (h.current[M.collection] || []).find((A) => A.id === M.record.id);
-                  return cur ? { collection: M.collection, record: { ...M.record.__update(cur), id: cur.id } } : null;
-                })
-                .filter(Boolean);
-              if (!I.length) return !1;
-              if (de && e) {
-                const M = I.filter(({ record: A }) => !A.__deleted).map(({ collection: g, record: A }) => ({
-                  organization_id: e,
-                  collection: g,
-                  id: A.id,
-                  payload: A,
-                }));
-                M.forEach(({ collection: g, payload: A }) => __remember(g, A));
-                const __dels = I.filter(({ record: A }) => A.__deleted).map(({ collection: g, record: A }) => ({ collection: g, id: A.id }));
-                let s;
-                try {
-                  ({ error: s } = await __applyRecords(de, e, M, __dels));
-                } catch (g) {
-                  if ((m(g.message || String(g)), k.throwOnError)) throw g;
-                  return !1;
-                }
-                if (s) {
-                  if ((m(s.message), k.throwOnError)) throw s;
-                  return !1;
-                }
-              } else {
-                const M = T(h.current, I);
-                try {
-                  localStorage.setItem(Te, JSON.stringify(M));
-                } catch (s) {
-                  if (
-                    (m(
-                      "تعذر حفظ البيانات محليًا: " +
-                        (s.message || String(s)),
-                    ),
-                    k.throwOnError)
-                  )
-                    throw s;
-                  return !1;
-                }
+        if (!__queued.length) return Promise.resolve({ ok: !0, snap: [] });
+        return B(async () => {
+          try {
+            const key = (M) => M.collection + "\0" + M.record.id,
+              find = (M) => (h.current[M.collection] || []).find((A) => A.id === M.record.id),
+              edits = __queued.filter((M) => !M.record.__deleted && find(M)),
+              latest = de && e && !k.skipCheck && edits.length ? await __fetchLatest(de, e, edits.map((M) => ({ collection: M.collection, id: M.record.id }))) : null,
+              snap = [];
+            for (const M of __queued) {
+              const cur = find(M);
+              if (M.record.__deleted) {
+                snap.push({ collection: M.collection, id: M.record.id, before: cur || null, after: null });
+                continue;
               }
-              return (S((M) => T(M, I)), m(""), !0);
-            })
-          : !0;
+              if (!cur) {
+                if (typeof M.record.__update === "function" || M.record.__base) return { ok: !1, gone: !0 };
+                snap.push({ collection: M.collection, id: M.record.id, before: null, after: M.record });
+                continue;
+              }
+              const now = latest ? latest.get(key(M)) : cur;
+              if (!now || now.__deleted) {
+                S((A) => ({ ...A, [M.collection]: (A[M.collection] || []).filter((W) => W.id !== M.record.id) }));
+                return { ok: !1, gone: !0 };
+              }
+              let next;
+              if (typeof M.record.__update === "function") next = { ...M.record.__update(now), id: cur.id };
+              else {
+                const { __base, ...mine } = M.record;
+                next = FD.merge.merge(__base || cur, mine, now);
+              }
+              /* عدّاد الفواتير لا ينزل حتى لو سبقنا جهاز آخر */
+              if (M.collection === "meta" && Number(now.lastSerial) > Number(next.lastSerial)) next = now;
+              snap.push({ collection: M.collection, id: cur.id, before: now, after: next });
+            }
+            const I = snap.map(({ collection: g, id: A, after: W }) => ({ collection: g, record: W || { id: A, __deleted: !0 } }));
+            if (de && e) {
+              const M = I.filter(({ record: A }) => !A.__deleted).map(({ collection: g, record: A }) => ({ organization_id: e, collection: g, id: A.id, payload: A }));
+              M.forEach(({ collection: g, payload: A }) => __remember(g, A));
+              const __dels = I.filter(({ record: A }) => A.__deleted).map(({ collection: g, record: A }) => ({ collection: g, id: A.id })),
+                { error: s } = await __applyRecords(de, e, M, __dels);
+              if (s) return { ok: !1, error: __errText(s) };
+            } else localStorage.setItem(Te, JSON.stringify(T(h.current, I)));
+            S((M) => T(M, I));
+            return { ok: !0, snap };
+          } catch (g) {
+            return { ok: !1, error: __errText(g) };
+          }
+        });
+      },
+      __undo = async (snap) => {
+        const ops = snap
+          .map(({ collection: g, id: A, before: W, after: P }) => (!W ? { collection: g, record: { id: A, __deleted: !0 } } : { collection: g, record: P ? { ...W, __base: P } : W }))
+          .filter(({ collection: g, record: A }) => A.__deleted || A.__base || !(h.current[g] || []).some((W) => W.id === A.id));
+        if (await f(ops, { undo: !1 })) G("تم التراجع.", "success");
+      },
+      /* خيارات: undo = نص إشعار التراجع، أو false لمنعه. retry:false = المستدعي يُبقي النموذج مفتوحًا عند الفشل.
+         silent = المستدعي يعرض رسالة الفشل بنفسه. throwOnError + skipCheck = الاستيراد. */
+      f = async (n, k = {}) => {
+        if (__viewerRef.current) {
+          G("حسابك للمشاهدة فقط، ولا يمكنه التعديل.");
+          return !1;
+        }
+        SAVE.begin();
+        const r = await __write(n, k);
+        SAVE.end(r.ok);
+        if (r.ok) {
+          const dels = r.snap.filter((x) => !x.after),
+            label = k.undo != null ? k.undo : dels.length ? "تم حذف " + (FD.changes.SECTIONS[dels[0].collection] || { one: "السجل" }).one : !1;
+          label && G(label, "success", { action: { label: "تراجع", run: () => __undo(r.snap) } });
+          return !0;
+        }
+        if (k.throwOnError) throw new Error(r.error || "السجل لم يعد موجودًا");
+        if (r.gone) G("لم يُحفظ التعديل: هذا السجل حُذف من جهاز آخر.");
+        else if (k.retry !== !1) SAVE.fail({ ops: n, opts: k, error: r.error });
+        else k.silent || G("تعذر الحفظ. تحقق من الاتصال ثم أعد المحاولة.");
+        return !1;
+      },
+      __retryFailed = async () => {
+        for (const x of SAVE.takeFailed()) await f(x.ops, x.opts);
       },
       O = (n, k, j = {}) => f([{ collection: n, record: k }], j),
       C = ({ upserts: n = [], deletes: k = [] }, j = {}) =>
@@ -1792,55 +1812,32 @@
           ],
           j,
         ),
-      q = async (n) => {
-        const k = n.filter((j) => j && __cols.includes(j.collection) && j.id);
-        return k.length
-          ? B(async () => {
-              if (de && e) {
-                let M;
-                try {
-                  ({ error: M } = await __applyRecords(de, e, [], k.map(({ collection: s, id: g }) => ({ collection: s, id: g }))));
-                } catch (s) {
-                  return (m(s.message || String(s)), !1);
-                }
-                if (M) return (m(M.message), !1);
-              } else {
-                const j = { ...h.current };
-                k.forEach(({ collection: I, id: M }) => {
-                  j[I] = (j[I] || []).filter((s) => s.id !== M);
-                });
-                try {
-                  localStorage.setItem(Te, JSON.stringify(j));
-                } catch (I) {
-                  return (
-                    m(
-                      "تعذر حفظ الحذف محليًا: " +
-                        (I.message || String(I)),
-                    ),
-                    !1
-                  );
-                }
-              }
-              return (
-                S((j) => {
-                  const I = { ...j };
-                  return (
-                    k.forEach(({ collection: M, id: s }) => {
-                      I[M] = (I[M] || []).filter((g) => g.id !== s);
-                    }),
-                    I
-                  );
-                }),
-                m(""),
-                !0
-              );
-            })
-          : !0;
-      },
-      F = (n, k) => q([{ collection: n, id: k }]),
+      q = (n, k = {}) => f(n.map(({ collection: I, id: M }) => ({ collection: I, record: { id: M, __deleted: !0 } })), k),
+      F = (n, k, j) => q([{ collection: n, id: k }], j),
       U = () => i((n) => n + 1);
     return {
       ready: d,
+      viewer: __viewer,
+      retryFailed: __retryFailed,
+      /* سجل التغييرات: قراءة فقط من جدول record_changes، الأحدث أولًا */
+      fetchChanges: async ({ action: n, collection: k, recordId: j, q: I, from: M, to: s, before: g, limit: A }) => {
+        if (!de || !e) return { rows: [], error: "السجل يعمل مع السحابة فقط" };
+        try {
+          let W = de.from("record_changes").select("*").eq("organization_id", e);
+          if (n) W = W.eq("action", n);
+          if (k) W = W.eq("collection", k);
+          if (j) W = W.eq("record_id", j);
+          if (I) W = W.ilike("label", "%" + I.replace(/[%_\\]/g, "\\$&") + "%");
+          if (M) W = W.gte("changed_at", M + "T00:00:00+02:00");
+          if (s) W = W.lte("changed_at", s + "T23:59:59.999+02:00");
+          if (g) W = W.lt("id", g);
+          const { data: P, error: L } = await W.order("id", { ascending: !1 }).limit(A);
+          if (L) return { rows: [], error: L.message || String(L), missing: L.code === "PGRST205" || L.code === "42P01" || /could not find the table|does not exist/i.test(String(L.message || "")) };
+          return { rows: P || [] };
+        } catch (W) {
+          return { rows: [], error: W.message || String(W) };
+        }
+      },
       dataLoaded: l,
       usingLocal: v,
       data: w,
@@ -1877,7 +1874,7 @@
             last = null;
           for (let a = 0; a < 3 && !ok; a++) {
             try {
-              await f(parts[i], { throwOnError: !0 });
+              await f(parts[i], { throwOnError: !0, skipCheck: !0, undo: !1 });
               ok = !0;
             } catch (err) {
               last = err;
@@ -2200,22 +2197,13 @@
         loading: i,
         error: b,
         signIn: (m, u) => de.auth.signInWithPassword({ email: m, password: u }),
-        signUp: (m, u, w, x) =>
-          de.auth.signUp({
-            email: m,
-            password: u,
-            options: { data: { organization_name: w, organization_code: x } },
-          }),
         signOut: () => de.auth.signOut(),
       }
     );
   }
   function Dt({ auth: e }) {
-    const [a, t] = y("signin"),
-      [r, i] = y(""),
+    const [r, i] = y(""),
       [d, b] = y(""),
-      [v, o] = y(FD.company.DEFAULT_NAME),
-      [l, c] = y(""),
       [p, m] = y(""),
       [u, w] = y(!1);
     return React.createElement(
@@ -2252,44 +2240,11 @@
         React.createElement(
           "p",
           { className: "text-sm mb-5", style: { color: "var(--text-muted)" } },
-          a === "signin"
-            ? "سجّل الدخول للوصول إلى بيانات الشركة"
-            : "أنشئ حساب الشركة الأول",
+          "سجّل الدخول للوصول إلى بيانات الشركة",
         ),
         React.createElement(
           "div",
           { className: "flex flex-col gap-3", onKeyDown: (ev) => submitOnEnter(ev, "login") },
-          false &&
-            React.createElement(
-              React.Fragment,
-              null,
-              React.createElement(
-                "div",
-                null,
-                React.createElement(
-                  R,
-                  null,
-                  "اسم الشركة",
-                ),
-                React.createElement(E, {
-                  value: v,
-                  onChange: (h) => o(h.target.value),
-                }),
-              ),
-              React.createElement(
-                "div",
-                null,
-                React.createElement(
-                  R,
-                  null,
-                  "رمز الشركة للانضمام (اتركه فارغًا عند إنشاء شركة جديدة)",
-                ),
-                React.createElement(E, {
-                  value: l,
-                  onChange: (h) => c(h.target.value),
-                }),
-              ),
-            ),
           React.createElement(
             "div",
             null,
@@ -2322,21 +2277,11 @@
             K,
             {
               onClick: async () => {
-                if (!r.trim() || d.length < 6 || (false && !v.trim()))
+                if (!r.trim() || d.length < 6)
                   return;
                 (w(!0), m(""));
-                const h =
-                  a === "signin"
-                    ? await e.signIn(r.trim(), d)
-                    : await e.signUp(r.trim(), d, v.trim(), l.trim());
-                (w(!1),
-                  h.error
-                    ? m(h.error.message)
-                    : false &&
-                      !h.data.session &&
-                      m(
-                        "تم إنشاء الحساب. افحص بريدك لتأكيد الحساب ثم سجّل الدخول.",
-                      ));
+                const h = await e.signIn(r.trim(), d);
+                (w(!1), h.error && m(/invalid login/i.test(h.error.message) ? "البريد أو كلمة المرور غير صحيحة." : h.error.message));
               },
               full: !0,
               enter: "login",
@@ -2344,9 +2289,7 @@
             },
             u
               ? "جارٍ التنفيذ..."
-              : a === "signin"
-                ? "تسجيل الدخول"
-                : "إنشاء الحساب",
+              : "تسجيل الدخول",
           ),
           p &&
             React.createElement(
@@ -2359,6 +2302,28 @@
             ),
         ),
       ),
+    );
+  }
+  /* ===== واجهات مستقلة في src/ui (كل ميزة في ملفها) ===== */
+  const __QuickSearch = window.FactoryUI.quickSearch({ React, D, E, Modal: ce, FD }),
+    __Attention = window.FactoryUI.attentionPanel({ React, D, N }),
+    __Period = window.FactoryUI.periodReport({ React, D, E, N, FD, Stat: te, Bars: et, Empty: ae, monthLabel: __monthLabel }),
+    __Import = window.FactoryUI.importDialog({ React, D, K, Modal: ce, FD, loadXlsx: __loadXlsx, toast: G, newId: ne }),
+    __Changes = window.FactoryUI.changes({ React, D, E, Select: me, N, FD, Empty: ae, PageHead, today: Z, timeZone: Ee });
+  /* زر «استيراد من Excel» مع نافذته. save تكتب السجلات في عملية واحدة وترجع نجاحها. */
+  function ImportButton({ kind, existing, transact }) {
+    const [open, setOpen] = y(!1);
+    return React.createElement(
+      React.Fragment,
+      null,
+      React.createElement(he, { onClick: () => setOpen(!0) }, React.createElement(D, { name: "upload", size: 15 }), " استيراد Excel"),
+      open &&
+        React.createElement(__Import, {
+          kind,
+          existing,
+          onClose: () => setOpen(!1),
+          save: (recs) => transact({ upserts: recs.map((record) => ({ collection: kind, record })) }, { retry: !1, silent: !0, undo: "أُضيف " + recs.length + " سجل" }),
+        }),
     );
   }
   function at({
@@ -2379,6 +2344,9 @@
         error: m,
         reload: u,
         importBackup: w,
+        viewer: __viewer,
+        retryFailed: __retryFailed,
+        fetchChanges: __fetchChanges,
       } = It(e),
       {
         projects: x,
@@ -2432,19 +2400,19 @@
     const __serialsDone = ye(!1),
       __lastSerial = FD.invoiceNumber.lastIssuedSerial(v.meta || []);
     be(() => {
-      if (!i || !(d || b) || m || __serialsDone.current) return;
+      if (!i || !(d || b) || m || __viewer || __serialsDone.current) return;
       __serialsDone.current = !0;
       const missing = FD.invoiceNumber.assignMissingSerials(x, __lastSerial),
         top = Math.max(FD.invoiceNumber.maxSerial(x), FD.invoiceNumber.maxSerial(missing));
       const ups = missing.map((p) => ({ collection: "projects", record: p }));
       if (top > __lastSerial) ups.push({ collection: "meta", record: FD.invoiceNumber.counterRecord(top) });
-      if (ups.length) l({ upserts: ups });
+      if (ups.length) l({ upserts: ups }, { retry: !1, silent: !0 });
     }, [i, d, b, m, x]);
     /* العدّاد لا ينزل أبدًا: يلحق بأعلى رقم موجود (بعد استيراد مثلًا) فلا يُعاد رقم حُذف مشروعه. */
     be(() => {
-      if (!i || !(d || b) || m || !__serialsDone.current) return;
+      if (!i || !(d || b) || m || __viewer || !__serialsDone.current) return;
       const top = FD.invoiceNumber.maxSerial(x);
-      if (top > __lastSerial) l({ upserts: [{ collection: "meta", record: FD.invoiceNumber.counterRecord(top) }] });
+      if (top > __lastSerial) l({ upserts: [{ collection: "meta", record: FD.invoiceNumber.counterRecord(top) }] }, { retry: !1, silent: !0 });
     }, [i, d, b, m, x, __lastSerial]);
     /* الهوية: من السجل المحفوظ متى اكتمل التحميل، وقبله من نسخة هذا المتصفح. */
     const __brandRec = FD.company.findRecord(v.meta),
@@ -2454,6 +2422,73 @@
       __applyBrand(brand);
       if (d || b) __rememberBrand(brand);
     }, [brand]);
+    /* فتح سجل من البحث أو التنبيهات: ينتقل للتبويب ويطلب من الصفحة فتح البطاقة مرة واحدة */
+    const [__openReq, __setOpenReq] = y(null),
+      __openSeq = ye(0),
+      [__search, __setSearch] = y(!1),
+      [__rev, __setRev] = y(0),
+      __openRecord = ({ kind: z, id: J }) => {
+        if (z === "page") return U(J);
+        if (z === "project") return j(J);
+        __setOpenReq({ kind: z, id: J, n: ++__openSeq.current });
+        if (z === "customer" || z === "supplier") (n(z + "s"), U("accounts"));
+        else U({ worker: "workers", invoice: "invoices", inventory: "inventory" }[z]);
+      },
+      __clearOpen = () => __setOpenReq(null),
+      __overdueDays = FD.attention.overdueDaysOf(v.meta),
+      __attention = ke(
+        () => (F === "dashboard" ? FD.attention.build({ projects: x, income: B, inventory: S, workers: O, suppliers: f, invoices: h, today: Z(), days: __overdueDays }) : null),
+        [F, x, B, S, O, f, h, __overdueDays],
+      );
+    be(() => {
+      const z = (J) => {
+        if ((J.ctrlKey || J.metaKey) && !J.altKey && !J.shiftKey && J.code === "KeyK") {
+          J.preventDefault();
+          if (!__modalStack.length) __setSearch(!0);
+        }
+      };
+      window.addEventListener("keydown", z);
+      return () => window.removeEventListener("keydown", z);
+    }, []);
+    /* لا تُغلق الصفحة وفيها ما لم يُحفظ */
+    be(() => {
+      const z = (J) => {
+        if (!SAVE.mustWarn()) return;
+        J.preventDefault();
+        J.returnValue = "";
+      };
+      window.addEventListener("beforeunload", z);
+      return () => window.removeEventListener("beforeunload", z);
+    }, []);
+    /* زر الرجوع: النافذة العليا، ثم القوائم، ثم التبويب السابق (src/ui/back-button.js) */
+    const __nav = ye({ list: [], cur: F, back: !1 }),
+      __menuRef = ye(!1);
+    __menuRef.current = s;
+    be(() => {
+      const z = window.FactoryBack.create(window, {
+        canGoBack: () => __modalStack.length > 0 || __menuRef.current || __nav.current.list.length > 0,
+        goBack: () => {
+          if (__modalStack.length) return __modalStack[__modalStack.length - 1].close();
+          if (__menuRef.current) return g(!1);
+          __nav.current.back = !0;
+          U(__nav.current.list.pop());
+        },
+      });
+      __armBack = z.arm;
+      return () => {
+        __armBack = () => {};
+        z.stop();
+      };
+    }, []);
+    be(() => {
+      const z = __nav.current;
+      if (z.cur !== F) {
+        if (!z.back) z.list = z.list.concat([z.cur]).slice(-20);
+        z.back = !1;
+        z.cur = F;
+      }
+      __armBack();
+    }, [F, s]);
     const [__menuPos, __setMenuPos] = y(null);
     be(() => {
       if (!__menuPos) return undefined;
@@ -2611,6 +2646,11 @@
             "سجلي الشخصي",
           icon: "wallet",
         },
+        {
+          key: "changes",
+          label: "سجل التغييرات",
+          icon: "rotate",
+        },
       ];
     return i
       ? !d && m && !b
@@ -2714,6 +2754,13 @@
               React.createElement(
                 "div",
                 { className: "flex flex-col gap-1 overflow-y-auto" },
+                React.createElement(
+                  "button",
+                  { type: "button", className: "side-search", onClick: () => __setSearch(!0), title: "Ctrl+K" },
+                  React.createElement(D, { name: "search", size: 15 }),
+                  React.createElement("span", null, "بحث سريع"),
+                  React.createElement("kbd", null, "Ctrl K"),
+                ),
                 _.map((z) => {
                   const J = F === z.key;
                   return React.createElement(
@@ -3029,9 +3076,14 @@
                 ),
                 React.createElement(
                   "button",
+                  { type: "button", onClick: () => __setSearch(!0), className: "header-search shrink-0 p-2 rounded-lg border", "aria-label": "بحث سريع" },
+                  React.createElement(D, { name: "search", size: 15 }),
+                ),
+                React.createElement(
+                  "button",
                   {
                     onClick: () => W(A === "dark" ? "light" : "dark"),
-                    className: "shrink-0 p-2 rounded-lg border",
+                    className: "header-theme shrink-0 p-2 rounded-lg border",
                     "aria-label":
                       A === "dark"
                         ? "تفعيل الوضع الفاتح"
@@ -3074,6 +3126,8 @@
                   "تعذر مزامنة البيانات: ",
                   m,
                 ),
+              __viewer &&
+                React.createElement("div", { className: "viewer-note", role: "status" }, React.createElement(D, { name: "user", size: 15 }), " حسابك للمشاهدة فقط: يمكنك التصفح والطباعة والتصدير، ولا يُحفظ أي تعديل."),
               React.createElement(BackupReminder, {
                 onBackup: () => Ve(v),
                 hasData: !!d && x.length + h.length + $.length + B.length + T.length + f.length + O.length > 0,
@@ -3097,6 +3151,12 @@
                   goSuppliers: () => { n("suppliers"); U("accounts"); },
                   workersTotals: __wkTotals,
                   goWorkers: () => U("workers"),
+                  attention: React.createElement(__Attention, {
+                    data: __attention,
+                    days: __overdueDays,
+                    onDays: (z) => o("meta", { ...((v.meta || []).find((J) => J.id === FD.attention.SETTINGS_ID) || {}), id: FD.attention.SETTINGS_ID, overdueDays: z }),
+                    onOpen: __openRecord,
+                  }),
                 }),
               F !== "dashboard" &&
                 React.createElement(
@@ -3116,6 +3176,8 @@
                   suppliers: f,
                   transact: l,
                   remove: c,
+                  openReq: __openReq,
+                  onOpened: __clearOpen,
                 }),
               F === "finance" &&
                 React.createElement(Yt, {
@@ -3142,16 +3204,22 @@
                   projects: x,
                   income: B,
                   onOpenProject: (z) => j(z),
+                  openReq: __openReq,
+                  onOpened: __clearOpen,
+                  rev: __rev,
                 }),
               F === "workers" &&
                 React.createElement(Wk, {
                   workers: O,
                   attendance: C,
                   upsert: o,
+                  transact: l,
                   remove: c,
+                  openReq: __openReq,
+                  onOpened: __clearOpen,
                 }),
               F === "inventory" &&
-                React.createElement(sa, { inventory: S, upsert: o, remove: c }),
+                React.createElement(sa, { inventory: S, upsert: o, transact: l, remove: c }),
               F === "reports" &&
                 React.createElement(aa, {
                   month: P,
@@ -3168,13 +3236,16 @@
                 }),
               F === "personal" &&
                 React.createElement(ra, { data: q, upsert: o, remove: c }),
+              F === "changes" && React.createElement(__Changes.ChangesPage, { fetchChanges: __fetchChanges }),
                 ),
             ),
             Ne &&
               React.createElement(Qt, {
+                key: Ne.id + "|" + __rev,
                 project: Ne,
+                fetchChanges: __fetchChanges,
                 onClose: () => j(null),
-                onSave: (z) => o("projects", z),
+                onSave: (z, J) => o("projects", z, J),
                 onDeletePayment: (z, J) => {
                   const ve = z.paymentId || z.id,
                     le = B.filter(
@@ -3185,7 +3256,7 @@
                   l({
                     upserts: [{ collection: "projects", record: J }],
                     deletes: le,
-                  });
+                  }, { undo: "حُذفت الدفعة" });
                 },
                 onDelete: () => {
                   if (FD.projects.projectDeleteBlockers(Ne, B).length) return;
@@ -3224,7 +3295,7 @@
               React.createElement(CompanySettings, {
                 record: __brandRec,
                 onClose: () => __setBrandOpen(!1),
-                onSave: (rec) => o("meta", rec),
+                onSave: (rec) => o("meta", rec, { retry: !1 }),
               }),
             I &&
               React.createElement(qt, {
@@ -3246,11 +3317,25 @@
                   }));
                   (await l({
                     upserts: [{ collection: "projects", record: z }, { collection: "meta", record: FD.invoiceNumber.counterRecord(z.invoiceSerial) }, ...J],
-                  })) && (M(!1), j(z.id));
+                  }, { retry: !1 })) && (M(!1), j(z.id));
                 },
                 customers: T,
                 upsert: o,
               }),
+            __search &&
+              React.createElement(__QuickSearch, {
+                data: v,
+                pages: _,
+                onOpen: __openRecord,
+                onClose: () => __setSearch(!1),
+              }),
+            React.createElement(__feedback.SaveBar, {
+              onRetry: __retryFailed,
+              onDiscard: () => {
+                SAVE.takeFailed();
+                __setRev((z) => z + 1);
+              },
+            }),
           )
       : React.createElement(
           "div",
@@ -3287,6 +3372,7 @@
     goSuppliers: goSup,
     workersTotals: wkT = { owedToWorkers: 0, owedByWorkers: 0 },
     goWorkers: goWk,
+    attention: __att,
   }) {
     const S_NEW = "جديد",
       S_PROG = "قيد التنفيذ",
@@ -3558,6 +3644,7 @@
           }),
         ),
       ),
+      __att,
       panel(
         null,
         React.createElement(
@@ -4795,41 +4882,61 @@
     customers: b,
     upsertCustomer: v,
     income: o = [],
+    fetchChanges: __fetchChanges,
   }) {
     const [l, c] = y("info"),
       [p, m] = y(e),
       [u, w] = y(!1),
       [x, h] = y(null),
       $ = ye(null),
-      B = ye(null);
-    be(() => m(e), [e.id]);
+      B = ye(null),
+      /* النسخة التي بُنيت عليها تعديلات هذه النافذة؛ يُدمج عليها كل ما يصل من جهاز آخر */
+      __base = ye(e),
+      __tok = ye({}),
+      __optsRef = ye(void 0),
+      __save = ye(t);
+    __save.current = t;
+    be(() => {
+      const old = __base.current;
+      if (old === e) return;
+      __base.current = e;
+      m((cur) => FD.merge.merge(old, cur, e));
+      if (B.current) B.current = FD.merge.merge(old, B.current, e);
+    }, [e]);
     const __delBlock = FD.projects.projectDeleteBlockers(p, o);
     const S = () => {
         ($.current && clearTimeout($.current),
           ($.current = null),
-          (B.current = null));
+          (B.current = null),
+          (__optsRef.current = void 0),
+          SAVE.setDirty(__tok.current, !1));
       },
       T = () => {
-        const s = B.current;
-        (S(), s && t(s));
-      };
-    be(
-      () => () => {
-        ($.current && clearTimeout($.current), B.current && t(B.current));
+        const s = B.current,
+          g = __optsRef.current;
+        (S(), s && __save.current({ ...s, __base: __base.current }, g));
       },
-      [],
-    );
-    const f = (s) => {
-        const g = { ...p, ...s };
-        (m(g),
-          (B.current = g),
-          $.current && clearTimeout($.current),
-          ($.current = setTimeout(() => {
-            const A = B.current;
-            ((B.current = null), ($.current = null), A && t(A));
-          }, 650)));
+      __flush = ye(T);
+    __flush.current = T;
+    be(() => {
+      /* إخفاء الصفحة أو الانتقال لتطبيق آخر في الهاتف: أرسل ما كُتب فورًا */
+      const s = () => document.hidden && __flush.current();
+      document.addEventListener("visibilitychange", s);
+      return () => (document.removeEventListener("visibilitychange", s), __flush.current(), SAVE.setDraft(__tok.current, !1));
+    }, []);
+    /* الكتابة في الحقول تنتظر 0.65 ثانية ثم تُحفظ. مع opts (كيل، بضاعة، زر) يُحفظ فورًا. */
+    const f = (s, opts) => {
+        const g = { ...(B.current || p), ...s };
+        (m(g), (B.current = g), $.current && clearTimeout($.current));
+        if (opts) {
+          __optsRef.current = opts;
+          return T();
+        }
+        (SAVE.setDirty(__tok.current, !0), ($.current = setTimeout(() => __flush.current(), 650)));
       },
+      __mayLeave = () => !SAVE.hasDraft() || (window.confirm("كتبت كيلًا ولم تضغط «حفظ الكيل». هل تريد تركه؟") && (SAVE.clearDrafts(), !0)),
       O = () => {
+        if (!__mayLeave()) return;
         (T(), a());
       },
       C = () => {
@@ -4839,7 +4946,7 @@
       F = $e(p, o),
       U = (s) => {
         const g = { ...p, payments: [s, ...(p.payments || [])] };
-        (S(), m(g), d(g, s));
+        (S(), m(g), d({ ...g, __base: __base.current }, s));
       },
       X = (s) => {
         const g = s.paymentId || s.id,
@@ -4849,13 +4956,13 @@
               (W) => (W.paymentId || W.id) !== g,
             ),
           };
-        (S(), m(A), i(s, A), h(null));
+        (S(), m(A), i(s, { ...A, __base: __base.current }), h(null));
       },
       n = (s, g) =>
         f({
           waivedAmount: Math.min(q.cost, Number(p.waivedAmount || 0) + s),
           waiveNote: g || p.waiveNote || "",
-        }),
+        }, {}),
       k =
         q.remaining > 0
           ? "الباقي"
@@ -4882,6 +4989,7 @@
         title: `مشروع — ${p.customerName}`,
         onClose: O,
         wide: !0,
+        status: !0,
       },
       React.createElement(
         "div",
@@ -4902,12 +5010,17 @@
             l: "المكاييل",
             icon: "ruler",
           },
+          {
+            k: "log",
+            l: "السجل",
+            icon: "rotate",
+          },
         ].map((s) =>
           React.createElement(
             "button",
             {
               key: s.k,
-              onClick: () => c(s.k),
+              onClick: () => s.k !== l && __mayLeave() && c(s.k),
               className:
                 "text-xs px-3 py-2 rounded-lg border flex items-center gap-1.5 transition",
               style:
@@ -5261,7 +5374,7 @@
                   f({
                     status: "مكتمل",
                     completedAt: Z(),
-                  }),
+                  }, {}),
               },
               React.createElement(D, { name: "check", size: 16 }),
               " إنهاء المشروع يدويًا",
@@ -5271,7 +5384,7 @@
             remaining: q.remaining,
             waived: q.waived,
             onApply: n,
-            onReset: () => f({ waivedAmount: 0, waiveNote: "" }),
+            onReset: () => f({ waivedAmount: 0, waiveNote: "" }, { undo: "أُلغي التغاضي" }),
           }),
           React.createElement(
             "div",
@@ -5306,6 +5419,7 @@
         ),
       l === "items" && React.createElement(Vt, { project: p, update: f }),
       l === "measure" && React.createElement(Gt, { project: p, update: f }),
+      l === "log" && React.createElement(__Changes.RecordChanges, { fetchChanges: __fetchChanges, collection: "projects", recordId: p.id }),
     );
   }
   function Jt({ project: e, onAdd: a }) {
@@ -5441,13 +5555,13 @@
         (e.status === "جديد" &&
           ($.status =
             "قيد التنفيذ"),
-          a($),
+          a($, {}),
           d(""),
           v(""),
           __focusIn(__box, "[data-f=name]"));
       },
       w = (h) => {
-        (a({ items: m.filter(($) => $.id !== h) }), p(null));
+        (a({ items: m.filter(($) => $.id !== h) }, { undo: "حُذفت حركة البضاعة" }), p(null));
       },
       x = {
         إرسال: { icon: "truck", fg: "var(--success)" },
@@ -5627,6 +5741,7 @@
       [b, v] = y(null),
       [o, l] = y(null),
       [__mDate, __setMDate] = y(() => Z()),
+      __tok = ye({}),
       c = e.measurements || [],
       p = (S, T) => d((f) => f.map((O, C) => (C === S ? pt(O, T) : O))),
       m = () =>
@@ -5675,7 +5790,8 @@
           e.status !== "مكتمل" &&
           ((O.status = "مكتمل"),
           (O.completedAt = e.completedAt || f.date)),
-          a(O),
+          SAVE.setDraft(__tok.current, !1),
+          a(O, {}),
           r(""),
           __setMDate(Z()),
           d([
@@ -5719,8 +5835,12 @@
           ]));
       },
       B = (S) => {
-        (a({ measurements: c.filter((T) => T.id !== S) }), v(null));
+        (a({ measurements: c.filter((T) => T.id !== S) }, { undo: "حُذف الكيل" }), v(null), o === S && $());
       };
+    /* بيانات مكتوبة ولم تُحفظ: تنبيه قبل إغلاق النافذة أو الصفحة */
+    const __draft = !!(t.trim() || i.some((S) => S.quantity !== "" || S.unitPrice !== "" || S.total !== ""));
+    be(() => SAVE.setDraft(__tok.current, __draft), [__draft]);
+    be(() => () => SAVE.setDraft(__tok.current, !1), []);
     return React.createElement(
       "div",
       { className: "flex flex-col gap-4" },
@@ -5733,14 +5853,15 @@
         },
         React.createElement(
           "div",
-          { className: "grid grid-cols-2 gap-2" },
+          { className: "measure-head" },
           React.createElement(
             "div",
             null,
             React.createElement(
               R,
               null,
-              "اسم العامل (الذي كال العمل)",
+              "اسم العامل",
+              React.createElement("span", { className: "measure-hint" }, " (الذي كال العمل)"),
             ),
             React.createElement(E, {
               value: t,
@@ -5901,26 +6022,25 @@
                 },
                 React.createElement(
                   "div",
-                  { className: "flex items-center justify-between mb-2" },
+                  { className: "flex items-center justify-between gap-2 mb-2" },
                   React.createElement(
                     "div",
                     {
                       className:
-                        "text-sm font-medium flex items-center gap-1.5",
+                        "measure-who text-sm font-medium flex items-center",
                       style: { color: "var(--text-body)" },
                     },
-                    React.createElement(D, { name: "user", size: 13 }),
-                    " ",
-                    S.workerName,
                     React.createElement(
                       "span",
-                      { style: { color: "var(--text-muted)" } },
-                      "\xB7",
+                      { className: "measure-name flex items-center gap-1.5" },
+                      React.createElement(D, { name: "user", size: 13 }),
+                      " ",
+                      React.createElement("span", null, S.workerName),
                     ),
                     React.createElement(
                       "span",
                       {
-                        className: "font-normal flex items-center gap-1",
+                        className: "measure-when font-normal flex items-center gap-1",
                         style: { color: "var(--text-muted)" },
                       },
                       React.createElement(D, { name: "calendar", size: 11 }),
@@ -5935,7 +6055,7 @@
                       })
                     : React.createElement(
                         "div",
-                        { className: "flex items-center gap-3" },
+                        { className: "flex items-center gap-3 shrink-0" },
                         React.createElement(
                           "button",
                           {
@@ -6018,6 +6138,8 @@
     suppliers: t,
     transact: r,
     remove: i,
+    openReq: __openReq,
+    onOpened: __onOpened,
   }) {
     const [d, b] = y(!1),
       [v, o] = y(null),
@@ -6028,6 +6150,7 @@
       [$, B] = y(null),
       [S, T] = y(null),
       f = oe(p),
+      __opened = __useOpen(__openReq, ["invoice"], T, __onOpened),
       __supMap = FD.suppliers.supplierColorMap(e),
       __supColor = (n) => {
         const i = FD.suppliers.supplierColorIndex(n, __supMap);
@@ -6149,7 +6272,7 @@
             k.push({ collection: "suppliers", record: $t(g, s) });
           }
         }
-        const j = await r({ upserts: k });
+        const j = await r({ upserts: k }, { retry: !1 });
         return (j && o(null), j);
       };
     return React.createElement(
@@ -6943,8 +7066,10 @@
       T = Ie(t, a),
       [mo, setMo] = y(() => re(Z())),
       [scope, setScope] = y("month"),
-      O = [...(l === "expenses" ? e : S)].filter((k) => scope === "all" || re(k.date) === mo).sort(wt),
-      pg = __usePaged(O, 15, l + "|" + mo + "|" + scope),
+      [pr, setPr] = y(() => ({ key: "30d", ...FD.period.rangeOf("30d", Z()) })),
+      __range = FD.period.rangeOf("custom", Z(), pr),
+      O = [...(l === "expenses" ? e : S)].filter((k) => scope === "all" || (scope === "period" ? FD.period.inRange(k.date, __range) : re(k.date) === mo)).sort(wt),
+      pg = __usePaged(O, 15, l + "|" + mo + "|" + scope + "|" + __range.from + __range.to),
       dayTot = O.reduce((n, k) => {
         if (l === "income" && k.includeInIncome === !1) return n;
         const j = String(k.date || "").slice(0, 10) || "unknown";
@@ -7002,7 +7127,7 @@
           }
         }
         k.push({ collection: "income", record: n });
-        const I = await v({ upserts: k });
+        const I = await v({ upserts: k }, { retry: !1 });
         return (I && (h(null), m(!1)), I);
       },
       X = (n) => {
@@ -7020,7 +7145,7 @@
               },
             });
         }
-        return v({ upserts: k, deletes: [{ collection: "income", id: n.id }] });
+        return v({ upserts: k, deletes: [{ collection: "income", id: n.id }] }, { undo: "حُذف الوارد" });
       };
     return React.createElement(
       "div",
@@ -7063,9 +7188,14 @@
           "div",
           { className: "seg" },
           segBtn("month", __monthLabel(mo), scope, setScope),
+          segBtn("period", "فترة", scope, setScope),
           segBtn("all", "كل الأشهر", scope, setScope),
         ),
       ),
+      scope === "period" && React.createElement(__Period.PeriodPicker, { value: pr, onChange: setPr, today: Z() }),
+      scope !== "month" &&
+        O.length > 0 &&
+        React.createElement("div", { className: "period-total" }, O.length, l === "expenses" ? " مصروف" : " وارد", " · المجموع ", React.createElement("b", null, N([...dayTot.values()].reduce((n, k) => __r3(n + k), 0)))),
       O.length === 0
         ? React.createElement(ae, {
             icon: "wallet",
@@ -7601,6 +7731,9 @@
     projects: l,
     income: c,
     onOpenProject: p,
+    openReq: __openReq,
+    onOpened: __onOpened,
+    rev: __rev = 0,
   }) {
     const m = {
         customers: {
@@ -7660,6 +7793,9 @@
         projects: l,
         income: c,
         onOpenProject: p,
+        openReq: __openReq,
+        onOpened: __onOpened,
+        rev: __rev,
       }),
     );
   }
@@ -7677,10 +7813,14 @@
     projects: l,
     income: c,
     onOpenProject: p,
+    openReq: __openReq,
+    onOpened: __onOpened,
+    rev: __rev = 0,
   }) {
     const [m, u] = y(""),
       [w, x] = y(!1),
       [h, $] = y(null),
+      __opened = __useOpen(__openReq, [e.slice(0, -1)], $, __onOpened),
       B = i.filter((C) => !m || C.name.includes(m)).sort((x1, x2) => String(x1.name || "").localeCompare(String(x2.name || ""), "ar")),
       pg = __usePaged(B, 12, m),
       S = i.find((C) => C.id === h),
@@ -7701,7 +7841,7 @@
                   (!C.customerId && oe(C.customerName) === oe(S.name))),
           )
         : [],
-      O = (C) => {
+      O = (C, __opts) => {
         const q = [{ collection: r, record: C }];
         return (
           e === "customers" &&
@@ -7719,7 +7859,7 @@
                   record: { ...F, customerName: C.name },
                 }),
               ),
-          v({ upserts: q })
+          v({ upserts: q }, __opts)
         );
       };
     return React.createElement(
@@ -7752,6 +7892,7 @@
             },
           }),
         ),
+        React.createElement(ImportButton, { kind: r, existing: i, transact: v }),
         React.createElement(
           K,
           { onClick: () => x(!0) },
@@ -7858,6 +7999,7 @@
         ),
       S &&
         React.createElement(ea, {
+          key: S.id + "|" + __rev,
           contact: S,
           label: a,
           icon: t,
@@ -8007,35 +8149,46 @@
       [__gpNote, __setGpNote] = y(""),
       [__gpDel, __setGpDel] = y(null),
       [__gpSel, __setGpSel] = y([]),
-      __txBox = ye(null);
-    be(() => u(e), [e.id]);
+      __txBox = ye(null),
+      __base = ye(e),
+      __tok = ye({}),
+      __save = ye(b);
+    __save.current = b;
+    be(() => {
+      const old = __base.current;
+      if (old === e) return;
+      __base.current = e;
+      u((cur) => FD.merge.merge(old, cur, e));
+      if (I.current) I.current = FD.merge.merge(old, I.current, e);
+    }, [e]);
     const M = () => {
         (j.current && clearTimeout(j.current),
           (j.current = null),
-          (I.current = null));
+          (I.current = null),
+          SAVE.setDirty(__tok.current, !1));
       },
       s = () => {
         const _ = I.current;
-        (M(), _ && b(_));
-      };
-    be(
-      () => () => {
-        (j.current && clearTimeout(j.current), I.current && b(I.current));
+        (M(), _ && __save.current({ ..._, __base: __base.current }));
       },
-      [],
-    );
-    const g = (_, z = !1) => {
-        const J = { ...m, ..._ };
+      __flush = ye(s);
+    __flush.current = s;
+    be(() => {
+      const _ = () => document.hidden && __flush.current();
+      document.addEventListener("visibilitychange", _);
+      return () => (document.removeEventListener("visibilitychange", _), __flush.current());
+    }, []);
+    /* z: احفظ فورًا وأرجع نجاح الحفظ. opts تمر لطبقة البيانات (نص التراجع). */
+    const g = (_, z = !1, opts) => {
+        const J = { ...(I.current || m), ..._ };
         if ((u(J), z)) {
-          (M(), b(J));
-          return;
+          M();
+          return Promise.resolve(__save.current({ ...J, __base: __base.current }, opts));
         }
         ((I.current = J),
+          SAVE.setDirty(__tok.current, !0),
           j.current && clearTimeout(j.current),
-          (j.current = setTimeout(() => {
-            const ve = I.current;
-            ((I.current = null), (j.current = null), ve && b(ve));
-          }, 650)));
+          (j.current = setTimeout(() => __flush.current(), 650)));
       },
       A = () => {
         (s(), d());
@@ -8086,10 +8239,10 @@
           amount: Number(B),
           note: T.trim(),
         };
-        (g({ transactions: [_, ...L] }, !0), S(""), f(""), __setTxDate(Z()), __focusIn(__txBox, "input[type=number]"), G("تم تسجيل الحركة.", "success"));
+        (g({ transactions: [_, ...L] }, !0), S(""), f(""), __setTxDate(Z()), __focusIn(__txBox, "input[type=number]"));
       },
       Xe = (_) => {
-        (g({ transactions: L.filter((z) => z.id !== _) }, !0), C(null));
+        (g({ transactions: L.filter((z) => z.id !== _) }, !0, { undo: "حُذفت الحركة" }), C(null));
       },
       Ne = () => {
         if (!H(q)) {
@@ -8110,16 +8263,19 @@
             supplierPayment: !0,
             allocations: At(m, r, _),
           };
-        (g({ transactions: [z, ...L] }, !0),
+        (g({ transactions: [z, ...L] }, !0).then(
+          (ok) =>
+            ok &&
+            G(
+              z.allocations.length
+                ? "تم تسجيل السداد وتوزيعه على أقدم الفواتير."
+                : "تم تسجيل السداد كرصيد لنا عند المورد.",
+              "success",
+            ),
+        ),
           F(""),
           k(""),
-          X(Z()),
-          G(
-            z.allocations.length
-              ? "تم تسجيل السداد وتوزيعه على أقدم الفواتير."
-              : "تم تسجيل السداد كرصيد لنا عند المورد.",
-            "success",
-          ));
+          X(Z()));
       };
     const __gpEligible = o != null ? FD.projects.payableProjects(m, o, l) : [],
       __gpSelected = __gpSel.filter((id) => __gpEligible.some((x) => x.project.id === id)),
@@ -8130,21 +8286,21 @@
         return;
       }
       const out = FD.projects.buildGeneralPayment({ customer: m, amount: __gpAmt, date: Be(__gpDate), note: __gpNote, projectIds: __gpSelected, projects: o || [], income: l, newId: ne });
-      __applyBatch({ upserts: out.upserts });
+      const __saved = Promise.resolve(__applyBatch({ upserts: out.upserts }));
       __setGpAmt("");
       __setGpNote("");
       __setGpDate(Le());
       __setGpSel([]);
-      G(
+      __saved.then((ok) => ok && G(
         out.parts.length
           ? "تم تسجيل السداد العام: وُزّع " + N(out.total - out.surplus) + " على " + out.parts.length + " مشروع" + (out.surplus > 0 ? " وأُضيف " + N(out.surplus) + " لرصيد العميل." : ".")
           : "تم تسجيل السداد العام وإضافته إلى الواردات.",
         "success",
-      );
+      ));
     };
     return React.createElement(
       ce,
-      { title: m.name, onClose: A, wide: !0 },
+      { title: m.name, onClose: A, wide: !0, status: !0 },
       React.createElement(
         "div",
         { className: "flex flex-col gap-4" },
@@ -9043,7 +9199,7 @@
       },
       [save, busy] = __useLock(async () => {
         if (!name.trim()) return G("أدخل اسم الشركة.");
-        if (!(await onSave(C.companyRecord({ name, desc, logo })))) return G("تعذر حفظ بيانات الشركة. تحقق من الاتصال ثم أعد المحاولة.");
+        if (!(await onSave(C.companyRecord({ name, desc, logo })))) return;
         G("تم حفظ بيانات الشركة وتطبيقها على كل الصفحات والمطبوعات.", "success");
         onClose();
       });
@@ -9129,7 +9285,7 @@
     XLSX.utils.book_append_sheet(wb, ws, K0.name);
     XLSX.writeFile(wb, K0.name.replace(" ", "-") + "-للعمال-" + (kind === "week" ? sheet.start : kind === "month" ? sheet.start.slice(0, 7) : sheet.start.slice(0, 4)) + ".xlsx");
   }
-  function Wk({ workers: e, attendance: a, upsert: t, remove: r }) {
+  function Wk({ workers: e, attendance: a, upsert: t, transact: __tr, remove: r, openReq: __openReq, onOpened: __onOpened }) {
     const W = FD.workers,
       [sec, setSec] = y(() => {
         try { return sessionStorage.getItem(__wkSecKey) === "attendance" ? "attendance" : "list"; } catch (z) { return "list"; }
@@ -9147,6 +9303,7 @@
       list = e.filter((w) => !qq || oe(w.name).includes(qq)).sort((x1, x2) => String(x1.name || "").localeCompare(String(x2.name || ""), "ar")),
       pg = __usePaged(list, 12, q),
       open = e.find((w) => w.id === openId);
+    __useOpen(__openReq, ["worker"], (id) => (setSec("list"), setOpenId(id)), __onOpened);
     be(() => {
       try { sessionStorage.setItem(__wkSecKey, sec); } catch (z) {}
       window.scrollTo(0, 0);
@@ -9170,6 +9327,7 @@
             ),
           ),
         ),
+        sec === "list" && React.createElement(ImportButton, { kind: "workers", existing: e, transact: __tr }),
         sec === "list" &&
           React.createElement(K, { onClick: () => setAdding(!0) }, React.createElement(D, { name: "plus", size: 16 }), " إضافة عامل"),
       ),
@@ -9253,7 +9411,7 @@
           balance: bal.get(open.id) || 0,
           existing: e.filter((w) => w.id !== open.id),
           onClose: () => setOpenId(null),
-          onSave: (rec) => t("workers", rec),
+          onSave: (rec, opts) => t("workers", rec, { retry: !1, ...opts }),
           onDelete: () => { (r("workers", open.id), setOpenId(null)); },
         }),
       sheetKind && React.createElement(WkSheet, { key: sheetKind, kind: sheetKind, workers: e, attendance: a, onClose: () => setSheetKind(null) }),
@@ -9277,12 +9435,11 @@
       [pending, setPending] = y(0),
       __box = ye(null),
       /* كل تعديل دالة تُطبَّق على أحدث سجل للعامل عند وصول دورها في الحفظ */
-      save = async (update) => {
+      [saved, setSaved] = y(0),
+      save = async (update, opts) => {
         setPending((n) => n + 1);
         try {
-          const ok = await t({ id: e.id, __update: update });
-          if (!ok) G("تعذر الحفظ. تحقق من الاتصال ثم أعد المحاولة.");
-          return ok;
+          return await t({ id: e.id, __update: update }, opts);
         } finally {
           setPending((n) => n - 1);
         }
@@ -9313,7 +9470,7 @@
           const old = cur.transactions || [];
           return { ...cur, transactions: eid ? old.map((p) => (p.id === eid ? { ...p, ...rec } : p)) : [rec, ...old] };
         }).then((ok) => {
-          if (ok) return G("تم حفظ الحركة.", "success");
+          if (ok) return setSaved((n) => n + 1); /* التأكيد على الزر نفسه وفي رأس النافذة، بلا إشعار يغطي زر الإغلاق */
           /* فشل الحفظ: أعد ما كتبه المستخدم إن لم يبدأ حركة أخرى */
           const el = __box.current && __box.current.querySelector("input[type=number]");
           if (el && el.value === "") (setEditId(eid), setKind(rec.type), setAmount(String(rec.amount)), setDate(rec.date), setNote(rec.note));
@@ -9341,9 +9498,14 @@
           React.createElement(D, { name: ic, size: 15 }),
           lb,
         );
+    be(() => {
+      if (!saved) return undefined;
+      const z = window.setTimeout(() => setSaved(0), 1800);
+      return () => window.clearTimeout(z);
+    }, [saved]);
     return React.createElement(
       ce,
-      { title: e.name, onClose: a },
+      { title: e.name, onClose: a, status: !0 },
       React.createElement(
         "div",
         { className: "flex flex-col gap-4" },
@@ -9408,7 +9570,7 @@
             ),
             opening &&
               (delOp
-                ? React.createElement(ge, { label: "حذف الرصيد الافتتاحي؟", onConfirm: () => { (save((cur) => ({ ...cur, transactions: W.withOpening(cur.transactions, null) })), setOp(null)); }, onCancel: () => setDelOp(!1) })
+                ? React.createElement(ge, { label: "حذف الرصيد الافتتاحي؟", onConfirm: () => { (save((cur) => ({ ...cur, transactions: W.withOpening(cur.transactions, null) }), { undo: "حُذف الرصيد الافتتاحي" }), setOp(null)); }, onCancel: () => setDelOp(!1) })
                 : React.createElement("button", { type: "button", className: "text-xs flex items-center gap-1 self-start", style: { color: "var(--danger)" }, onClick: () => setDelOp(!0) }, React.createElement(D, { name: "trash", size: 13 }), " حذف الرصيد الافتتاحي")),
           ),
         info &&
@@ -9440,7 +9602,7 @@
           React.createElement(
             "div",
             { className: "flex gap-2" },
-            React.createElement(K, { onClick: submit, full: !0, disabled: !H(amount), enter: "worker-tx" }, editId ? "حفظ التعديل" : kind === W.ADD ? "إضافة لرصيده" : "صرف للعامل"),
+            React.createElement(K, { onClick: submit, full: !0, disabled: !H(amount), enter: "worker-tx", done: saved > 0 && amount === "" }, saved > 0 && amount === "" ? "✓ تم حفظ الحركة" : editId ? "حفظ التعديل" : kind === W.ADD ? "إضافة لرصيده" : "صرف للعامل"),
             editId && React.createElement("button", { type: "button", onClick: reset, className: "text-sm px-3 rounded-lg border", style: { borderColor: "var(--card-border)", color: "var(--text-body)" } }, "إلغاء"),
           ),
         ),
@@ -9473,7 +9635,7 @@
                       { className: "flex items-center gap-2 shrink-0" },
                       React.createElement("span", { className: "font-semibold text-sm", style: { color: add ? "var(--success)" : "var(--danger)" } }, add ? "+" : "−", N(p.amount)),
                       delTx === p.id
-                        ? React.createElement(ge, { onConfirm: () => { (save((cur) => ({ ...cur, transactions: (cur.transactions || []).filter((z) => z.id !== p.id) })), setDelTx(null), editId === p.id && reset()); }, onCancel: () => setDelTx(null) })
+                        ? React.createElement(ge, { onConfirm: () => { (save((cur) => ({ ...cur, transactions: (cur.transactions || []).filter((z) => z.id !== p.id) }), { undo: "حُذفت الحركة" }), setDelTx(null), editId === p.id && reset()); }, onCancel: () => setDelTx(null) })
                         : React.createElement(
                             React.Fragment,
                             null,
@@ -9918,7 +10080,8 @@
     suppliers: l,
     downloadsNs: c,
   }) {
-    const p = (s, g) => s.filter((A) => re(A[g || "date"]) === e),
+    const [__mode, __setMode] = y("month"),
+      p = (s, g) => s.filter((A) => re(A[g || "date"]) === e),
       m = Ie(t, d),
       u = p(m),
       w = p(i),
@@ -10020,9 +10183,25 @@
       k = X.reduce((s, g) => __r3(s + g.total), 0),
       j = n.reduce((s, g) => __r3(s + g.total), 0),
       I = l.reduce((s, g) => __r3(s + Se(g, r).credit), 0);
+    const __modes = React.createElement(
+      "div",
+      { className: "seg", role: "tablist" },
+      [["month", "تقرير شهر"], ["period", "تقرير فترة"]].map(([s, g]) =>
+        React.createElement("button", { key: s, type: "button", className: "seg-btn" + (__mode === s ? " is-active" : ""), onClick: () => __setMode(s) }, g),
+      ),
+    );
+    if (__mode === "period")
+      return React.createElement(
+        "div",
+        { className: "flex flex-col gap-5" },
+        React.createElement(PageHead, { title: "تقرير فترة", sub: "الواردات والمصاريف والفواتير المدفوعة بين أي تاريخين" }),
+        __modes,
+        React.createElement(__Period.PeriodReport, { income: m, expenses: i, invoices: r, suppliers: l, today: Z() }),
+      );
     return React.createElement(
       "div",
       { className: "flex flex-col gap-5" },
+      __modes,
       React.createElement(
         "div",
         { className: "flex items-center justify-between flex-wrap gap-3" },
@@ -10563,6 +10742,7 @@
           "مستحقات العملاء تشمل الرصيد اليدوي + باقي كل مشاريعهم غير المسددة بالكامل. هذه الأرقام لحظية (حتى اليوم) وليست خاصة بالشهر المختار فقط.",
         ),
       ),
+      React.createElement(__Period.MonthlyChart, { endMonth: e, income: m, expenses: i, invoices: r, suppliers: l, onMonth: a }),
       React.createElement(
         "div",
         { className: "grid lg:grid-cols-2 gap-4" },
@@ -11033,7 +11213,7 @@
       ),
     );
   }
-  function sa({ inventory: e, upsert: a, remove: t }) {
+  function sa({ inventory: e, upsert: a, transact: __tr, remove: t }) {
     const [r, i] = y(!1),
       [d, b] = y(null),
       [v, o] = y({}),
@@ -11097,6 +11277,7 @@
             "بضاعة مخزّنة في المكتب ومتابعة نقصها",
           ),
         ),
+        React.createElement(ImportButton, { kind: "inventory", existing: e, transact: __tr }),
         React.createElement(
           K,
           { onClick: () => i(!0) },

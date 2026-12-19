@@ -1557,3 +1557,164 @@ input[type="date"], input[type="datetime-local"], input[type="month"] { height: 
   .statement-box th, .statement-box td { padding: 7px 3px; font-size: 11px; }
   .statement-box td.is-text { min-width: 64px; }
 }
+
+/* ===== تبويب المكاييل: اسم العامل وتاريخ الكيل على خط واحد وبمقاس واحد في كل الشاشات ===== */
+.measure-head { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: end; }
+.measure-head input { height: calc(2.25rem + 2px); min-width: 0; max-width: 100%; margin: 0; }
+/* Safari على iPhone يرسم حقل التاريخ بشكله الخاص (نص في الوسط وعرض مختلف) */
+.measure-head input[type="date"] { -webkit-appearance: none; appearance: none; text-align: start; }
+.measure-head input[type="date"]::-webkit-date-and-time-value { margin: 0; text-align: start; }
+/* بطاقة الكيل المحفوظ: إن ضاق العرض ينزل التاريخ كاملًا تحت الاسم بدل أن ينكسر */
+.measure-who { flex: 1 1 0; min-width: 0; flex-wrap: wrap; gap: 2px 12px; }
+.measure-name { min-width: 0; overflow-wrap: anywhere; }
+.measure-name svg, .measure-when svg { flex-shrink: 0; }
+.measure-when { white-space: nowrap; }
+@media (max-width: 479px) { .measure-hint { display: none; } }
+@media (max-width: 339px) { .measure-head { grid-template-columns: minmax(0, 1fr); } }
+
+/* ===== الإشعارات: على الحاسوب أعلى الوسط، وعلى الهاتف أسفل الشاشة فوق الشريط ولوحة المفاتيح، فلا تغطي زر إغلاق النافذة ===== */
+.toast-host { --kb: 0px; position: fixed; z-index: 100; top: 16px; inset-inline: 16px; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
+.toast { pointer-events: auto; display: flex; align-items: center; gap: 8px; max-width: 440px; padding: 10px 14px; border-radius: 12px; border: 1px solid; font-size: 13.5px; font-weight: 600; line-height: 1.5; box-shadow: 0 8px 24px rgba(15,23,42,.18); animation: toast-in 160ms ease-out both; }
+.toast svg { flex: none; }
+.toast-text { min-width: 0; overflow-wrap: anywhere; }
+.toast-success { color: var(--success); background: var(--good-bg); border-color: var(--good-border); }
+.toast-error { color: var(--danger); background: var(--warn-bg); border-color: var(--warn-border); cursor: pointer; }
+/* إشعار النجاح للعلم فقط: اللمس يمر من خلاله لما تحته */
+.toast-success:not(.has-action) { pointer-events: none; }
+.toast-action { flex: none; min-height: 34px; padding: 4px 14px; border-radius: 9px; border: 0; font-weight: 800; color: #fff; background: var(--accent); cursor: pointer; }
+@keyframes toast-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (max-width: 639px) {
+  .toast-host { top: auto; bottom: calc(var(--kb) + 12px + env(safe-area-inset-bottom)); inset-inline: 12px; }
+  .toast-success:not(.has-action) { padding: 7px 14px; border-radius: 999px; font-size: 12.5px; }
+}
+@media (prefers-reduced-motion: reduce) { .toast { animation: none; } }
+
+/* مؤشر الحفظ في رأس النافذة: مكانه محجوز فلا يتحرك العنوان ولا زر الإغلاق */
+.save-chip { flex: none; margin-inline-start: auto; margin-inline-end: 12px; font-size: 12px; font-weight: 700; white-space: nowrap; border-radius: 999px; padding: 3px 10px; }
+.save-chip:empty { visibility: hidden; }
+.save-chip.is-busy { color: var(--text-muted); background: var(--divider); }
+.save-chip.is-ok { color: var(--st-complete); background: var(--st-complete-bg); }
+.save-chip.is-bad { color: var(--st-bad); background: var(--st-bad-bg); }
+button.is-done, button.is-done:disabled { background: var(--st-complete) !important; opacity: 1 !important; }
+:root[data-theme="dark"] button.is-done { color: #10241b; }
+
+.save-bar { position: fixed; z-index: 110; inset-inline: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); max-width: 620px; margin-inline: auto; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--st-bad); color: var(--st-bad); background: var(--card-bg); box-shadow: 0 12px 32px rgba(15,23,42,.28); }
+.save-bar-text { flex: 1 1 200px; min-width: 0; display: flex; flex-direction: column; font-size: 12.5px; color: var(--text-body); overflow-wrap: anywhere; }
+.save-bar-text b { font-size: 14px; color: var(--st-bad); }
+.save-bar-actions { display: flex; gap: 8px; }
+.save-bar-actions button { min-height: 38px; padding: 6px 14px; border-radius: 10px; font-size: 13px; font-weight: 700; border: 1px solid var(--card-border); color: var(--text-body); background: var(--card-bg); cursor: pointer; }
+.save-bar-actions .save-bar-retry { color: #fff; background: var(--st-bad); border-color: var(--st-bad); }
+:root[data-theme="dark"] .save-bar-actions .save-bar-retry { color: #2a0f0f; }
+.save-bar-actions button:disabled { opacity: .5; }
+.viewer-note { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; padding: 10px 14px; border-radius: 12px; font-size: 13px; font-weight: 600; color: var(--st-progress); background: var(--st-progress-bg); }
+
+/* ===== البحث السريع ===== */
+.side-search { display: flex; align-items: center; gap: 10px; padding: 9px 12px; margin-bottom: 6px; border-radius: 12px; font-size: 13.5px; color: var(--sidebar-text); background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.12); cursor: pointer; }
+.side-search:hover { color: #fff; background: rgba(255,255,255,.12); }
+.side-search span { flex: 1; text-align: start; }
+.side-search kbd { font: inherit; font-size: 10.5px; opacity: .7; direction: ltr; }
+.header-search { color: var(--accent); border-color: var(--card-border); }
+.qs-list { list-style: none; margin: 10px 0 0; padding: 0; max-height: min(56vh, 420px); overflow-y: auto; }
+.qs-item { width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 12px; text-align: start; color: var(--text-body); cursor: pointer; }
+.qs-item.is-active { background: var(--divider); }
+.qs-icon { flex: none; width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.qs-text { min-width: 0; display: flex; flex-direction: column; }
+.qs-text b { font-size: 14px; color: var(--text-strong); overflow-wrap: anywhere; }
+.qs-text small { font-size: 12px; color: var(--text-muted); }
+.qs-empty { padding: 24px; text-align: center; font-size: 13px; color: var(--text-muted); }
+
+/* ===== يحتاج انتباهك ===== */
+.attention, .period-card, .month-chart { background: var(--card-bg); border-color: var(--card-border); }
+.attention-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.attention-head h3, .period-card h3, .mc-head h3 { font-size: 14px; font-weight: 700; color: var(--text-body); }
+.attention-count { display: inline-block; margin-inline-start: 8px; padding: 0 8px; border-radius: 999px; font-size: 12px; color: var(--st-bad); background: var(--st-bad-bg); }
+.attention-days { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-muted); }
+.attention-days select { height: 32px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--card-border); background: var(--input-bg); color: var(--text-body); }
+.attention-ok { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--st-complete); }
+.attention-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 12px; align-items: start; }
+.attention-block { --t: var(--st-progress); min-width: 0; border-radius: 12px; border: 1px solid var(--card-border); overflow: hidden; }
+.tone-bad { --t: var(--st-bad); } .tone-warn { --t: var(--st-new); }
+.attention-title { display: flex; align-items: center; gap: 7px; padding: 9px 12px; font-size: 12.5px; font-weight: 700; color: var(--t); background: color-mix(in srgb, var(--t) 9%, transparent); }
+.attention-title span { flex: 1; min-width: 0; }
+.attention-title svg { flex: none; }
+.attention-row { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; padding: 7px 12px; text-align: start; font-size: 13px; color: var(--text-body); border-top: 1px solid var(--divider); cursor: pointer; }
+.attention-row:hover { background: var(--divider); }
+.attention-name { min-width: 0; overflow-wrap: anywhere; }
+.attention-name small { display: block; font-size: 11.5px; color: var(--text-muted); }
+.attention-value { flex: none; font-weight: 700; color: var(--text-strong); font-variant-numeric: tabular-nums; }
+.attention-more, .link-btn { color: var(--accent); font-size: 12.5px; font-weight: 700; cursor: pointer; }
+.attention-more { width: 100%; min-height: 38px; border-top: 1px solid var(--divider); }
+
+/* ===== الفترات والرسم الشهري ===== */
+.period-picker { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.period-dates { display: flex; gap: 10px; flex: 1 1 300px; max-width: 460px; }
+.period-dates label, .ch-fields label { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--text-muted); }
+.period-note, .period-total { font-size: 13px; color: var(--text-muted); }
+.period-total b { color: var(--text-strong); }
+.period-card h3 { margin-bottom: 12px; }
+.month-chart { --in: #257de0; --out: #f47230; }
+:root[data-theme="dark"] .month-chart { --in: #338ced; --out: #e76624; }
+.mc-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.mc-toggle { flex: none; font-size: 12px; font-weight: 700; color: var(--accent); cursor: pointer; }
+.mc-legend { display: flex; gap: 6px 16px; flex-wrap: wrap; margin-bottom: 14px; font-size: 12px; color: var(--text-body); }
+.mc-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.mc-legend i { width: 10px; height: 10px; border-radius: 3px; }
+.mc-in { background: var(--in); } .mc-out { background: var(--out); }
+.mc-plot { display: flex; gap: 8px; }
+.mc-axis { flex: none; height: 180px; display: flex; flex-direction: column; justify-content: space-between; font-size: 10.5px; line-height: 1; color: var(--text-muted); font-variant-numeric: tabular-nums; transform: translateY(-5px); white-space: nowrap; }
+.mc-bars { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); background: linear-gradient(var(--divider), var(--divider)) 0 0/100% 1px no-repeat, linear-gradient(var(--divider), var(--divider)) 0 90px/100% 1px no-repeat, linear-gradient(var(--card-border), var(--card-border)) 0 180px/100% 1px no-repeat; }
+.mc-col { min-width: 0; display: flex; flex-direction: column; align-items: center; border-radius: 8px; cursor: pointer; }
+.mc-col.is-active, .mc-col:hover { background: color-mix(in srgb, var(--text-muted) 12%, transparent); }
+.mc-pair { width: 100%; height: 180px; display: flex; align-items: flex-end; justify-content: center; gap: 2px; padding-inline: 2px; }
+.mc-pair i { flex: 1; max-width: 18px; border-radius: 4px 4px 0 0; }
+.mc-label { padding: 6px 0 4px; font-size: 11px; color: var(--text-muted); white-space: nowrap; }
+.mc-col.is-active .mc-label { color: var(--text-strong); font-weight: 700; }
+.mc-short { display: none; }
+.mc-detail { display: flex; align-items: center; gap: 6px 18px; flex-wrap: wrap; margin-top: 10px; padding: 9px 12px; border-radius: 10px; font-size: 12.5px; color: var(--text-body); background: var(--divider); }
+.mc-detail b { color: var(--text-strong); font-variant-numeric: tabular-nums; }
+@media (max-width: 899px) { .mc-long { display: none; } .mc-short { display: inline; } }
+
+/* ===== الاستيراد ===== */
+.import-steps { padding-inline-start: 20px; list-style: decimal; font-size: 13px; line-height: 2; color: var(--text-body); }
+.import-fatal { padding: 10px 12px; border-radius: 10px; font-size: 13px; color: var(--st-bad); background: var(--st-bad-bg); }
+.import-sum { display: flex; gap: 8px; }
+
+/* ===== سجل التغييرات ===== */
+.ch-filters { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.ch-fields { width: 100%; display: grid; grid-template-columns: 1fr 1.4fr 1fr 1fr; gap: 10px; }
+.ch-list { display: flex; flex-direction: column; gap: 16px; }
+.ch-day { position: sticky; top: 0; z-index: 2; margin-bottom: 8px; padding: 6px 0; font-size: 13px; font-weight: 700; color: var(--text-body); background: var(--bg); }
+.ch-card { margin-bottom: 8px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--card-border); background: var(--card-bg); }
+.ch-entry { --t: var(--st-progress); display: flex; gap: 12px; }
+.ch-entry + .ch-entry { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--divider); }
+.ch-add { --t: var(--st-complete); } .ch-delete { --t: var(--st-bad); }
+.ch-icon { flex: none; width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; border-radius: 9px; color: var(--t); background: color-mix(in srgb, var(--t) 13%, transparent); }
+.ch-body { flex: 1; min-width: 0; }
+.ch-title { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 14px; color: var(--text-strong); }
+.ch-title b { min-width: 0; overflow-wrap: anywhere; }
+.ch-title time { flex: none; font-size: 12px; color: var(--text-muted); }
+.ch-body ul { list-style: none; margin: 3px 0 0; padding: 0; }
+.ch-line { position: relative; padding: 2px 0; padding-inline-start: 16px; font-size: 13px; line-height: 1.7; color: var(--text-body); overflow-wrap: anywhere; }
+.ch-line::before { position: absolute; inset-inline-start: 0; font-weight: 800; content: "•"; color: var(--text-muted); }
+.ch-line-add::before { content: "+"; color: var(--st-complete); } .ch-line-delete::before { content: "−"; color: var(--st-bad); } .ch-line-edit::before { content: "~"; color: var(--st-progress); }
+.ch-line.is-sub { margin-inline-start: 16px; font-size: 12.5px; color: var(--text-muted); }
+.ch-user { display: flex; align-items: center; gap: 5px; margin-top: 4px; font-size: 11.5px; color: var(--text-muted); }
+.ch-more { margin-top: 8px; }
+.ch-setup { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 18px; border-radius: 16px; border: 1px solid var(--card-border); background: var(--card-bg); font-size: 13.5px; line-height: 1.9; color: var(--text-body); }
+.ch-setup b { font-size: 15px; color: var(--text-strong); }
+.ch-setup ol { list-style: decimal; padding-inline-start: 20px; }
+.ch-setup .more-btn { flex: none; padding-inline: 24px; }
+@media (max-width: 899px) { .ch-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ===== حقول الهاتف ===== */
+@media (max-width: 639px) {
+  /* خط أصغر من 16 بكسل يجعل iPhone يكبّر الصفحة عند الكتابة */
+  input.text-sm, select.text-sm, textarea.text-sm, .attention-days select { font-size: 16px; }
+  input[type="date"], input[type="datetime-local"], input[type="month"] { -webkit-appearance: none; appearance: none; min-width: 0; max-width: 100%; padding-inline: 8px; text-align: start; }
+  .period-picker .seg { width: 100%; flex-wrap: nowrap; justify-content: space-between; gap: 0; }
+  .period-picker .seg-btn { padding: 8px 7px; font-size: 12px; white-space: nowrap; }
+  .period-dates { flex-basis: 100%; max-width: 100%; }
+  /* تبديل الوضع الليلي موجود في «المزيد»؛ إخفاؤه هنا يترك مكانًا لاسم الشركة */
+  .header-theme { display: none; }
+  input[type="date"]::-webkit-date-and-time-value, input[type="datetime-local"]::-webkit-date-and-time-value, input[type="month"]::-webkit-date-and-time-value { margin: 0; text-align: start; }
+}

@@ -27,7 +27,7 @@ assert.equal(outer.n, 1);
 assert.ok(app.includes("const __MORE_STEP = 7;"));
 assert.equal((app.match(/createElement\(MoreBar/g) || []).length, 3, "العامل، حركات الجهة، الفواتير الآجلة");
 assert.equal((app.match(/= __useLock\(/g) || []).length, 4, "الفاتورة والوارد والمشروع وبيانات الشركة");
-assert.ok(app.includes("M.record.__update(cur)"), "حركات العامل تُبنى على أحدث سجل");
+assert.ok(app.includes("M.record.__update(now)"), "حركات العامل تُبنى على أحدث سجل");
 
 // الرصيد اليدوي: لا يتأثر بالفواتير ولا السداد، والإجمالي = الفواتير + اليدوي − السداد
 const invoices = [1, 2].map((i) => ({ id: "i" + i, supplierId: "s", amount: 100, date: "2026-01-0" + i, debtTransactionId: "d" + i }));

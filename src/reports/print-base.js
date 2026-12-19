@@ -16,7 +16,9 @@
     const [y, m, d] = String(ymd || "").slice(0, 10).split("-");
     return d && m && y ? `${d}/${m}/${y}` : esc(ymd);
   };
-  const FONT = '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin /><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" />';
+  /* خط الموقع نفسه (vendor/fonts) بعنوان كامل، لأن نافذة الطباعة بلا عنوان خاص بها. */
+  const FONT_URL = typeof location !== "undefined" && /^https?:/.test(location.href) ? new URL("vendor/fonts/fonts.css", location.href).href : "vendor/fonts/fonts.css";
+  const FONT = `<link rel="stylesheet" href="${FONT_URL}" />`;
 
   const css = (landscape) => `
     @page{size:A4 ${landscape ? "landscape" : "portrait"};margin:11mm 12mm 14mm;
