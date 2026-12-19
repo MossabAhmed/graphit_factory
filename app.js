@@ -42,6 +42,10 @@
     } catch (e) {}
   };
   __applyBrand(__brand);
+  /* كل أوزان الخط تُحمَّل من البداية، فلا يتبدل الخط (وتقفز المقاسات) عند أول فتح لتبويب يستعمل وزنًا جديدًا */
+  try {
+    ["400 1em Cairo", "500 1em Cairo", "600 1em Cairo", "700 1em Cairo", "800 1em Cairo", "600 1em 'El Messiri'", "700 1em 'El Messiri'"].forEach((f) => document.fonts.load(f, "ا1").catch(() => {}));
+  } catch (e) {}
   const __rememberBrand = (b) => {
     try {
       localStorage.setItem(__brandKey, JSON.stringify(b));
@@ -292,6 +296,18 @@
           d: "M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2",
         }),
         React.createElement("line", { x1: "2", y1: "13", x2: "22", y2: "13" }),
+      ),
+      logout: React.createElement(
+        React.Fragment,
+        null,
+        React.createElement("path", { d: "M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" }),
+        React.createElement("path", { d: "M8 8l-4 4 4 4M4 12h11" }),
+      ),
+      sidebar: React.createElement(
+        React.Fragment,
+        null,
+        React.createElement("rect", { x: "3", y: "4", width: "18", height: "16", rx: "2.5" }),
+        React.createElement("line", { x1: "15", y1: "4", x2: "15", y2: "20" }),
       ),
       arrowRight: React.createElement(
         React.Fragment,
@@ -1226,10 +1242,11 @@
     if (__scrollLocks++ === 0) {
       const st = document.body.style,
         root = document.documentElement,
-        bar = root && typeof window !== "undefined" ? Math.max(0, window.innerWidth - root.clientWidth) : 0,
+        bar = root && typeof window !== "undefined" ? Math.max(0, window.innerWidth - Math.round(root.getBoundingClientRect ? root.getBoundingClientRect().width : root.clientWidth)) : 0 /* clientWidth لا يحسب المكان المحجوز في الصفحات القصيرة */,
         side = root && root.clientLeft > 0 ? "paddingLeft" : "paddingRight";
       __prevBody = { overflow: st.overflow, side, pad: st[side] };
       st.overflow = "hidden";
+      if (root && root.style) root.style.scrollbarGutter = "auto"; /* المكان المحجوز في styles.css يحل محله التعويض التالي، فتغطي خلفية النافذة الشاشة كلها */
       if (bar) st[side] = bar + "px";
     }
   };
@@ -1239,6 +1256,7 @@
       if (!__prevBody) return;
       document.body.style.overflow = __prevBody.overflow;
       document.body.style[__prevBody.side] = __prevBody.pad;
+      if (document.documentElement && document.documentElement.style) document.documentElement.style.scrollbarGutter = "";
       __prevBody = null;
     }
   };
@@ -1820,22 +1838,23 @@
       viewer: __viewer,
       retryFailed: __retryFailed,
       /* سجل التغييرات: قراءة فقط من جدول record_changes، الأحدث أولًا */
-      fetchChanges: async ({ action: n, collection: k, recordId: j, q: I, from: M, to: s, before: g, limit: A }) => {
-        if (!de || !e) return { rows: [], error: "السجل يعمل مع السحابة فقط" };
+      fetchChanges: async ({ action: n, collection: k, recordId: j, q: I, from: M, to: s, offset: g = 0, limit: A }) => {
+        if (!de || !e) return { rows: [], total: 0, error: "السجل يعمل مع السحابة فقط" };
         try {
-          let W = de.from("record_changes").select("*").eq("organization_id", e);
+          let W = de.from("record_changes").select("*", { count: "exact" }).eq("organization_id", e);
           if (n) W = W.eq("action", n);
           if (k) W = W.eq("collection", k);
           if (j) W = W.eq("record_id", j);
           if (I) W = W.ilike("label", "%" + I.replace(/[%_\\]/g, "\\$&") + "%");
           if (M) W = W.gte("changed_at", M + "T00:00:00+02:00");
           if (s) W = W.lte("changed_at", s + "T23:59:59.999+02:00");
-          if (g) W = W.lt("id", g);
-          const { data: P, error: L } = await W.order("id", { ascending: !1 }).limit(A);
-          if (L) return { rows: [], error: L.message || String(L), missing: L.code === "PGRST205" || L.code === "42P01" || /could not find the table|does not exist/i.test(String(L.message || "")) };
-          return { rows: P || [] };
+          const { data: P, error: L, count: ct } = await W.order("id", { ascending: !1 }).range(g, g + A - 1);
+          /* صفحة بعد آخر السجل (تغيّرت التصفية أو العدد): فارغة لا خطأ */
+          if (L && L.code === "PGRST103") return { rows: [], total: g ? null : 0 };
+          if (L) return { rows: [], total: 0, error: L.message || String(L), missing: L.code === "PGRST205" || L.code === "42P01" || /could not find the table|does not exist/i.test(String(L.message || "")) };
+          return { rows: P || [], total: ct == null ? (P || []).length + g : ct };
         } catch (W) {
-          return { rows: [], error: W.message || String(W) };
+          return { rows: [], total: 0, error: W.message || String(W) };
         }
       },
       dataLoaded: l,
@@ -2309,7 +2328,8 @@
     __Attention = window.FactoryUI.attentionPanel({ React, D, N }),
     __Period = window.FactoryUI.periodReport({ React, D, E, N, FD, Stat: te, Bars: et, Empty: ae, monthLabel: __monthLabel }),
     __Import = window.FactoryUI.importDialog({ React, D, K, Modal: ce, FD, loadXlsx: __loadXlsx, toast: G, newId: ne }),
-    __Changes = window.FactoryUI.changes({ React, D, E, Select: me, N, FD, Empty: ae, PageHead, today: Z, timeZone: Ee });
+    __Changes = window.FactoryUI.changes({ React, D, E, Select: me, N, FD, Empty: ae, PageHead, Pager, today: Z, timeZone: Ee }),
+    __SideNav = window.FactoryUI.sideNav({ React, D });
   /* زر «استيراد من Excel» مع نافذته. save تكتب السجلات في عملية واحدة وترجع نجاحها. */
   function ImportButton({ kind, existing, transact }) {
     const [open, setOpen] = y(!1);
@@ -2393,9 +2413,9 @@
       } catch (z) {}
     }, [F, X]);
     /* كل تبويب (وكل قسم فرعي) يُفتح من أعلى الصفحة، وكذلك بعد تحديث الصفحة. */
-    be(() => {
+    __useLayout(() => {
       try { if ("scrollRestoration" in history) history.scrollRestoration = "manual"; } catch (z) {}
-      window.scrollTo(0, 0);
+      window.scrollTo(0, 0); /* قبل الرسم: وإلا ظهر التبويب الجديد لحظةً من موضع تمرير التبويب السابق */
     }, [F, X]);
     const __serialsDone = ye(!1),
       __lastSerial = FD.invoiceNumber.lastIssuedSerial(v.meta || []);
@@ -2489,7 +2509,15 @@
       }
       __armBack();
     }, [F, s]);
-    const [__menuPos, __setMenuPos] = y(null);
+    const [__menuPos, __setMenuPos] = y(null),
+      /* طي الشريط الجانبي إلى أيقونات، ويُحفظ الاختيار في هذا المتصفح */
+      [__sideMin, __setSideMin] = y(() => {
+        try { return localStorage.getItem("factory_side_collapsed") === "1"; } catch (z) { return !1; }
+      }),
+      __activeProjects = ke(() => x.filter((z) => z.status === "قيد التنفيذ").length, [x]);
+    be(() => {
+      try { localStorage.setItem("factory_side_collapsed", __sideMin ? "1" : "0"); } catch (z) {}
+    }, [__sideMin]);
     be(() => {
       if (!__menuPos) return undefined;
       const onDown = (ev) => {
@@ -2725,99 +2753,84 @@
             React.createElement(
               "aside",
               {
-                  className:
-                    "app-sidebar w-[220px] shrink-0 hidden sm:flex sticky top-0 h-screen overflow-y-auto flex-col py-5 px-3 gap-1",
+                className: "app-sidebar w-[220px] shrink-0 hidden sm:flex sticky top-0 h-screen flex-col" + (__sideMin ? " is-collapsed" : ""),
                 style: { background: "var(--sidebar-bg)" },
               },
               React.createElement(
                 "div",
-                { className: "px-2 pb-5 flex items-center gap-2" },
-                React.createElement(BrandLogo, { logo: brand.logo }),
+                { className: "side-brand" },
+                React.createElement(BrandLogo, { logo: brand.logo, size: 38 }),
                 React.createElement(
                   "div",
-                  null,
-                  React.createElement(
-                    "div",
-                    {
-                      className: "text-white font-bold text-sm",
-                      style: { fontFamily: "'El Messiri', sans-serif" },
-                    },
-                    brand.name,
-                  ),
-                  React.createElement(
-                    "div",
-                    { className: "text-[11px] text-stone-400" },
-                    brand.desc || "إدارة المحاسبة",
-                  ),
+                  { className: "side-brand-text" },
+                  React.createElement("b", null, brand.name),
+                  React.createElement("small", null, brand.desc || "إدارة المحاسبة"),
                 ),
               ),
-              React.createElement(
-                "div",
-                { className: "flex flex-col gap-1 overflow-y-auto" },
-                React.createElement(
-                  "button",
-                  { type: "button", className: "side-search", onClick: () => __setSearch(!0), title: "Ctrl+K" },
-                  React.createElement(D, { name: "search", size: 15 }),
-                  React.createElement("span", null, "بحث سريع"),
-                  React.createElement("kbd", null, "Ctrl K"),
+              React.createElement(__SideNav, {
+                active: F,
+                collapsed: __sideMin,
+                onPick: U,
+                onSearch: () => __setSearch(!0),
+                items: _.map((z) =>
+                  z.key === "projects"
+                    ? { ...z, badge: { n: __activeProjects, tone: "info", title: "مشاريع قيد التنفيذ" } }
+                    : z.key === "inventory"
+                      ? { ...z, badge: { n: ee.length, tone: "warn", title: "مواد عند الحد الأدنى أو تحته" } }
+                      : z,
                 ),
-                _.map((z) => {
-                  const J = F === z.key;
-                  return React.createElement(
-                    "button",
-                    {
-                      key: z.key,
-                      onClick: () => U(z.key),
-                      className:
-                        "flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm transition text-right",
-                      style: {
-                        background: J ? "var(--accent)" : "transparent",
-                        color: J ? "white" : "var(--sidebar-text)",
-                      },
-                    },
-                    React.createElement(D, { name: z.icon, size: 17 }),
-                    z.label,
-                  );
-                }),
-              ),
+              }),
             React.createElement(
               "div",
-              { className: "mt-auto pt-3 flex flex-col gap-2" },
+              { className: "side-bottom" },
               React.createElement(
                 "div",
-                { className: "side-actions-full flex flex-col gap-2" },
+                { className: "side-actions-full" },
                 React.createElement(
                   "button",
-                  { onClick: () => W(A === "dark" ? "light" : "dark"), className: "flex items-center gap-2 px-3 py-2 rounded-xl text-xs border border-stone-600 text-stone-300 hover:text-white transition" },
+                  { onClick: () => W(A === "dark" ? "light" : "dark"), className: "side-action" },
                   React.createElement(D, { name: A === "dark" ? "sun" : "moon", size: 14 }),
                   " ",
                   A === "dark" ? "الوضع الفاتح" : "الوضع الليلي",
                 ),
                 React.createElement(
                   "button",
-                  { disabled: !d, onClick: () => tt(p, v), className: "flex items-center gap-2 px-3 py-2.5 rounded-xl text-xs border border-stone-600 text-stone-300 hover:text-white transition disabled:opacity-50 disabled:cursor-not-allowed" },
+                  { disabled: !d, onClick: () => tt(p, v), className: "side-action" },
                   React.createElement(D, { name: "download", size: 14 }),
                   " تقرير Excel (ملخص)",
                 ),
                 React.createElement(
                   "button",
-                  { disabled: !d, onClick: () => Ve(v), title: "تحفظ بيانات التطبيق فقط، ولا تشمل حسابات المستخدمين أو إعدادات Supabase", className: "flex items-center gap-2 px-3 py-2.5 rounded-xl text-xs border border-stone-600 text-stone-300 hover:text-white transition disabled:opacity-50 disabled:cursor-not-allowed" },
+                  { disabled: !d, onClick: () => Ve(v), title: "تحفظ بيانات التطبيق فقط، ولا تشمل حسابات المستخدمين أو إعدادات Supabase", className: "side-action" },
                   React.createElement(D, { name: "download", size: 14 }),
                   " نسخة احتياطية كاملة (JSON)",
                 ),
                 React.createElement(
                   "button",
-                  { disabled: !d, onClick: () => { var z; return (z = Q.current) == null ? void 0 : z.click(); }, title: "يدمج البيانات ويحدّث السجلات ذات المعرف نفسه", className: "flex items-center gap-2 px-3 py-2.5 rounded-xl text-xs border border-stone-600 text-stone-300 hover:text-white transition disabled:opacity-50 disabled:cursor-not-allowed" },
+                  { disabled: !d, onClick: () => { var z; return (z = Q.current) == null ? void 0 : z.click(); }, title: "يدمج البيانات ويحدّث السجلات ذات المعرف نفسه", className: "side-action" },
                   React.createElement(D, { name: "upload", size: 14 }),
                   " استيراد نسخة JSON",
                 ),
                 React.createElement(
                   "button",
-                  { disabled: !d, onClick: () => __setBrandOpen(!0), title: "تغيير شعار الشركة واسمها ووصفها", className: "flex items-center gap-2 px-3 py-2.5 rounded-xl text-xs border border-stone-600 text-stone-300 hover:text-white transition disabled:opacity-50 disabled:cursor-not-allowed" },
+                  { disabled: !d, onClick: () => __setBrandOpen(!0), title: "تغيير شعار الشركة واسمها ووصفها", className: "side-action" },
                   React.createElement(D, { name: "settings", size: 14 }),
                   " بيانات الشركة",
                 ),
               ),
+              React.createElement("input", { ref: Q, type: "file", accept: ".json,application/json", onChange: Xe, className: "hidden" }),
+              b &&
+                React.createElement("div", { className: "side-local text-[10px] leading-relaxed text-stone-400" }, "يعمل التطبيق حاليًا بتخزين محلي على هذا المتصفح فقط."),
+              React.createElement(
+              "div",
+              { className: "side-foot" },
+              t &&
+                React.createElement(
+                  "button",
+                  { type: "button", onClick: r, title: t, className: "side-logout", "aria-label": "تسجيل الخروج" },
+                  React.createElement(D, { name: "logout", size: 16 }),
+                  React.createElement("span", null, "تسجيل الخروج"),
+                ),
               React.createElement(
                 "div",
                 { className: "side-menu-wrap" },
@@ -2835,8 +2848,9 @@
                         __setMenuPos(null);
                         return;
                       }
-                      const rc = ev.currentTarget.getBoundingClientRect();
-                      __setMenuPos({ right: Math.max(8, window.innerWidth - rc.right), bottom: window.innerHeight - rc.top + 8, width: Math.max(244, rc.width) });
+                      const rc = ev.currentTarget.getBoundingClientRect(),
+                        side = ev.currentTarget.closest(".app-sidebar").getBoundingClientRect();
+                      __setMenuPos({ right: document.documentElement.getBoundingClientRect().width - side.right + 10, bottom: window.innerHeight - rc.top + 8, width: 244 });
                     },
                   },
                   React.createElement(D, { name: "more", size: 18 }),
@@ -2852,15 +2866,19 @@
                     __menuItem("settings", "بيانات الشركة", () => __setBrandOpen(!0), !d, "تغيير شعار الشركة واسمها ووصفها"),
                   ),
               ),
-              React.createElement("input", { ref: Q, type: "file", accept: ".json,application/json", onChange: Xe, className: "hidden" }),
-              b &&
-                React.createElement("div", { className: "px-2 text-[10px] leading-relaxed text-stone-500" }, "يعمل التطبيق حاليًا بتخزين محلي على هذا المتصفح فقط."),
-              t &&
-                React.createElement(
-                  "button",
-                  { onClick: r, title: t, className: "side-logout" },
-                  "تسجيل الخروج",
-                ),
+              React.createElement(
+                "button",
+                {
+                  type: "button",
+                  className: "side-toggle",
+                  onClick: () => __setSideMin((z) => !z),
+                  "aria-expanded": !__sideMin,
+                  title: __sideMin ? "توسيع الشريط" : "طي الشريط",
+                  "aria-label": __sideMin ? "توسيع الشريط" : "طي الشريط",
+                },
+                React.createElement(D, { name: "sidebar", size: 17 }),
+              ),
+              ),
             ),
             ),
             React.createElement(
@@ -9304,7 +9322,7 @@
       pg = __usePaged(list, 12, q),
       open = e.find((w) => w.id === openId);
     __useOpen(__openReq, ["worker"], (id) => (setSec("list"), setOpenId(id)), __onOpened);
-    be(() => {
+    __useLayout(() => {
       try { sessionStorage.setItem(__wkSecKey, sec); } catch (z) {}
       window.scrollTo(0, 0);
     }, [sec]);

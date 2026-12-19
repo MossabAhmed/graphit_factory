@@ -1014,6 +1014,10 @@ video {
   --complete-bg: #342e26;
   --complete-fg: #d2b88e;
 }
+/* مكان شريط التمرير محجوز دائمًا: بدونه تنزاح الصفحة كلها عند الانتقال بين تبويب طويل وآخر قصير */
+html {
+  scrollbar-gutter: stable;
+}
 body {
   margin: 0;
   background: var(--bg);
@@ -1259,11 +1263,7 @@ textarea {
 .dash-quick { display: flex; gap: 8px; flex-wrap: wrap; }
 .dash-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--card-border); background: var(--card-bg); color: var(--text-body); cursor: pointer; transition: all 160ms ease; }
 .dash-chip:hover { border-color: var(--accent); color: var(--accent); transform: translateY(-1px); }
-.dash-anim { animation: dash-in 380ms ease both; }
-.dashboard-view > .dash-anim:nth-child(2), .dashboard-view > *:nth-child(2) .dash-anim { animation-delay: 60ms; }
-.dashboard-view > *:nth-child(3) .dash-anim { animation-delay: 120ms; }
-.dashboard-view > .dash-anim:nth-child(4) { animation-delay: 180ms; }
-@keyframes dash-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.dash-anim { animation: tab-fade 180ms ease-out backwards; }
 .status-bar { display: flex; height: 12px; border-radius: 999px; overflow: hidden; background: var(--divider); gap: 2px; }
 .status-bar-seg { height: 100%; transition: width 500ms ease, filter 160ms; }
 .status-bar-seg:hover { filter: brightness(1.12); }
@@ -1290,33 +1290,18 @@ textarea {
 .dash-tab.tab-progress.active { background: var(--st-progress); }
 .dash-tab.tab-open.active { background: var(--st-bad); }
 .dash-tab.tab-settled.active { background: var(--st-complete); }
-.dash-row { border-inline-start-width: 3px !important; cursor: pointer; background: transparent; transition: transform 160ms ease, background 160ms ease; animation: dash-in 260ms ease both; }
+.dash-row { border-inline-start-width: 3px !important; cursor: pointer; background: transparent; transition: transform 160ms ease, background 160ms ease; animation: tab-fade 180ms ease-out backwards; }
 .dash-row:hover { transform: translateX(-3px); background: var(--bg); }
 .dash-list-row { transition: padding 160ms ease; }
 .dash-list-row:hover { padding-inline-start: 6px; }
 @media (max-width: 639px) { .status-legend { grid-template-columns: minmax(0,1fr); } }
 @media (prefers-reduced-motion: reduce) { .dash-anim, .dash-row, .status-progress .status-dot { animation: none; } }
 
-/* ===== ظهور تدريجي موحّد لكل الأقسام (نفس تقنية لوحة التحكم: CSS فقط، بلا مؤقتات ولا تأخير حقيقي) ===== */
+/* ===== ظهور موحّد لكل الأقسام: شفافية فقط، مرة واحدة، لأبناء الصفحة المباشرين =====
+   لا تُضف إزاحة أو تأخيرًا أو حركة للبطاقات الداخلية: الحركات المتداخلة كانت تترك أجزاء من الصفحة فارغة لأكثر من نصف ثانية. */
 @keyframes tab-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-.tab-view > * > * { animation: tab-in 380ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
-.tab-view > * > *:nth-child(2) { animation-delay: 60ms; }
-.tab-view > * > *:nth-child(3) { animation-delay: 120ms; }
-.tab-view > * > *:nth-child(4) { animation-delay: 180ms; }
-.tab-view > * > *:nth-child(5) { animation-delay: 240ms; }
-.tab-view > * > *:nth-child(n + 6) { animation-delay: 300ms; }
-/* بطاقات الشبكات وصفوف القوائم تظهر تباعًا بعد العناوين */
-.tab-view .grid > *, .tab-view .divide-y > * { animation: tab-in 320ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards; animation-delay: 140ms; }
-.tab-view .grid > *:nth-child(2), .tab-view .divide-y > *:nth-child(2) { animation-delay: 180ms; }
-.tab-view .grid > *:nth-child(3), .tab-view .divide-y > *:nth-child(3) { animation-delay: 220ms; }
-.tab-view .grid > *:nth-child(4), .tab-view .divide-y > *:nth-child(4) { animation-delay: 260ms; }
-.tab-view .grid > *:nth-child(5), .tab-view .divide-y > *:nth-child(5) { animation-delay: 300ms; }
-.tab-view .grid > *:nth-child(6), .tab-view .divide-y > *:nth-child(6) { animation-delay: 340ms; }
-.tab-view .grid > *:nth-child(7), .tab-view .divide-y > *:nth-child(7) { animation-delay: 380ms; }
-.tab-view .grid > *:nth-child(8), .tab-view .divide-y > *:nth-child(8) { animation-delay: 420ms; }
-.tab-view .grid > *:nth-child(9), .tab-view .divide-y > *:nth-child(9) { animation-delay: 460ms; }
-.tab-view .grid > *:nth-child(10), .tab-view .divide-y > *:nth-child(10) { animation-delay: 500ms; }
-.tab-view .grid > *:nth-child(n + 11), .tab-view .divide-y > *:nth-child(n + 11) { animation-delay: 540ms; }
+@keyframes tab-fade { from { opacity: 0; } to { opacity: 1; } }
+.tab-view > * > * { animation: tab-fade 180ms ease-out backwards; }
 @media (prefers-reduced-motion: reduce) { .tab-view *, .tab-view *::before, .tab-view *::after { animation: none !important; } }
 
 /* ===== ألوان الموردين في الفواتير: لكل مورد لون شريط خاص به ===== */
@@ -1388,13 +1373,65 @@ textarea {
 @media (min-width: 480px) and (max-width: 1023px) {
   .app-sidebar { width: 200px; }
 }
-.side-more {
-  width: 100%; height: 40px; display: inline-flex; align-items: center; justify-content: center;
-  border-radius: 12px; border: 1px solid var(--sidebar-border); color: var(--sidebar-text);
-  transition: background 160ms ease, color 160ms ease, border-color 160ms ease;
+/* الهيكل: الهوية، البحث، التبويبات (وحدها تُمرَّر عند الضيق)، ثم الأدوات */
+.app-sidebar { z-index: 30; padding: 16px 12px 12px; gap: 8px; } /* فوق المحتوى: القائمة والتلميح يخرجان من حدوده */
+.side-brand { flex: none; display: flex; align-items: center; gap: 10px; padding: 2px 6px 6px; }
+.side-brand-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.side-brand-text b { font-family: 'El Messiri', sans-serif; font-size: 14px; line-height: 1.4; color: #fff; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.side-brand-text small { font-size: 11px; color: var(--sidebar-text); opacity: .72; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.side-nav { flex: 0 1 auto; min-height: 88px; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; scrollbar-width: none; }
+.side-nav::-webkit-scrollbar { display: none; }
+/* كل الصفوف بارتفاع واحد، فموضع الخلفية المنزلقة يُحسب من رقم التبويب (--i) بلا قياس */
+.side-nav-in { --h: 42px; --g: 3px; position: relative; display: flex; flex-direction: column; gap: var(--g); }
+.side-pill { position: absolute; inset-inline: 0; top: 0; height: var(--h); border-radius: 12px; background: var(--side-active); box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--accent) 75%, transparent); transform: translateY(calc(var(--i) * (var(--h) + var(--g)))); transition: transform 260ms cubic-bezier(0.3, 0.9, 0.3, 1); }
+.side-link { position: relative; flex: none; height: var(--h); display: flex; align-items: center; gap: 10px; padding: 0 12px; border-radius: 12px; font-size: 14px; text-align: start; color: var(--sidebar-text); transition: background 140ms ease, color 140ms ease; }
+.side-link:hover:not(.is-active) { color: #fff; background: rgba(255, 255, 255, .08); }
+.side-link:active:not(.is-active) { background: rgba(255, 255, 255, .14); }
+.side-link.is-active { color: #fff; font-weight: 700; }
+.side-icon { flex: none; display: inline-flex; transition: transform 180ms ease; }
+.side-link:hover .side-icon { transform: scale(1.12); }
+.side-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.side-badge { flex: none; min-width: 21px; height: 20px; padding: 0 6px; display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; font-size: 11px; font-weight: 800; font-variant-numeric: tabular-nums; color: #fff; background: rgba(255, 255, 255, .16); }
+.side-badge.is-warn { color: #3b2503; background: #fbbf24; }
+.side-link.is-active .side-badge.is-info { background: rgba(255, 255, 255, .24); }
+:root { --side-active: var(--accent); }
+:root[data-theme="dark"] { --side-active: #a6673b; }
+
+.side-bottom { flex: none; margin-top: auto; display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px solid var(--sidebar-border); }
+.side-local { padding: 0 8px; }
+.side-action { width: 100%; min-height: 34px; display: flex; align-items: center; gap: 10px; padding: 5px 12px; border-radius: 10px; font-size: 12.5px; text-align: start; color: var(--sidebar-text); transition: background 140ms ease, color 140ms ease; }
+.side-action:hover:not(:disabled) { color: #fff; background: rgba(255, 255, 255, .08); }
+.side-action:disabled { opacity: .5; cursor: not-allowed; }
+.side-foot { display: flex; align-items: center; gap: 2px; }
+.side-foot svg, .side-action svg { flex: none; }
+.side-logout { flex: 1; min-width: 0; height: 38px; display: inline-flex; align-items: center; gap: 7px; padding: 0 6px; border-radius: 10px; font-size: 12.5px; white-space: nowrap; color: var(--sidebar-text); transition: background 140ms ease, color 140ms ease; }
+.side-more, .side-toggle { flex: none; width: 34px; height: 38px; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; color: var(--sidebar-text); transition: background 140ms ease, color 140ms ease; }
+.side-toggle { margin-inline-start: auto; }
+.side-logout:hover, .side-toggle:hover, .side-more:hover, .side-more[aria-expanded="true"] { color: #fff; background: rgba(255, 255, 255, .1); }
+.side-link:focus-visible, .side-search:focus-visible, .side-action:focus-visible, .side-more:focus-visible, .side-toggle:focus-visible, .side-logout:focus-visible { outline: 2px solid #f0c9a6; outline-offset: -2px; }
+.side-menu-item:focus-visible { outline: 2px solid color-mix(in srgb, var(--accent) 60%, transparent); outline-offset: 2px; }
+.side-tip { position: fixed; z-index: 70; transform: translate(-100%, -50%); padding: 6px 12px; border-radius: 9px; font-size: 12.5px; font-weight: 600; white-space: nowrap; pointer-events: none; color: var(--text-strong); background: var(--card-bg); border: 1px solid var(--card-border); box-shadow: 0 8px 22px rgba(15, 23, 42, .22); }
+
+/* الشاشات القصيرة (معظم الحواسيب المحمولة): الأدوات في قائمة الثلاث نقاط حتى تظهر التبويبات العشرة كلها */
+@media (max-height: 899px) {
+  .side-actions-full { display: none; }
+  .side-menu-wrap { display: block; }
 }
-.side-more:hover, .side-more[aria-expanded="true"] { background: rgba(255, 255, 255, 0.07); color: #fff; border-color: color-mix(in srgb, var(--accent) 55%, var(--sidebar-border)); }
-.side-more:focus-visible, .side-menu-item:focus-visible, .side-logout:focus-visible { outline: 2px solid color-mix(in srgb, var(--accent) 60%, transparent); outline-offset: 2px; }
+@media (max-height: 719px) { .side-nav-in { --h: 37px; --g: 2px; } }
+
+/* الشريط المطوي: أيقونات فقط */
+.app-sidebar.is-collapsed { width: 68px; padding-inline: 10px; }
+.is-collapsed .side-brand { justify-content: center; padding-inline: 0; }
+.is-collapsed .side-brand-text, .is-collapsed .side-label, .is-collapsed .side-search span, .is-collapsed .side-search kbd, .is-collapsed .side-logout span, .is-collapsed .side-actions-full, .is-collapsed .side-local { display: none; }
+.is-collapsed .side-search, .is-collapsed .side-link { justify-content: center; padding-inline: 0; }
+.is-collapsed .side-menu-wrap { display: block; }
+.is-collapsed .side-foot { flex-direction: column; }
+.is-collapsed .side-logout { flex: none; width: 38px; padding: 0; justify-content: center; }
+.is-collapsed .side-toggle { margin: 0; }
+.is-collapsed .side-badge { position: absolute; top: 3px; inset-inline-end: 4px; min-width: 16px; height: 16px; padding: 0 4px; font-size: 9.5px; }
+.is-collapsed .side-badge.is-info { background: #4b6472; }
+@media (prefers-reduced-motion: reduce) { .side-pill, .side-icon { transition: none; } }
 .side-menu {
   position: fixed; z-index: 70; display: flex; flex-direction: column; gap: 2px; padding: 6px;
   border-radius: 14px; border: 1px solid var(--card-border); background: var(--card-bg);
@@ -1406,8 +1443,6 @@ textarea {
 }
 .side-menu-item:hover:not(:disabled) { background: var(--divider); color: var(--text-strong); }
 .side-menu-item:disabled { opacity: 0.45; cursor: default; }
-.side-logout { padding: 8px 12px; font-size: 12px; text-align: start; color: var(--sidebar-text); border-radius: 10px; transition: color 160ms ease, background 160ms ease; }
-.side-logout:hover { color: #fff; background: rgba(255, 255, 255, 0.06); }
 @media (prefers-reduced-motion: reduce) { .side-menu { animation: none; } }
 /* ===== ترقيم الصفحات ===== */
 .pager { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 14px; margin-top: 4px; padding: 10px 12px; border-radius: 16px; border: 1px solid var(--card-border); background: var(--card-bg); box-shadow: 0 1px 2px rgba(15,23,42,.04); }
@@ -1466,6 +1501,8 @@ button.item-card:focus-visible, .item-card.is-click:focus-visible { outline: 3px
 .month-nav span { min-width: 120px; text-align: center; font-size: 13px; font-weight: 700; color: var(--text-strong); }
 /* إصلاح فئات Tailwind غير الموجودة في الملف المجمّع */
 .overflow-x-hidden { overflow-x: hidden; }
+/* clip لا يحوّل المحتوى إلى منطقة تمرير مستقلة (hidden يفعل)، فتبقى العناوين اللاصقة لاصقة */
+.app-main { overflow-x: clip; }
 .w-\[min\(300px\2c calc\(100vw-24px\)\)\] { width: min(300px, calc(100vw - 24px)); }
 @media (min-width: 640px) { .sm\:w-auto { width: auto; } }
 
@@ -1609,7 +1646,7 @@ button.is-done, button.is-done:disabled { background: var(--st-complete) !import
 .viewer-note { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; padding: 10px 14px; border-radius: 12px; font-size: 13px; font-weight: 600; color: var(--st-progress); background: var(--st-progress-bg); }
 
 /* ===== البحث السريع ===== */
-.side-search { display: flex; align-items: center; gap: 10px; padding: 9px 12px; margin-bottom: 6px; border-radius: 12px; font-size: 13.5px; color: var(--sidebar-text); background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.12); cursor: pointer; }
+.side-search { display: flex; align-items: center; gap: 10px; flex: none; min-height: 38px; padding: 6px 12px; border-radius: 12px; font-size: 13.5px; color: var(--sidebar-text); background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.12); cursor: pointer; }
 .side-search:hover { color: #fff; background: rgba(255,255,255,.12); }
 .side-search span { flex: 1; text-align: start; }
 .side-search kbd { font: inherit; font-size: 10.5px; opacity: .7; direction: ltr; }
@@ -1682,7 +1719,8 @@ button.is-done, button.is-done:disabled { background: var(--st-complete) !import
 /* ===== سجل التغييرات ===== */
 .ch-filters { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
 .ch-fields { width: 100%; display: grid; grid-template-columns: 1fr 1.4fr 1fr 1fr; gap: 10px; }
-.ch-list { display: flex; flex-direction: column; gap: 16px; }
+.ch-list { display: flex; flex-direction: column; gap: 16px; scroll-margin-top: 16px; transition: opacity 140ms ease; }
+.ch-list.is-loading { opacity: .55; }
 .ch-day { position: sticky; top: 0; z-index: 2; margin-bottom: 8px; padding: 6px 0; font-size: 13px; font-weight: 700; color: var(--text-body); background: var(--bg); }
 .ch-card { margin-bottom: 8px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--card-border); background: var(--card-bg); }
 .ch-entry { --t: var(--st-progress); display: flex; gap: 12px; }

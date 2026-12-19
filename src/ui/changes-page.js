@@ -2,26 +2,45 @@
 (function () {
   "use strict";
   window.FactoryUI = window.FactoryUI || {};
-  window.FactoryUI.changes = ({ React, D, E, Select, N, FD, Empty, PageHead, today, timeZone }) => {
+  window.FactoryUI.changes = ({ React, D, E, Select, N, FD, Empty, PageHead, Pager, today, timeZone }) => {
     const { useState, useEffect, useRef, useMemo } = React, h = React.createElement, C = FD.changes;
-    const SIZE = 60;
+    /* CTX: صفوف مجاورة تُقرأ ولا تُعرض، ليعرف group أن الوارد في أول الصفحة هو نفسه دفعة مشروع في الصفحة المجاورة */
+    const SIZE = 20, CTX = 10;
     const fmt = (opts) => new Intl.DateTimeFormat("ar-LY-u-nu-latn", { timeZone, ...opts });
     const time = fmt({ hour: "numeric", minute: "2-digit" }), dayName = fmt({ weekday: "long", day: "numeric", month: "long", year: "numeric" }), dayKey = new Intl.DateTimeFormat("en-CA", { timeZone });
     const ICON = { add: "plus", edit: "rotate", delete: "trash" };
 
     function useChanges(fetchChanges, filter) {
-      const [st, setSt] = useState({ rows: [], more: false, loading: true, error: "", missing: false });
-      const run = useRef(0);
-      const load = async (before) => {
-        const mine = ++run.current;
-        setSt((s) => ({ ...s, loading: true, error: "", rows: before ? s.rows : [] }));
-        const r = await fetchChanges({ ...filter, before, limit: SIZE });
-        if (mine !== run.current) return;
-        setSt((s) => r.error ? { ...s, loading: false, error: r.error, missing: !!r.missing } : { rows: before ? s.rows.concat(r.rows) : r.rows, more: r.rows.length === SIZE, loading: false, error: "", missing: false });
-      };
       const key = JSON.stringify(filter);
-      useEffect(() => { const t = window.setTimeout(() => load(), 250); return () => { run.current++; window.clearTimeout(t); }; }, [key]);
-      return { ...st, reload: () => load(), loadMore: () => load(st.rows[st.rows.length - 1].id) };
+      const [st, setSt] = useState({ cards: [], total: 0, loading: true, error: "", missing: false });
+      const [pos, setPos] = useState({ key, page: 1 });
+      const page = pos.key === key ? pos.page : 1; /* أي تصفية جديدة تبدأ من الصفحة الأولى */
+      const run = useRef(0), anchor = useRef(null), lastKey = useRef(null);
+      const load = async () => {
+        const mine = ++run.current, offset = (page - 1) * SIZE, start = Math.max(0, offset - CTX);
+        setSt((s) => ({ ...s, loading: true, error: "" })); /* الصفحة الحالية تبقى ظاهرة حتى تصل الجديدة فلا يقفز التصميم */
+        const r = await fetchChanges({ ...filter, offset: start, limit: offset - start + SIZE + CTX });
+        if (mine !== run.current) return;
+        if (r.error) return setSt({ cards: [], total: 0, loading: false, error: r.error, missing: !!r.missing });
+        const last = r.total == null ? 1 : Math.max(1, Math.ceil(r.total / SIZE));
+        if (page > last) return setPos({ key, page: last });
+        const ids = new Set(r.rows.slice(offset - start, offset - start + SIZE).map((x) => x.id));
+        const cards = C.group(r.rows).map((c) => ({ ...c, entries: c.entries.filter((x) => ids.has(x.id)) })).filter((c) => c.entries.length);
+        setSt({ cards, total: r.total, loading: false, error: "", missing: false });
+      };
+      useEffect(() => {
+        /* التصفية تنتظر انتهاء الكتابة، والتنقل بين الصفحات فوري */
+        const t = window.setTimeout(load, lastKey.current !== null && lastKey.current !== key ? 250 : 0);
+        lastKey.current = key;
+        return () => { run.current++; window.clearTimeout(t); };
+      }, [key, page]);
+      const pages = Math.max(1, Math.ceil(st.total / SIZE));
+      const go = (n) => {
+        setPos({ key, page: Math.max(1, Math.min(pages, n)) });
+        if (anchor.current) anchor.current.scrollIntoView({ block: "start", behavior: "smooth" });
+      };
+      const pg = { page, pages, total: st.total, from: (page - 1) * SIZE + 1, to: Math.min(st.total, page * SIZE), go };
+      return { ...st, pg, anchor, reload: load };
     }
 
     function Card({ c }) {
@@ -40,9 +59,9 @@
     function List({ data }) {
       const days = useMemo(() => {
         const m = new Map();
-        C.group(data.rows).forEach((c) => { const k = dayKey.format(new Date(c.at)); if (!m.has(k)) m.set(k, []); m.get(k).push(c); });
+        data.cards.forEach((c) => { const k = dayKey.format(new Date(c.at)); if (!m.has(k)) m.set(k, []); m.get(k).push(c); });
         return [...m];
-      }, [data.rows]);
+      }, [data.cards]);
       if (data.missing) return h("div", { className: "ch-setup" },
         h(D, { name: "settings", size: 22 }),
         h("b", null, "سجل التغييرات يحتاج تفعيلًا لمرة واحدة"),
@@ -50,10 +69,11 @@
         h("p", null, "الملف يضيف جدولًا جديدًا فقط ولا يغيّر أي سجل موجود. يبدأ التسجيل من لحظة تشغيله."),
         h("button", { type: "button", className: "more-btn", onClick: data.reload }, "تحديث"));
       if (data.error) return h("div", { className: "import-fatal", role: "alert" }, "تعذر تحميل السجل: ", data.error, " ", h("button", { type: "button", className: "link-btn", onClick: data.reload }, "إعادة المحاولة"));
-      if (!data.rows.length) return data.loading ? h("div", { className: "gp-empty" }, "جارٍ التحميل…") : h(Empty, { icon: "rotate", title: "لا توجد تغييرات مطابقة", sub: "كل إضافة أو تعديل أو حذف سيظهر هنا تلقائيًا" });
-      return h("div", { className: "ch-list" },
+      if (!data.total) return data.loading ? h("div", { className: "gp-empty" }, "جارٍ التحميل…") : h(Empty, { icon: "rotate", title: "لا توجد تغييرات مطابقة", sub: "كل إضافة أو تعديل أو حذف سيظهر هنا تلقائيًا" });
+      return h("div", { className: "ch-list" + (data.loading ? " is-loading" : ""), ref: data.anchor, "aria-busy": data.loading },
+        !days.length && h("div", { className: "gp-empty" }, "حركات هذه الصفحة داخلية أو مكررة، ولا تفاصيل لعرضها."),
         days.map(([k, cards]) => h("section", { key: k }, h("h3", { className: "ch-day" }, k === today() ? "اليوم — " : "", dayName.format(new Date(cards[0].at))), cards.map((c) => h(Card, { key: c.key, c })))),
-        data.more && h("button", { type: "button", className: "more-btn", disabled: data.loading, onClick: data.loadMore }, data.loading ? "جارٍ التحميل…" : "تحميل الأقدم"));
+        h(Pager, { pg: data.pg, unit: "حركة" }));
     }
 
     function ChangesPage({ fetchChanges }) {
