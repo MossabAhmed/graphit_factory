@@ -1843,9 +1843,18 @@ button.cc-row:hover { background: var(--divider); }
 }
 .sheet-month { --c: #a1480a; }
 .sheet-year { --c: #6d28d9; }
+.sheet-custom { --c: #0f766e; }
+/* على الهاتف: الأعمدة الخمسة كلها ظاهرة بلا تمرير جانبي */
+@media (max-width: 639px) {
+  .sheet-table th, .sheet-table td { white-space: normal !important; padding: 8px 3px !important; font-size: 12px !important; line-height: 1.5; }
+  .sheet-table th { font-size: 11px !important; }
+  .sheet-table td:first-child { padding-inline-start: 8px !important; overflow-wrap: anywhere; }
+}
+.sheet-span { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 :root[data-theme="dark"] .sheet-week { --c: #7db4fb; }
 :root[data-theme="dark"] .sheet-month { --c: #fbbf5a; }
 :root[data-theme="dark"] .sheet-year { --c: #b9a2fb; }
+:root[data-theme="dark"] .sheet-custom { --c: #5cc9bb; }
 .sheet-btn:hover { background: var(--c); border-color: var(--c); color: #fff; box-shadow: 0 5px 14px color-mix(in srgb, var(--c) 30%, transparent); }
 :root[data-theme="dark"] .sheet-btn:hover { color: #1c1a17; }
 .sheet-btn:active { box-shadow: none; }
@@ -1853,7 +1862,7 @@ button.cc-row:hover { background: var(--divider); }
 @media (max-width: 639px) {
   .dash-quick:has(> .sheet-btns) { width: 100%; }
   .dash-quick:has(> .sheet-btns) > * { width: 100%; }
-  .sheet-btns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .sheet-btns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
   .sheet-btn { flex-direction: column; gap: 3px; padding: 8px 4px; font-size: 12px; }
 }
 

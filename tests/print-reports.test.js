@@ -19,6 +19,14 @@ for (const kind of ["week", "month", "year"]) {
   assert.ok(html.includes("له 300") && !html.includes(evil) && html.includes("&lt;img"));
 }
 
+// كشف يوم معيّن أو فترة: العنوان والتاريخ، وحركة خارج المدة تدخل في الرصيد السابق فقط
+const dayHtml = createWorkersSheetHtml({ kind: "custom", sheet: W.periodSheet(workers, "2026-12-12", "2026-12-12"), periodLabel: "", ...common });
+assert.ok(dayHtml.includes("كشف العمال اليومي") && dayHtml.includes("اليوم<b>") && !dayHtml.includes("إلى <b>"));
+const spanHtml = createWorkersSheetHtml({ kind: "custom", sheet: W.periodSheet(workers, "2026-12-10", "2026-12-14"), periodLabel: "", ...common });
+assert.ok(spanHtml.includes("كشف العمال لفترة محددة") && spanHtml.includes("10/12/2026") && spanHtml.includes("14/12/2026"));
+const after = W.periodSheet(workers, "2026-12-13", "2026-12-13").rows[0];
+assert.deepEqual([after.previous, after.added, after.paid, after.final], [300, 0, 0, 300]);
+
 // فاتورة المشروع: التوقيع باقٍ، والخصم يظهر فقط إن وُجد
 const inv = (summary) => createProjectInvoiceHtml({ project: { customerName: evil, location: "" }, summary: { cost: 100, waived: 0, paid: 40, remaining: 60, surplus: 0, advance: 0, ...summary }, net: 100, netWords: "مئة دينار", statusLabel: "غير خالص", isSettled: false, items: [{ label: "بند", quantity: 2, unitPrice: 50, total: 100 }], invoiceNumber: "0000551", today: "2026-12-16", address: "", contacts: [], ...common });
 assert.ok(inv({}).includes("التوقيع والختم") && inv({}).includes("0000551") && !inv({}).includes(evil));

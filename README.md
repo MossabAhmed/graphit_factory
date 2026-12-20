@@ -23,7 +23,7 @@ src/reports/print-base.js     أساس المطبوعات: الترويسة وا
 src/reports/annual-report.js  طباعة التقرير السنوي
 src/reports/monthly-report.js طباعة التقرير الشهري
 src/reports/project-invoice.js فاتورة القياس النهائي للمشروع
-src/reports/workers-sheet.js  كشف العمال (أسبوعي / شهري / سنوي)
+src/reports/workers-sheet.js  كشف العمال (أسبوعي / شهري / سنوي / يوم معيّن / فترة)
 src/reports/worker-statement.js كشف حساب عامل واحد بالأرقام العربية والإنجليزية
 tests/                  الاختبارات (node بلا أي اعتماديات)
 supabase-schema.sql     مخطط قاعدة البيانات (لم يتغير)

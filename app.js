@@ -6738,12 +6738,14 @@
     week: { name: "الكشف الأسبوعي", icon: "calendarWeek", unit: "الأسبوع", now: "هذا الأسبوع", prev: "الأسبوع السابق", next: "الأسبوع التالي", label: (s) => "الجمعة " + __dmy(s.start) + " ← الخميس " + __dmy(s.end) },
     month: { name: "الكشف الشهري", icon: "calendarMonth", unit: "الشهر", now: "هذا الشهر", prev: "الشهر السابق", next: "الشهر التالي", label: (s) => __monthLabel(s.start.slice(0, 7)) },
     year: { name: "الكشف السنوي", icon: "calendarYear", unit: "السنة", now: "هذه السنة", prev: "السنة السابقة", next: "السنة التالية", label: (s) => "سنة " + s.start.slice(0, 4) },
+    /* يوم واحد أو من تاريخ إلى تاريخ: start = end يعني كشف يوم */
+    custom: { name: "كشف يوم أو فترة", icon: "calendar", unit: "الفترة", label: (s) => (s.start === s.end ? Nt(s.start) : "من " + __dmy(s.start) + " إلى " + __dmy(s.end)) },
   };
   function __printSheet(kind, sheet) {
     const R = __reports();
     __openPrint(
       R.createWorkersSheetHtml &&
-        R.createWorkersSheetHtml({ kind, sheet, periodLabel: kind === "week" ? "" : __sheetKinds[kind].label(sheet), companyName: __brand.name, companyDesc: __brand.desc, logoUrl: __logoUrl(), generatedAt: ut(Le()) }),
+        R.createWorkersSheetHtml({ kind, sheet, periodLabel: kind === "week" || (kind === "custom" && sheet.start !== sheet.end) ? "" : __sheetKinds[kind].label(sheet), companyName: __brand.name, companyDesc: __brand.desc, logoUrl: __logoUrl(), generatedAt: ut(Le()) }),
       "الكشف",
     );
   }
@@ -6754,13 +6756,13 @@
       G("تعذر تحميل مكتبة التصدير، تحقق من الاتصال ثم حاول مجددًا.");
       return;
     }
-    const K0 = __sheetKinds[kind],
+    const K0 = kind === "custom" ? { ...__sheetKinds.custom, name: sheet.start === sheet.end ? "كشف يوم" : "كشف فترة" } : __sheetKinds[kind],
       bal = (v) => (v > 0 ? "له " + v : v < 0 ? "عليه " + -v : "0");
     const aoa = [
       [__brand.name],
       ...(__brand.desc ? [[__brand.desc]] : []),
       [K0.name + " للعمال"],
-      [kind === "week" ? "من الجمعة " + __dmy(sheet.start) + " إلى الخميس " + __dmy(sheet.end) : K0.label(sheet) + " (من " + __dmy(sheet.start) + " إلى " + __dmy(sheet.end) + ")"],
+      [kind === "week" ? "من الجمعة " + __dmy(sheet.start) + " إلى الخميس " + __dmy(sheet.end) : kind === "custom" ? K0.label(sheet) : K0.label(sheet) + " (من " + __dmy(sheet.start) + " إلى " + __dmy(sheet.end) + ")"],
       [],
       ["#", "العامل", "الرصيد السابق", "أُضيف لرصيده", "صُرف له", "الرصيد النهائي"],
       ...sheet.rows.map((r0, k) => [k + 1, r0.name, bal(r0.previous), r0.added, r0.paid, bal(r0.final)]),
@@ -6775,7 +6777,7 @@
     const wb = XLSX.utils.book_new();
     wb.Workbook = { Views: [{ RTL: !0 }] };
     XLSX.utils.book_append_sheet(wb, ws, K0.name);
-    XLSX.writeFile(wb, K0.name.replace(" ", "-") + "-للعمال-" + (kind === "week" ? sheet.start : kind === "month" ? sheet.start.slice(0, 7) : sheet.start.slice(0, 4)) + ".xlsx");
+    XLSX.writeFile(wb, K0.name.replace(" ", "-") + "-للعمال-" + (kind === "week" ? sheet.start : kind === "custom" ? sheet.start + (sheet.start === sheet.end ? "" : "_" + sheet.end) : kind === "month" ? sheet.start.slice(0, 7) : sheet.start.slice(0, 4)) + ".xlsx");
   }
   function Wk({ workers: e, attendance: a, upsert: t, transact: __tr, remove: r, openReq: __openReq, onOpened: __onOpened }) {
     const W = FD.workers,
@@ -7232,9 +7234,18 @@
   function WkSheet({ kind, workers: e, attendance: a, onClose: c }) {
     const W = FD.workers,
       info = __sheetKinds[kind],
-      cur = W.sheetRange(kind, Z()).start,
+      today = Z(),
+      free = kind === "custom",
+      cur = free ? today : W.sheetRange(kind, today).start,
       [start, setStart] = y(cur),
-      sheet = ke(() => W.periodSheet(e, start, W.sheetRange(kind, start).end, a), [e, start, a]),
+      [mode, setMode] = y("day"),
+      [span, setSpan] = y({ from: today.slice(0, 7) + "-01", to: today }),
+      /* تاريخان معكوسان يُرتَّبان تلقائيًا كما في تقرير الفترة */
+      range = !free ? { from: start, to: W.sheetRange(kind, start).end } : mode === "day" ? { from: start, to: start } : FD.period.rangeOf("custom", today, span),
+      sheet = ke(() => W.periodSheet(e, range.from, range.to, a), [e, range.from, range.to, a]),
+      shift = (n) => setStart(free ? W.addDays(start, n) : W.shiftSheet(kind, start, n)),
+      nav = { prev: free ? "اليوم السابق" : info.prev, next: free ? "اليوم التالي" : info.next },
+      dateBox = (label, value, set) => React.createElement(__kit.Field, { label }, React.createElement(E, { type: "date", value, "aria-label": label, onChange: (ev) => ev.target.value && set(ev.target.value) })),
       cell = (v) => v > 0
         ? React.createElement("span", { style: { color: "var(--success)", fontWeight: 700 } }, "له ", N(v))
         : v < 0
@@ -7251,19 +7262,35 @@
         React.createElement(
           "div",
           { className: "flex items-center justify-between flex-wrap gap-3" },
-          React.createElement(
+          free &&
+            React.createElement(
+              "div",
+              { className: "seg", role: "group", "aria-label": "نوع الكشف" },
+              [["day", "يوم معيّن"], ["span", "فترة معيّنة"]].map(([k, lb]) =>
+                React.createElement("button", { key: k, type: "button", className: "seg-btn" + (mode === k ? " is-active" : ""), "aria-pressed": mode === k, onClick: () => setMode(k) }, lb)),
+            ),
+          (!free || mode === "day") && React.createElement(
             "div",
             { className: "month-nav" },
-            React.createElement("button", { type: "button", onClick: () => setStart(W.shiftSheet(kind, start, -1)), "aria-label": info.prev }, React.createElement(D, { name: "arrowRight", size: 16 })),
-            React.createElement("span", { style: { minWidth: kind === "week" ? 190 : 130 } }, info.label(sheet)),
-            React.createElement("button", { type: "button", onClick: () => setStart(W.shiftSheet(kind, start, 1)), "aria-label": info.next }, React.createElement(D, { name: "arrowRight", size: 16, style: { transform: "scaleX(-1)" } })),
+            React.createElement("button", { type: "button", onClick: () => shift(-1), "aria-label": nav.prev }, React.createElement(D, { name: "arrowRight", size: 16 })),
+            React.createElement("span", { style: { minWidth: kind === "week" || free ? 190 : 130 } }, info.label(sheet)),
+            React.createElement("button", { type: "button", onClick: () => shift(1), "aria-label": nav.next }, React.createElement(D, { name: "arrowRight", size: 16, style: { transform: "scaleX(-1)" } })),
           ),
-          start !== cur && React.createElement("button", { type: "button", className: "dash-chip", onClick: () => setStart(cur) }, info.now),
+          !free && start !== cur && React.createElement("button", { type: "button", className: "dash-chip", onClick: () => setStart(cur) }, info.now),
         ),
+        free &&
+          (mode === "day"
+            ? React.createElement(__kit.When, { label: "اليوم", value: start, onChange: (v) => v && setStart(v) })
+            : React.createElement(
+                "div",
+                { className: "sheet-span" },
+                dateBox("من تاريخ", span.from, (v) => setSpan({ ...span, from: v })),
+                dateBox("إلى تاريخ", span.to, (v) => setSpan({ ...span, to: v })),
+              )),
         React.createElement(
           "div",
           { className: "stat-grid" },
-          React.createElement(te, { icon: "trendUp", label: "مستحقات العمال في نهاية " + info.unit, value: N(sheet.totals.owedToWorkers), accent: "var(--success)" }),
+          React.createElement(te, { icon: "trendUp", label: "مستحقات العمال في نهاية " + (free && mode === "day" ? "اليوم" : info.unit), value: N(sheet.totals.owedToWorkers), accent: "var(--success)" }),
           React.createElement(te, { icon: "trendDown", label: "مستحقاتنا منهم", value: N(sheet.totals.owedByWorkers), accent: "var(--danger)" }),
         ),
         React.createElement(
@@ -7271,7 +7298,7 @@
           { className: "rounded-xl border overflow-x-auto", style: { borderColor: "var(--card-border)" } },
           React.createElement(
             "table",
-            { className: "w-full", style: { borderCollapse: "collapse" } },
+            { className: "sheet-table w-full", style: { borderCollapse: "collapse" } },
             React.createElement(
               "thead",
               null,
