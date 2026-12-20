@@ -81,6 +81,13 @@
     };
   };
 
+  /** أسباب منع حذف مورد: فواتير مربوطة به، أو حركات يدوية وسدادات في حسابه (قيود الفواتير لا تُعدّ مرتين). */
+  const supplierDeleteBlockers = (supplier, invoices = []) => {
+    const own = invoices.filter((v) => v.supplierId === supplier.id), debts = new Set(own.map((v) => v.debtTransactionId).filter(Boolean));
+    const tx = (supplier.transactions || []).filter((t) => !debts.has(t.id)).length;
+    return [own.length && own.length + " فاتورة", tx && tx + " حركة في سجل الحساب"].filter(Boolean);
+  };
+
   /** توزيع مبلغ سداد على أقدم الفواتير غير المسددة. */
   const allocatePayment = (supplier, invoices, amount) => {
     const statement = supplierStatement(supplier, invoices);
@@ -132,5 +139,6 @@
     return key && map && map.has(key) ? map.get(key) : -1;
   };
 
-  return { SUPPLIER_PALETTE_SIZE, supplierColorMap, supplierColorIndex, debtInvoices, supplierStatement, allocatePayment, paidInvoicesForMonth };
+  return { SUPPLIER_PALETTE_SIZE, supplierColorMap, supplierColorIndex, debtInvoices, supplierStatement, allocatePayment,
+    supplierDeleteBlockers, paidInvoicesForMonth };
 });

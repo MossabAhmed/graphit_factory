@@ -107,7 +107,7 @@
         if (key) {
           unique.set(key, {
             ...payment,
-            customerName: payment.customerName || project.customerName,
+            customerName: project.customerName || payment.customerName /* اسم المشروع هو الأحدث؛ اسم الدفعة نسخة قديمة */,
             projectId: project.id,
           });
         }
@@ -131,8 +131,10 @@
 
   /** مشاريع العميل: بالمعرّف، أو بالاسم للمشاريع القديمة التي بلا معرّف عميل. */
   const customerProjects = (customer, projects) =>
-    projects.filter(
-      (p) => p.customerId === customer.id || (!p.customerId && p.customerName === customer.name),
+    projects.filter((p) =>
+      p.customerId
+        ? p.customerId === customer.id
+        : !!p.customerName && normalizeName(p.customerName) === normalizeName(customer.name),
     );
 
   /** السداد العام للعميل: واردات موجبة بلا مشروع، مرتبطة بالعميل (بالمعرّف أو بالاسم). */

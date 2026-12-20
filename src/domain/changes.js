@@ -67,7 +67,7 @@
     new Set([...Object.keys(before), ...Object.keys(after)]).forEach((k) => {
       if (HIDDEN.has(k) || skip[k] || !FIELDS[k] || merge.same(before[k], after[k])) return;
       const x = value(k, before[k]), y = value(k, after[k]);
-      if (x !== y) out.push({ kind: "edit", text: FIELDS[k] + ": من «" + x + "» إلى «" + y + "»" });
+      if (x !== y) out.push({ kind: "edit", field: k, text: FIELDS[k] + ": من «" + x + "» إلى «" + y + "»" });
     });
     return out;
   };
@@ -136,6 +136,10 @@
       c.entries.filter((e) => e.collection === "projects").forEach((e) => e.lines.forEach((l) => l.ref && l.ref.amount !== undefined && pays.add(l.ref.paymentId || l.ref.id)));
       let list = c.entries.filter((e) => !(e.collection === "income" && pays.has(e.recordId)));
       if (inv.size) list = list.filter((e) => !(e.collection === "suppliers" && e.action === "edit" && e.lines.every((l) => l.ref && /^فاتورة /.test(l.ref.note || ""))));
+      /* تغيير اسم العميل أو المورد ينتقل إلى مشاريعه ووارداته وفواتيره: يكفي ذكره مرة واحدة */
+      const owner = (col) => list.some((e) => e.collection === col && e.action === "edit" && e.lines.some((l) => l.field === "name" || l.field === "phone"));
+      const copied = [...(owner("customers") ? ["customerName", "phone"] : []), ...(owner("suppliers") ? ["supplierName"] : [])];
+      if (copied.length) list = list.filter((e) => !(["projects", "income", "invoices"].includes(e.collection) && e.action === "edit" && e.lines.length && e.lines.every((l) => copied.includes(l.field))));
       list = list.filter((e) => e.action !== "edit" || e.lines.length);
       return { ...c, entries: list };
     }).filter((c) => c.entries.length);

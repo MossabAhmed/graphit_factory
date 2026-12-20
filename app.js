@@ -4,7 +4,7 @@
   const FD = window.FactoryDomain;
   const SAVE = window.FactorySaveState && window.FactorySaveState.store; /* حالة الحفظ المشتركة (src/ui/save-state.js) */
   const __r3 = (v) => Math.round(Number(v || 0) * 1e3) / 1e3; /* تقريب المجاميع المعروضة إلى 3 خانات */
-  if (!FD || !FD.money || !FD.projects || !FD.suppliers || !FD.invoiceNumber || !FD.backup || !FD.workers || !FD.company || !FD.merge || !FD.period || !FD.attention || !FD.search || !FD.importer || !FD.changes || !window.FactorySaveState || !window.FactoryBack || !window.FactoryUI) {
+  if (!FD || !FD.money || !FD.projects || !FD.suppliers || !FD.invoiceNumber || !FD.backup || !FD.workers || !FD.company || !FD.merge || !FD.period || !FD.attention || !FD.search || !FD.importer || !FD.changes || !FD.links || !window.FactorySaveState || !window.FactoryBack || !window.FactoryUI) {
     const __root = document.getElementById("root");
     if (__root) __root.textContent = "تعذر تحميل ملفات الحسابات (src/domain). تأكد من رفع مجلد src كاملًا مع الموقع.";
     throw new Error("FactoryDomain modules are missing");
@@ -419,6 +419,12 @@
         React.createElement("circle", { cx: "16", cy: "7", r: "3" }),
         React.createElement("circle", { cx: "8", cy: "17", r: "3" }),
       ),
+      fuel: React.createElement("path", { d: "M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M7 7h4v4H7zM14 12h2a2 2 0 0 1 2 2v2a1.5 1.5 0 0 0 3 0V9l-3-3" }),
+      send: React.createElement("path", { d: "M4 8h14l-4-4M20 16H6l4 4" }),
+      home: React.createElement("path", { d: "M3 11l9-7 9 7M5 9.5V20h14V9.5M10 20v-6h4v6" }),
+      bolt: React.createElement("path", { d: "M13 2L4 14h7l-1 8 9-12h-7z" }),
+      bricks: React.createElement("path", { d: "M3 5h18v14H3zM3 9.7h18M3 14.3h18M9 5v4.7M15 9.7v4.6M9 14.3V19" }),
+      edit: React.createElement("path", { d: "M4 20h4L19 9l-4-4L4 16zM13 7l4 4" }),
       more: React.createElement(
         React.Fragment,
         null,
@@ -1131,8 +1137,7 @@
     return React.createElement(
       "label",
       {
-        className: "text-xs mb-1 block",
-        style: { color: "var(--text-muted)" },
+        className: "fk-label-old text-xs mb-1 block",
       },
       e,
     );
@@ -1143,33 +1148,12 @@
       ...i,
       type: t,
       min: t === "number" ? (r != null ? r : 0) : r,
-      className:
-        "w-full rounded-lg border px-3 py-2 text-sm outline-none transition " +
-        (a || ""),
-      style: {
-        background: "var(--input-bg)",
-        borderColor: "var(--card-border)",
-        color: "var(--text-strong)",
-      },
+      className: "fk-in w-full border px-3 py-2 text-sm " + (a || ""),
     });
   }
   function me(e) {
     const { className: a, children: t, ...r } = e;
-    return React.createElement(
-      "select",
-      {
-        ...r,
-        className:
-          "w-full rounded-lg border px-3 py-2 text-sm outline-none transition " +
-          (a || ""),
-        style: {
-          background: "var(--input-bg)",
-          borderColor: "var(--card-border)",
-          color: "var(--text-strong)",
-        },
-      },
-      t,
-    );
+    return React.createElement("select", { ...r, className: "fk-in w-full border px-3 py-2 text-sm " + (a || "") }, t);
   }
   function K({
     children: e,
@@ -1188,7 +1172,7 @@
         onClick: a,
         disabled: i,
         className:
-          "inline-flex items-center justify-center gap-1.5 rounded-lg px-4 py-2 text-sm font-medium text-white transition active:scale-[0.98] disabled:opacity-40 " +
+          "app-btn inline-flex items-center justify-center gap-1.5 rounded-lg px-4 py-2 text-sm font-medium text-white transition active:scale-[0.98] disabled:opacity-40 " +
           (r ? "w-full" : "") + (dn ? " is-done" : ""),
         style: { background: "var(--accent)" },
       },
@@ -1263,9 +1247,15 @@
   /* النوافذ تُرسم في body مباشرة: داخل .tab-view كانت ترث حركة ظهور التبويب فتتأخر وتنزلق. */
   const __portal = (node) => (typeof ReactDOM !== "undefined" && ReactDOM.createPortal ? ReactDOM.createPortal(node, document.body) : node);
   let __armBack = () => {}; /* يضبطها التطبيق: تُجهّز زر الرجوع عند فتح نافذة */
-  function ce({ title: e, onClose: a, children: t, wide: r, status: __st }) {
-    const __closeRef = ye(a);
-    __closeRef.current = a;
+  /* icon / sub: أيقونة وسطر توضيح في الرأس. form: النافذة نموذج (src/ui/form-kit.js) يدير تمريره وتذييله بنفسه.
+     onSaveClose: يضيف «حفظ وإغلاق» لسؤال الإغلاق، ويرجع نجاح الحفظ. */
+  function ce({ title: e, onClose: a, children: t, wide: r, status: __st, icon: __ic, sub: __sub, form: __form, tone: __tone, onSaveClose: __saveClose }) {
+    const [__ask, __setAsk] = y(!1),
+      [__busy, __setBusy] = y(!1),
+      /* كل طرق الإغلاق (الزر، الخلفية، Esc، زر الرجوع) تمر من هنا: لا يضيع ما كُتب بلا سؤال */
+      __request = () => (SAVE && SAVE.hasDraft() ? __setAsk(!0) : a()),
+      __closeRef = ye(__request);
+    __closeRef.current = __request;
     __useLayout(() => {
       const token = { close: () => __closeRef.current() };
       __modalStack.push(token);
@@ -1282,21 +1272,15 @@
         __unlockScroll();
       };
     }, []);
+    const __btn = (label, run, main) => React.createElement("button", { type: "button", className: "fk-btn" + (main ? " is-main" : ""), disabled: __busy, onClick: run }, label);
     return __portal(React.createElement(
       "div",
-      {
-        className: "modal-overlay fixed inset-0 z-50 flex items-center justify-center p-3",
-        style: { background: "rgba(0,0,0,.45)", backdropFilter: "blur(4px)" },
-        dir: "rtl",
-        onMouseDown: (i) => i.target === i.currentTarget && a(),
-      },
+      { className: "modal-overlay", dir: "rtl", onMouseDown: (i) => i.target === i.currentTarget && __request() },
       React.createElement(
         "div",
         {
-          className:
-            "rounded-2xl w-full max-h-[90vh] flex flex-col shadow-2xl " +
-            (r ? "max-w-3xl" : "max-w-md"),
-          style: { background: "var(--bg)" },
+          className: "modal-card" + (r ? " is-wide" : "") + (__form ? " is-form" : ""),
+          style: __tone ? { "--tone": __tone } : void 0,
           role: "dialog",
           "aria-modal": "true",
           "aria-label": e,
@@ -1304,34 +1288,41 @@
         },
         React.createElement(
           "div",
-          {
-            className:
-              "flex items-center justify-between px-5 py-4 border-b shrink-0",
-            style: { borderColor: "var(--card-border)" },
-          },
-          React.createElement(
-            "h3",
-            {
-              className: "font-bold text-base",
-              style: {
-                fontFamily: "'El Messiri', sans-serif",
-                color: "var(--text-strong)",
-              },
-            },
-            e,
-          ),
+          { className: "modal-head" },
+          __ic && React.createElement("span", { className: "modal-icon", "aria-hidden": "true" }, React.createElement(D, { name: __ic, size: 20 })),
+          React.createElement("div", { className: "modal-title" }, React.createElement("h3", null, e), __sub && React.createElement("p", null, __sub)),
           __st && React.createElement(__feedback.SaveChip, null),
           React.createElement(
             "button",
-            { type: "button", onClick: a, className: "modal-close", "aria-label": "إغلاق" },
+            { type: "button", onClick: __request, className: "modal-close", "aria-label": "إغلاق" },
             React.createElement(D, { name: "x", size: 20 }),
           ),
         ),
-        React.createElement(
-          "div",
-          { className: "overflow-y-auto px-5 py-4", style: { overscrollBehavior: "contain" } },
-          t,
-        ),
+        __ask &&
+          React.createElement(
+            "div",
+            { className: "modal-ask", role: "alertdialog", "aria-label": "تأكيد الإغلاق" },
+            React.createElement("b", null, "كتبت بيانات ولم تحفظها"),
+            React.createElement(
+              "div",
+              null,
+              __btn("متابعة الكتابة", () => __setAsk(!1), !(__saveClose && SAVE.get().drafts === 1)),
+              __btn("إغلاق بلا حفظ", () => (SAVE.clearDrafts(), a())),
+              __saveClose &&
+                SAVE.get().drafts === 1 && /* كيل كُتب نصفه لا يُحفظ من هنا */
+                __btn(
+                  "حفظ وإغلاق",
+                  async () => {
+                    __setBusy(!0);
+                    const ok = await __saveClose();
+                    __setBusy(!1);
+                    ok ? (SAVE.clearDrafts(), a()) : __setAsk(!1);
+                  },
+                  !0,
+                ),
+            ),
+          ),
+        React.createElement("div", { className: "modal-body" }, t),
       ),
     ));
   }
@@ -1812,7 +1803,7 @@
         if (k.throwOnError) throw new Error(r.error || "السجل لم يعد موجودًا");
         if (r.gone) G("لم يُحفظ التعديل: هذا السجل حُذف من جهاز آخر.");
         else if (k.retry !== !1) SAVE.fail({ ops: n, opts: k, error: r.error });
-        else k.silent || G("تعذر الحفظ. تحقق من الاتصال ثم أعد المحاولة.");
+        else k.silent || G(/[\u0600-\u06FF]/.test(r.error || "") ? "لم يُحفظ: " + r.error + "." : "تعذر الحفظ. تحقق من الاتصال ثم أعد المحاولة."); /* السبب إن كان مفهومًا، مثل منع قاعدة البيانات */
         return !1;
       },
       __retryFailed = async () => {
@@ -2324,6 +2315,16 @@
     );
   }
   /* ===== واجهات مستقلة في src/ui (كل ميزة في ملفها) ===== */
+  const __kit = window.FactoryUI.formKit({ React, D, N, words: St, today: Z, store: SAVE, submitOnEnter, newId: ne, nameTaken: qe, normalize: oe }),
+    /* نماذج الإضافة والتعديل كلها في src/ui/entry-forms.js */
+    { ProjectForm: qt, InvoiceForm: rt, ExpenseForm: ot, IncomeForm: st, ContactForm: Zt, PersonalForm: oa, StockForm: na, PRODUCT: __PRODUCT } = window.FactoryUI.entryForms({
+      React, D, N, FD, Modal: ce, kit: __kit, useLock: __useLock, words: St, newId: ne, today: Z, now: Le, toLocal: Be, nameTaken: qe, recalcLine: pt,
+      lists: { products: bt, expenses: Qe, invoices: De, materials: xt },
+    });
+  const __ContactCard = window.FactoryUI.contactCard({
+    React, D, N, FD, Modal: ce, kit: __kit, store: SAVE, toast: G, words: St, newId: ne, today: Z, now: Le, toLocal: Be, nameTaken: qe,
+    useLock: __useLock, useMore: __useMore, MoreBar, Confirm: ge, StatusPill, SettleMark, submitOnEnter, printStatement: Rt,
+  });
   const __QuickSearch = window.FactoryUI.quickSearch({ React, D, E, Modal: ce, FD }),
     __Attention = window.FactoryUI.attentionPanel({ React, D, N }),
     __Period = window.FactoryUI.periodReport({ React, D, E, N, FD, Stat: te, Bars: et, Empty: ae, monthLabel: __monthLabel }),
@@ -3222,6 +3223,7 @@
                   projects: x,
                   income: B,
                   onOpenProject: (z) => j(z),
+                  onOpenInvoice: (z) => __openRecord({ kind: "invoice", id: z }),
                   openReq: __openReq,
                   onOpened: __clearOpen,
                   rev: __rev,
@@ -3263,7 +3265,8 @@
                 project: Ne,
                 fetchChanges: __fetchChanges,
                 onClose: () => j(null),
-                onSave: (z, J) => o("projects", z, J),
+                /* extra: عميل جديد اختير للمشروع، يُحفظ معه في عملية واحدة */
+                onSave: (z, J, extra = []) => l({ upserts: [...extra, { collection: "projects", record: z }] }, J),
                 onDeletePayment: (z, J) => {
                   const ve = z.paymentId || z.id,
                     le = B.filter(
@@ -3307,7 +3310,6 @@
                 },
                 customers: T,
                 income: B,
-                upsertCustomer: (z) => o("customers", z),
               }),
             __brandOpen &&
               React.createElement(CompanySettings, {
@@ -3318,7 +3320,7 @@
             I &&
               React.createElement(qt, {
                 onClose: () => M(!1),
-                onCreate: async (__z0) => {
+                onCreate: async (__z0, __customer) => {
                   const z = { ...__z0, invoiceSerial: FD.invoiceNumber.nextInvoiceSerial(x, __lastSerial) };
                   const J = (z.payments || []).map((le) => ({
                     collection: "income",
@@ -3334,11 +3336,11 @@
                     },
                   }));
                   (await l({
-                    upserts: [{ collection: "projects", record: z }, { collection: "meta", record: FD.invoiceNumber.counterRecord(z.invoiceSerial) }, ...J],
+                    upserts: [...(__customer ? [{ collection: "customers", record: __customer }] : []), { collection: "projects", record: z }, { collection: "meta", record: FD.invoiceNumber.counterRecord(z.invoiceSerial) }, ...J],
                   }, { retry: !1 })) && (M(!1), j(z.id));
                 },
                 customers: T,
-                upsert: o,
+                projects: x,
               }),
             __search &&
               React.createElement(__QuickSearch, {
@@ -4038,437 +4040,6 @@
           ), React.createElement(Pager, { pg, unit: "مشروع" })),
     );
   }
-  function Ge({
-    items: e,
-    value: a,
-    onSelect: t,
-    getLabel: r,
-    getSearchText: i,
-    placeholder: d,
-    emptyText:
-      b = "لا توجد نتائج مطابقة",
-  }) {
-    const [v, o] = y(""),
-      [l, c] = y(!1),
-      p = e.find((w) => w.id === a),
-      m = oe(v),
-      u = e.filter((w) => !m || oe(i(w)).includes(m));
-    return React.createElement(
-      "div",
-      { className: "relative" },
-      React.createElement(E, {
-          "data-no-enter": "1",
-        value: l ? v : p ? r(p) : "",
-        placeholder: d,
-        onFocus: () => {
-          (c(!0), o(""));
-        },
-        onChange: (w) => {
-          (o(w.target.value), c(!0));
-        },
-        onBlur: () => window.setTimeout(() => c(!1), 150),
-      }),
-      l &&
-        React.createElement(
-          "div",
-          {
-            className:
-              "absolute inset-x-0 top-full z-20 mt-1 max-h-56 overflow-y-auto rounded-lg border shadow-lg",
-            style: {
-              background: "var(--card-bg)",
-              borderColor: "var(--card-border)",
-            },
-          },
-          u.length === 0
-            ? React.createElement(
-                "div",
-                {
-                  className: "px-3 py-2 text-xs",
-                  style: { color: "var(--text-muted)" },
-                },
-                b,
-              )
-            : u.map((w) =>
-                React.createElement(
-                  "button",
-                  {
-                    key: w.id,
-                    type: "button",
-                    onMouseDown: (x) => x.preventDefault(),
-                    onClick: () => {
-                      (t(w.id), o(""), c(!1));
-                    },
-                    className:
-                      "w-full px-3 py-2 text-right text-sm border-b last:border-b-0",
-                    style: {
-                      color: "var(--text-body)",
-                      borderColor: "var(--divider)",
-                    },
-                  },
-                  r(w),
-                ),
-              ),
-        ),
-      p &&
-        React.createElement(
-          "button",
-          {
-            type: "button",
-            onClick: () => {
-              (t(null), o(""), c(!1));
-            },
-            className: "absolute left-2 top-1/2 -translate-y-1/2 text-xs",
-            style: { color: "var(--text-muted)" },
-          },
-          "مسح",
-        ),
-    );
-  }
-  function yt({
-    customers: e,
-    customerId: a,
-    customerName: t,
-    onSelect: r,
-    onCreateNew: i,
-  }) {
-    const [d, b] = y(!1),
-      [v, o] = y(""),
-      [l, c] = y("");
-    return React.createElement(
-      "div",
-      { className: "flex flex-col gap-2" },
-      !d &&
-        React.createElement(Ge, {
-          items: e,
-          value: a,
-          onSelect: r,
-          placeholder:
-            "ابحث باسم العميل أو الهاتف...",
-          getLabel: (m) => m.name + (m.phone ? " — " + m.phone : ""),
-          getSearchText: (m) => [m.name, m.phone].filter(Boolean).join(" "),
-        }),
-      !d &&
-        React.createElement(
-          "button",
-          {
-            type: "button",
-            onClick: () => {
-              (b(!0), o(""), c(""));
-            },
-            className: "text-xs self-start",
-            style: { color: "var(--accent)" },
-          },
-          "+ إضافة عميل جديد",
-        ),
-      d &&
-        React.createElement(
-          "div",
-          {
-            className: "rounded-lg border p-2.5 flex flex-col gap-2",
-            style: { borderColor: "var(--card-border)" },
-            onKeyDown: (ev) => submitOnEnter(ev, "quick-customer"),
-          },
-          React.createElement(E, {
-            placeholder:
-              "اسم العميل الجديد",
-            value: v,
-            onChange: (m) => o(m.target.value),
-          }),
-          React.createElement(E, {
-            placeholder:
-              "رقم الهاتف (اختياري)",
-            value: l,
-            onChange: (m) => c(m.target.value),
-          }),
-          React.createElement(
-            "div",
-            { className: "flex gap-2" },
-            React.createElement(
-              K,
-              {
-                onClick: () => {
-                  if (!v.trim() || qe(e, v)) {
-                    G(
-                      "اسم العميل موجود مسبقًا أو غير صالح.",
-                    );
-                    return;
-                  }
-                  const m = {
-                    id: ne(),
-                    name: v.trim(),
-                    phone: l.trim(),
-                    notes: "",
-                    transactions: [],
-                  };
-                  (i(m), b(!1));
-                },
-                disabled: !v.trim(),
-                enter: "quick-customer",
-              },
-              React.createElement(D, { name: "plus", size: 14 }),
-              " إضافة واختيار",
-            ),
-            React.createElement(
-              he,
-              { onClick: () => b(!1) },
-              "إلغاء",
-            ),
-          ),
-        ),
-      !d &&
-        t &&
-        !a &&
-        React.createElement(
-          "div",
-          { className: "text-xs", style: { color: "var(--text-muted)" } },
-          "هذا المشروع مرتبط باسم قديم غير مسجّل كعميل بعد: \xAB",
-          t,
-          "\xBB — اختر عميلاً من القائمة أعلاه لربطه.",
-        ),
-    );
-  }
-  function qt({ onClose: e, onCreate: a, customers: t, upsert: r }) {
-    const [i, d] = y(""),
-      [b, v] = y(""),
-      [o, l] = y(Z()),
-      [c, p] = y(""),
-      [m, u] = y(!0),
-      [w, x] = y(Le()),
-      [h, $] = y(""),
-      [B, S] = y(""),
-      [T, f] = y("تكس"),
-      [O, C] = y(""),
-      [q, F] = y(null),
-      [__send, __busy] = __useLock(a),
-      U = (n) => {
-        (r("customers", n), F(n), d(n.id), b || v(n.phone || ""));
-      },
-      X = () => {
-        const n = t.find((j) => j.id === i) || q;
-        if (!n) return;
-        if (c !== "" && !H(c)) {
-          G(
-            "مبلغ الدفعة الأولى يجب أن يكون موجبًا.",
-          );
-          return;
-        }
-        if (H(c)) {
-          if (!w) {
-            G(
-              "اختر تاريخ الدفعة الأولى.",
-            );
-            return;
-          }
-          if (!o) {
-            G(
-              "اختر تاريخ إنشاء المشروع.",
-            );
-            return;
-          }
-          if (w < o) {
-            G(
-              "لا يمكن أن تسبق الدفعة تاريخ إنشاء المشروع.",
-            );
-            return;
-          }
-        }
-        const k = H(c)
-          ? {
-              id: ne(),
-              date: w,
-              amount: Number(c),
-              includeInIncome: m,
-              description:
-                h.trim() ||
-                "دفعة عند إنشاء المشروع",
-            }
-          : null;
-        __send({
-          id: ne(),
-          customerId: n.id,
-          customerName: n.name,
-          phone: b.trim() || n.phone || "",
-          location: B.trim(),
-          productType: T,
-          status: "جديد",
-          dateCreated: o,
-          notes: O.trim(),
-          items: [],
-          measurements: [],
-          payments: k ? [k] : [],
-          completedAt: null,
-        });
-      };
-    return React.createElement(
-      ce,
-      {
-        title: "مشروع جديد",
-        onClose: e,
-      },
-      React.createElement(
-        "div",
-        { className: "flex flex-col gap-3", onKeyDown: (ev) => submitOnEnter(ev, "project") },
-        React.createElement(
-          "div",
-          null,
-          React.createElement(R, null, "العميل"),
-          React.createElement(yt, {
-            customers: t,
-            customerId: i,
-            onSelect: d,
-            onCreateNew: U,
-          }),
-        ),
-        React.createElement(
-          "div",
-          null,
-          React.createElement(
-            R,
-            null,
-            "رقم هاتف خاص بهذا المشروع (اختياري)",
-          ),
-          React.createElement(E, {
-            value: b,
-            onChange: (n) => v(n.target.value),
-            placeholder:
-              "اتركه فارغًا لاستخدام هاتف العميل",
-          }),
-        ),
-        React.createElement(
-          "div",
-          { className: "grid grid-cols-2 gap-3" },
-          React.createElement(
-            "div",
-            null,
-            React.createElement(
-              R,
-              null,
-              "تاريخ إنشاء المشروع",
-            ),
-            React.createElement(E, {
-              type: "date",
-              value: o,
-              onChange: (n) => l(n.target.value),
-            }),
-          ),
-          React.createElement(
-            "div",
-            null,
-            React.createElement(
-              R,
-              null,
-              "تاريخ ووقت الدفعة الأولى",
-            ),
-            React.createElement(E, {
-              type: "datetime-local",
-              value: w,
-              onChange: (n) => x(n.target.value),
-            }),
-          ),
-        ),
-        React.createElement(
-          "div",
-          null,
-          React.createElement(
-            R,
-            null,
-            "الواصل من الزبون عند إنشاء المشروع (اختياري)",
-          ),
-          React.createElement(E, {
-            type: "number",
-            value: c,
-            onChange: (n) => p(n.target.value),
-            placeholder:
-              "اتركه فارغًا إذا لم يدفع",
-          }),
-        ),
-        H(c) &&
-          React.createElement(
-            "label",
-            {
-              className: "flex items-center gap-2 text-xs",
-              style: { color: "var(--text-body)" },
-            },
-            React.createElement("input", {
-              type: "checkbox",
-              checked: m,
-              onChange: (n) => u(n.target.checked),
-            }),
-            " احتساب الدفعة ضمن الواردات",
-          ),
-        H(c) &&
-          React.createElement(
-            "div",
-            null,
-            React.createElement(
-              R,
-              null,
-              "ملاحظة الدفعة (اختياري)",
-            ),
-            React.createElement(E, {
-              value: h,
-              onChange: (n) => $(n.target.value),
-            }),
-          ),
-        React.createElement(
-          "div",
-          null,
-          React.createElement(
-            R,
-            null,
-            "موقع المشروع",
-          ),
-          React.createElement(E, {
-            value: B,
-            onChange: (n) => S(n.target.value),
-            placeholder:
-              "الحي / المنطقة",
-          }),
-        ),
-        React.createElement(
-          "div",
-          null,
-          React.createElement(
-            R,
-            null,
-            "نوع المنتج المطلوب",
-          ),
-          React.createElement(
-            me,
-            { value: T, onChange: (n) => f(n.target.value) },
-            bt.map((n) => React.createElement("option", { key: n }, n)),
-          ),
-        ),
-        React.createElement(
-          "div",
-          null,
-          React.createElement(
-            R,
-            null,
-            "ملاحظات (اختياري)",
-          ),
-          React.createElement("textarea", {
-            value: O,
-            onChange: (n) => C(n.target.value),
-            rows: 2,
-            className:
-              "w-full rounded-lg border px-3 py-2 text-sm outline-none",
-            style: {
-              background: "var(--input-bg)",
-              borderColor: "var(--card-border)",
-              color: "var(--text-strong)",
-            },
-          }),
-        ),
-        React.createElement(
-          K,
-          { onClick: X, full: !0, disabled: !i || __busy, enter: "project" },
-          React.createElement(D, { name: "plus", size: 16 }),
-          " إنشاء المشروع",
-        ),
-      ),
-    );
-  }
   /* فتح نافذة الطباعة: تنتظر الخط والشعار (بحد أقصى) ثم تطبع مرة واحدة. */
   function __openPrint(html, what) {
     if (!html) return G("تعذر تجهيز " + what + ".");
@@ -4898,7 +4469,6 @@
     onDeletePayment: i,
     onAddPayment: d,
     customers: b,
-    upsertCustomer: v,
     income: o = [],
     fetchChanges: __fetchChanges,
   }) {
@@ -4906,65 +4476,57 @@
       [p, m] = y(e),
       [u, w] = y(!1),
       [x, h] = y(null),
-      $ = ye(null),
-      B = ye(null),
+      /* ما كُتب في تبويب المعلومات ولم يُحفظ بعد. لا يُرسل إلا بزر «حفظ التعديلات»، فالتعديل كله سطر واحد في سجل التغييرات. */
+      [__draft, __setDraft] = y({}),
+      [__newCus, __setNewCus] = y(null),
+      [__saving, __setSaving] = y(!1),
+      __pRef = ye(e),
       /* النسخة التي بُنيت عليها تعديلات هذه النافذة؛ يُدمج عليها كل ما يصل من جهاز آخر */
       __base = ye(e),
-      __tok = ye({}),
-      __optsRef = ye(void 0),
-      __save = ye(t);
-    __save.current = t;
+      __put = (g) => ((__pRef.current = g), m(g), g);
     be(() => {
       const old = __base.current;
       if (old === e) return;
       __base.current = e;
-      m((cur) => FD.merge.merge(old, cur, e));
-      if (B.current) B.current = FD.merge.merge(old, B.current, e);
+      __put(FD.merge.merge(old, __pRef.current, e));
     }, [e]);
     const __delBlock = FD.projects.projectDeleteBlockers(p, o);
-    const S = () => {
-        ($.current && clearTimeout($.current),
-          ($.current = null),
-          (B.current = null),
-          (__optsRef.current = void 0),
-          SAVE.setDirty(__tok.current, !1));
+    const v_ = { ...p, ...__draft },
+      __labels = { customerId: "العميل", phone: "الهاتف", location: "الموقع", productType: "نوع المنتج", dateCreated: "تاريخ الإنشاء", status: "الحالة", notes: "الملاحظات" },
+      __fields = Object.keys(__labels).filter((s) => s in __draft),
+      __edit = (s) =>
+        __setDraft((cur) => {
+          const g = { ...cur, ...s };
+          /* عاد الحقل كما كان: لا تعديل فيه */
+          Object.keys(g).forEach((A) => String(g[A] == null ? "" : g[A]) === String(__pRef.current[A] == null ? "" : __pRef.current[A]) && delete g[A]);
+          return g;
+        }),
+      __reset = () => (__setDraft({}), __setNewCus(null)),
+      __saveDraft = async () => {
+        if (!__fields.length) return !0;
+        const s = { ...__draft };
+        ["phone", "location", "notes"].forEach((g) => typeof s[g] === "string" && (s[g] = s[g].trim()));
+        __setSaving(!0);
+        const ok = await t({ ...__pRef.current, ...s, __base: __base.current }, { retry: !1 }, __newCus ? [{ collection: "customers", record: __newCus }] : []);
+        __setSaving(!1);
+        if (ok) (__put({ ...__pRef.current, ...s }), __reset());
+        return !!ok;
       },
-      T = () => {
-        const s = B.current,
-          g = __optsRef.current;
-        (S(), s && __save.current({ ...s, __base: __base.current }, g));
-      },
-      __flush = ye(T);
-    __flush.current = T;
-    be(() => {
-      /* إخفاء الصفحة أو الانتقال لتطبيق آخر في الهاتف: أرسل ما كُتب فورًا */
-      const s = () => document.hidden && __flush.current();
-      document.addEventListener("visibilitychange", s);
-      return () => (document.removeEventListener("visibilitychange", s), __flush.current(), SAVE.setDraft(__tok.current, !1));
-    }, []);
-    /* الكتابة في الحقول تنتظر 0.65 ثانية ثم تُحفظ. مع opts (كيل، بضاعة، زر) يُحفظ فورًا. */
-    const f = (s, opts) => {
-        const g = { ...(B.current || p), ...s };
-        (m(g), (B.current = g), $.current && clearTimeout($.current));
-        if (opts) {
-          __optsRef.current = opts;
-          return T();
-        }
-        (SAVE.setDirty(__tok.current, !0), ($.current = setTimeout(() => __flush.current(), 650)));
-      },
-      __mayLeave = () => !SAVE.hasDraft() || (window.confirm("كتبت كيلًا ولم تضغط «حفظ الكيل». هل تريد تركه؟") && (SAVE.clearDrafts(), !0)),
-      O = () => {
-        if (!__mayLeave()) return;
-        (T(), a());
-      },
-      C = () => {
-        (S(), r());
+      /* كيل، بضاعة، تغاضٍ، إنهاء: أزرار صريحة تُحفظ فورًا */
+      f = (s, opts) => {
+        const g = __put({ ...__pRef.current, ...s });
+        __setDraft((cur) => {
+          const A = { ...cur };
+          Object.keys(s).forEach((W) => delete A[W]);
+          return A;
+        });
+        t({ ...g, __base: __base.current }, opts);
       },
       q = Ce(p, o),
       F = $e(p, o),
       U = (s) => {
         const g = { ...p, payments: [s, ...(p.payments || [])] };
-        (S(), m(g), d({ ...g, __base: __base.current }, s));
+        (__put(g), d({ ...g, __base: __base.current }, s));
       },
       X = (s) => {
         const g = s.paymentId || s.id,
@@ -4974,7 +4536,7 @@
               (W) => (W.paymentId || W.id) !== g,
             ),
           };
-        (S(), m(A), i(s, { ...A, __base: __base.current }), h(null));
+        (__put(A), i(s, { ...A, __base: __base.current }), h(null));
       },
       n = (s, g) =>
         f({
@@ -5001,204 +4563,65 @@
                 : "بانتظار الكيل",
       I = q.remaining > 0 ? "var(--danger)" : "var(--success)",
       M = q.remaining > 0 ? "var(--warn-bg)" : "var(--good-bg)";
+    __kit.useDraft(__fields.length > 0);
     return React.createElement(
       ce,
       {
-        title: `مشروع — ${p.customerName}`,
-        onClose: O,
+        title: p.customerName || "مشروع",
+        sub: [p.location, p.productType, p.status].filter(Boolean).join("، "),
+        icon: "factory",
+        onClose: a,
+        onSaveClose: __fields.length ? __saveDraft : void 0,
         wide: !0,
         status: !0,
       },
       React.createElement(
         "div",
-        { className: "flex items-center gap-1.5 mb-4 flex-wrap" },
-        [
-          {
-            k: "info",
-            l: "المعلومات",
-            icon: "user",
-          },
-          {
-            k: "items",
-            l: "المنتجات المرسلة",
-            icon: "truck",
-          },
-          {
-            k: "measure",
-            l: "المكاييل",
-            icon: "ruler",
-          },
-          {
-            k: "log",
-            l: "السجل",
-            icon: "rotate",
-          },
-        ].map((s) =>
-          React.createElement(
-            "button",
-            {
-              key: s.k,
-              onClick: () => s.k !== l && __mayLeave() && c(s.k),
-              className:
-                "text-xs px-3 py-2 rounded-lg border flex items-center gap-1.5 transition",
-              style:
-                l === s.k
-                  ? {
-                      background: "var(--accent)",
-                      borderColor: "var(--accent)",
-                      color: "white",
-                    }
-                  : {
-                      background: "var(--card-bg)",
-                      borderColor: "var(--card-border)",
-                      color: "var(--text-body)",
-                    },
-            },
-            React.createElement(D, { name: s.icon, size: 13 }),
-            " ",
-            s.l,
-          ),
+        { className: "fk-tabs", role: "tablist" },
+        [["info", "المعلومات", "user"], ["items", "البضاعة", "truck"], ["measure", "المكاييل", "ruler"], ["log", "السجل", "rotate"]].map(([s, g, A]) =>
+          React.createElement("button", { key: s, type: "button", role: "tab", "aria-selected": l === s, onClick: () => c(s) }, React.createElement(D, { name: A, size: 15 }), g),
         ),
       ),
       l === "info" &&
         React.createElement(
           "div",
           { className: "flex flex-col gap-3" },
-          React.createElement(
-            "div",
-            null,
-            React.createElement(
-              R,
-              null,
-              "العميل",
-            ),
-            React.createElement(yt, {
+          React.createElement(__kit.Field, { label: "العميل" },
+            React.createElement(__kit.CustomerField, {
               customers: b,
-              customerId: p.customerId,
-              customerName: p.customerName,
-              onSelect: (s) => {
-                const g = b.find((A) => A.id === s);
-                f({ customerId: s, customerName: g ? g.name : p.customerName });
+              customerId: v_.customerId,
+              customerName: v_.customerName,
+              pending: __newCus,
+              onPick: (s) => {
+                /* هاتف المشروع يتبع العميل ما لم يكن رقمًا خاصًا بالمشروع */
+                const g = b.find((A) => A.id === p.customerId);
+                __edit({ customerId: s.id, customerName: s.name, ...(!v_.phone || (g && v_.phone === g.phone) ? { phone: s.phone || "" } : {}) });
               },
-              onCreateNew: (s) => {
-                (v(s), f({ customerId: s.id, customerName: s.name }));
+              onNew: (s) => {
+                (__setNewCus(s), __edit(s ? { customerId: s.id, customerName: s.name } : { customerId: p.customerId, customerName: p.customerName }));
               },
-            }),
-          ),
+            })),
           React.createElement(
             "div",
-            { className: "grid sm:grid-cols-2 gap-3" },
-            React.createElement(
-              "div",
-              null,
-              React.createElement(
-                R,
-                null,
-                "رقم الهاتف لهذا المشروع",
-              ),
-              React.createElement(E, {
-                value: p.phone,
-                onChange: (s) => f({ phone: s.target.value }),
-              }),
-            ),
-            React.createElement(
-              "div",
-              null,
-              React.createElement(
-                R,
-                null,
-                "الموقع",
-              ),
-              React.createElement(E, {
-                value: p.location,
-                onChange: (s) => f({ location: s.target.value }),
-              }),
-            ),
-            React.createElement(
-              "div",
-              null,
-              React.createElement(
-                R,
-                null,
-                "نوع المنتج",
-              ),
-              React.createElement(
-                me,
-                {
-                  value: p.productType,
-                  onChange: (s) => f({ productType: s.target.value }),
-                },
-                bt.map((s) => React.createElement("option", { key: s }, s)),
-              ),
-            ),
-            React.createElement(
-              "div",
-              null,
-              React.createElement(
-                R,
-                null,
-                "تاريخ الإنشاء",
-              ),
-              React.createElement(E, {
-                type: "date",
-                value: p.dateCreated || "",
-                onChange: (s) => f({ dateCreated: s.target.value }),
-              }),
-            ),
+            { className: "fk-grid", onKeyDown: (ev) => ev.key === "Enter" && ev.target.tagName === "INPUT" && __fields.length && !ev.defaultPrevented && __saveDraft() },
+            React.createElement(__kit.Field, { label: "الموقع" }, React.createElement(__kit.Input, { icon: "mappin", value: v_.location || "", "aria-label": "الموقع", onChange: (s) => __edit({ location: s.target.value }) })),
+            React.createElement(__kit.Field, { label: "هاتف المشروع" }, React.createElement(__kit.Input, { icon: "phone", type: "tel", inputMode: "tel", value: v_.phone || "", "aria-label": "هاتف المشروع", onChange: (s) => __edit({ phone: s.target.value }) })),
           ),
+          React.createElement(__kit.Field, { label: "نوع المنتج" }, React.createElement(__kit.Tiles, { options: __PRODUCT, value: v_.productType, onChange: (s) => __edit({ productType: s }), label: "نوع المنتج" })),
           React.createElement(
             "div",
-            null,
-            React.createElement(
-              R,
-              null,
-              "الحالة",
-            ),
-            React.createElement(
-              me,
-              {
-                value: p.status,
-                onChange: (s) =>
-                  f({
-                    status: s.target.value,
-                    completedAt:
-                      s.target.value === "مكتمل"
-                        ? p.completedAt || Z()
-                        : null,
-                  }),
-              },
-              ft.map((s) => React.createElement("option", { key: s }, s)),
-            ),
-            React.createElement(
-              "div",
-              {
-                className: "text-xs mt-1",
-                style: { color: "var(--text-muted)" },
-              },
-              "تتحدّث هذه الحالة تلقائيًا: \xABقيد التنفيذ\xBB عند أول حركة بضاعة، و\xABمكتمل\xBB عند أول كيل — ويمكنك تعديلها يدويًا عند الحاجة.",
-            ),
+            { className: "fk-grid" },
+            React.createElement(__kit.Field, { label: "الحالة", hint: "تتغير تلقائيًا عند أول حركة بضاعة وأول كيل." },
+              React.createElement(__kit.Tiles, {
+                compact: !0,
+                label: "الحالة",
+                options: ft.map((s) => ({ value: s, label: s, tone: "var(--st-" + __statusKey(s) + ")" })),
+                value: v_.status,
+                onChange: (s) => __edit({ status: s, completedAt: s === "مكتمل" ? p.completedAt || Z() : null }),
+              })),
+            React.createElement(__kit.When, { label: "تاريخ الإنشاء", value: v_.dateCreated || "", onChange: (s) => __edit({ dateCreated: s }) }),
           ),
-          React.createElement(
-            "div",
-            null,
-            React.createElement(
-              R,
-              null,
-              "ملاحظات",
-            ),
-            React.createElement("textarea", {
-              value: p.notes,
-              onChange: (s) => f({ notes: s.target.value }),
-              rows: 2,
-              className:
-                "w-full rounded-lg border px-3 py-2 text-sm outline-none",
-              style: {
-                background: "var(--input-bg)",
-                borderColor: "var(--card-border)",
-                color: "var(--text-strong)",
-              },
-            }),
-          ),
+          React.createElement(__kit.Field, { label: "ملاحظات" }, React.createElement(__kit.Area, { value: v_.notes || "", "aria-label": "ملاحظات", onChange: (s) => __edit({ notes: s.target.value }) })),
           React.createElement(
             "div",
             { className: "grid grid-cols-2 sm:grid-cols-4 gap-2 text-sm mt-1" },
@@ -5397,7 +4820,7 @@
               React.createElement(D, { name: "check", size: 16 }),
               " إنهاء المشروع يدويًا",
             ),
-          React.createElement(Jt, { project: p, onAdd: U }),
+          React.createElement(Jt, { remaining: q.remaining, onAdd: U }),
           React.createElement(Ut, {
             remaining: q.remaining,
             waived: q.waived,
@@ -5420,7 +4843,7 @@
               ? React.createElement(ge, {
                   label:
                     "حذف المشروع نهائيًا؟",
-                  onConfirm: C,
+                  onConfirm: r,
                   onCancel: () => w(!1),
                 })
               : React.createElement(
@@ -5435,105 +4858,41 @@
                 ),
           ),
         ),
-      l === "items" && React.createElement(Vt, { project: p, update: f }),
-      l === "measure" && React.createElement(Gt, { project: p, update: f }),
+      /* التبويبان يبقيان مركّبين فلا يضيع كيل كُتب نصفه عند الانتقال بينهما */
+      React.createElement("div", { hidden: l !== "items" }, React.createElement(Vt, { project: p, update: f })),
+      React.createElement("div", { hidden: l !== "measure" }, React.createElement(Gt, { project: p, update: f })),
       l === "log" && React.createElement(__Changes.RecordChanges, { fetchChanges: __fetchChanges, collection: "projects", recordId: p.id }),
+      React.createElement(__kit.DraftBar, { fields: __fields.map((s) => __labels[s]), busy: __saving, onSave: __saveDraft, onReset: __reset }),
     );
   }
-  function Jt({ project: e, onAdd: a }) {
-    const [t, r] = y(""),
+  function Jt({ remaining: e = 0, onAdd: a }) {
+    const h = React.createElement,
+      [open, setOpen] = y(!1),
+      [t, r] = y(""),
       [i, d] = y(""),
       [b, v] = y(Le()),
-      [o, l] = y(!0);
-    return React.createElement(
+      [o, l] = y(!0),
+      er = __kit.useErrors();
+    __kit.useDraft(open && !!t);
+    if (!open)
+      return h("button", { type: "button", className: "fk-open", onClick: () => (v(Le()), setOpen(!0)) }, h(D, { name: "wallet", size: 18 }), h("span", null, "تسجيل دفعة من الزبون"), h(D, { name: "plus", size: 16 }));
+    const add = () => {
+      if (!H(t)) return er.fail("pay", "اكتب مبلغ الدفعة.");
+      (a({ id: ne(), date: b || Le(), amount: Number(t), includeInIncome: o, description: i.trim() || "دفعة من الزبون" }), r(""), d(""), l(!0), setOpen(!1));
+    };
+    return h(
       "div",
-      {
-        className: "rounded-xl border p-3 flex flex-col gap-2",
-        style: { borderColor: "var(--card-border)" },
-        onKeyDown: (ev) => submitOnEnter(ev, "project-payment"),
-      },
-      React.createElement(
-        "div",
-        {
-          className: "text-sm font-medium flex items-center gap-1.5",
-          style: { color: "var(--text-body)" },
-        },
-        React.createElement(D, { name: "wallet", size: 14 }),
-        " تسجيل وارد من الزبون",
-      ),
-      React.createElement(
-        "div",
-        { className: "flex gap-2" },
-        React.createElement(E, {
-          type: "number",
-          placeholder:
-            "المبلغ المستلم",
-          value: t,
-          onChange: (p) => r(p.target.value),
-        }),
-        React.createElement(E, {
-          placeholder:
-            "ملاحظة (اختياري)",
-          value: i,
-          onChange: (p) => d(p.target.value),
-        }),
-      ),
-      React.createElement(
-        "div",
-        null,
-        React.createElement(
-          R,
-          null,
-          "التاريخ والساعة",
-        ),
-        React.createElement(E, {
-          type: "datetime-local",
-          value: b,
-          onChange: (p) => v(p.target.value),
-        }),
-      ),
-      React.createElement(
-        "label",
-        {
-          className: "flex items-center gap-2 text-xs",
-          style: { color: "var(--text-body)" },
-        },
-        React.createElement("input", {
-          type: "checkbox",
-          checked: o,
-          onChange: (p) => l(p.target.checked),
-        }),
-        " احتساب الدفعة ضمن الواردات",
-      ),
-      React.createElement(
-        he,
-        {
-          enter: "project-payment",
-          onClick: () => {
-            if (!H(t)) {
-              G(
-                "أدخل مبلغًا موجبًا.",
-              );
-              return;
-            }
-            (a({
-              id: ne(),
-              date: b,
-              amount: Number(t),
-              includeInIncome: o,
-              description:
-                i.trim() ||
-                "دفعة من الزبون",
-            }),
-              r(""),
-              d(""),
-              v(Le()),
-              l(!0));
-          },
-        },
-        React.createElement(D, { name: "plus", size: 14 }),
-        " إضافة الدفعة",
-      ),
+      { className: "fk-inline", ref: er.box, onKeyDown: (ev) => submitOnEnter(ev, "project-payment") },
+      h("div", { className: "fk-inline-title" }, "دفعة من الزبون"),
+      h(__kit.Field, { name: "pay", error: er.err.pay }, h(__kit.Amount, { big: !0, autoFocus: !0, label: "المبلغ المستلم", value: t, onChange: (p) => (r(p), er.clear("pay")) }),
+        e > 0 && String(e) !== t && h("button", { type: "button", className: "fk-link", onClick: () => r(String(e)) }, "كامل الباقي ", N(e))),
+      h("div", { className: "fk-grid" },
+        h(__kit.When, { time: !0, label: "التاريخ والساعة", value: b, onChange: v }),
+        h(__kit.Field, { label: "ملاحظة", optional: !0 }, h(__kit.Input, { value: i, "aria-label": "ملاحظة الدفعة", onChange: (p) => d(p.target.value) }))),
+      h(__kit.Switch, { checked: o, onChange: l, title: "احتسابها ضمن الواردات" }),
+      h("div", { className: "fk-actions" },
+        h(K, { onClick: add, enter: "project-payment" }, h(D, { name: "check", size: 16 }), "حفظ الدفعة"),
+        h(he, { onClick: () => (r(""), d(""), setOpen(!1)) }, "إلغاء")),
     );
   }
   function Vt({ project: e, update: a }) {
@@ -5586,14 +4945,14 @@
         مرتجع: { icon: "rotate", fg: "var(--danger)" },
         إضافة: { icon: "plus", fg: "var(--warning)" },
       };
+    __kit.useDraft(!!(i.trim() || b));
     return React.createElement(
       "div",
       { className: "flex flex-col gap-4" },
       React.createElement(
         "div",
         {
-          className: "rounded-xl border p-3 flex flex-col gap-2",
-          style: { borderColor: "var(--card-border)" },
+          className: "fk-inline",
           ref: __box,
           onKeyDown: (ev) => {
             /* Enter في اسم المادة والكمية فارغة: انتقل للكمية بدل رسالة خطأ */
@@ -5605,67 +4964,19 @@
             submitOnEnter(ev, "item");
           },
         },
+        React.createElement(__kit.Tiles, {
+          compact: !0, label: "اتجاه البضاعة", value: t, onChange: r,
+          options: Object.keys(x).map((h) => ({ value: h, label: h, icon: x[h].icon, tone: x[h].fg })),
+        }),
         React.createElement(
           "div",
-          { className: "grid grid-cols-3 gap-2" },
-          React.createElement(
-            me,
-            { value: t, onChange: (h) => r(h.target.value) },
-            React.createElement(
-              "option",
-              { value: "إرسال" },
-              "إرسال",
-            ),
-            React.createElement(
-              "option",
-              { value: "مرتجع" },
-              "مرتجع",
-            ),
-            React.createElement(
-              "option",
-              { value: "إضافة" },
-              "إضافة",
-            ),
-          ),
-          React.createElement(E, {
-            list: "item-suggestions",
-            "data-f": "name",
-            placeholder:
-              "اسم المادة",
-            value: i,
-            onChange: (h) => d(h.target.value),
-          }),
-          React.createElement(
-            me,
-            { value: o, onChange: (h) => l(h.target.value) },
-            React.createElement("option", null, "كيس"),
-            React.createElement("option", null, "لتر"),
-            React.createElement("option", null, "م"),
-            React.createElement("option", null, "قطعة"),
-          ),
+          { className: "fk-goods" },
+          React.createElement(__kit.Field, { label: "المادة" }, React.createElement(E, { list: "item-suggestions", "data-f": "name", "aria-label": "اسم المادة", value: i, onChange: (h) => d(h.target.value) })),
+          React.createElement(__kit.Field, { label: "الكمية" }, React.createElement(E, { "data-f": "qty", inputMode: "decimal", "aria-label": "الكمية", value: b, onChange: (h) => v(window.FactoryUI.cleanNumber(h.target.value)) })),
+          React.createElement(__kit.Field, { label: "الوحدة" }, React.createElement(me, { value: o, "aria-label": "الوحدة", onChange: (h) => l(h.target.value) }, ["كيس", "لتر", "م", "قطعة"].map((h) => React.createElement("option", { key: h }, h)))),
         ),
-        React.createElement(
-          "datalist",
-          { id: "item-suggestions" },
-          xt.map((h) => React.createElement("option", { key: h, value: h })),
-        ),
-        React.createElement(
-          "div",
-          { className: "flex gap-2" },
-          React.createElement(E, {
-            type: "number",
-            "data-f": "qty",
-            placeholder: "الكمية",
-            value: b,
-            onChange: (h) => v(h.target.value),
-          }),
-          React.createElement(
-            K,
-            { onClick: u, enter: "item" },
-            React.createElement(D, { name: "plus", size: 16 }),
-            " تسجيل",
-          ),
-        ),
+        React.createElement("datalist", { id: "item-suggestions" }, xt.map((h) => React.createElement("option", { key: h, value: h }))),
+        React.createElement(K, { onClick: u, enter: "item", full: !0 }, React.createElement(D, { name: "plus", size: 16 }), " تسجيل الحركة"),
       ),
       m.length === 0
         ? React.createElement(ae, {
@@ -5865,8 +5176,7 @@
       React.createElement(
         "div",
         {
-          className: "rounded-xl border p-3 flex flex-col gap-3",
-          style: { borderColor: "var(--card-border)" },
+          className: "fk-inline",
           onKeyDown: (ev) => submitOnEnter(ev, "measure"),
         },
         React.createElement(
@@ -5897,69 +5207,17 @@
         ),
         React.createElement(
           "div",
-          { className: "flex flex-col gap-2" },
+          { className: "fk-lines is-measure" },
+          React.createElement("div", { className: "fk-line-head", "aria-hidden": "true" }, ["البند", "الكمية (م)", "سعر الوحدة", "المجموع", ""].map((S, T) => React.createElement("span", { key: T }, S))),
           i.map((S, T) =>
             React.createElement(
               "div",
-              {
-                key: T,
-                className:
-                  "grid grid-cols-2 sm:grid-cols-12 gap-1.5 items-center",
-              },
-              React.createElement(
-                "div",
-                { className: "col-span-2 sm:col-span-3 min-w-0" },
-                React.createElement(E, {
-                  list: "measure-suggestions",
-                  placeholder: "البند",
-                  value: S.label,
-                  onChange: (f) => p(T, { label: f.target.value }),
-                }),
+              { key: T, className: "fk-line" },
+              React.createElement("label", { className: "is-name" }, React.createElement("small", null, "البند"), React.createElement(E, { list: "measure-suggestions", "aria-label": "البند " + (T + 1), value: S.label, onChange: (f) => p(T, { label: f.target.value }) })),
+              [["quantity", "الكمية (م)"], ["unitPrice", "سعر الوحدة"], ["total", "المجموع"]].map(([f, O]) =>
+                React.createElement("label", { key: f }, React.createElement("small", null, O), React.createElement(__kit.Amount, { label: O + " " + (T + 1), value: S[f], onChange: (C) => p(T, { [f]: C }) })),
               ),
-              React.createElement(
-                "div",
-                { className: "col-span-1 sm:col-span-3 min-w-0" },
-                React.createElement(E, {
-                  type: "number",
-                  placeholder: "الكمية (م)",
-                  value: S.quantity,
-                  onChange: (f) => p(T, { quantity: f.target.value }),
-                }),
-              ),
-              React.createElement(
-                "div",
-                { className: "col-span-1 sm:col-span-3 min-w-0" },
-                React.createElement(E, {
-                  type: "number",
-                  placeholder:
-                    "سعر الوحدة",
-                  value: S.unitPrice,
-                  onChange: (f) => p(T, { unitPrice: f.target.value }),
-                }),
-              ),
-              React.createElement(
-                "div",
-                { className: "col-span-1 sm:col-span-2 min-w-0" },
-                React.createElement(E, {
-                  type: "number",
-                  placeholder: "المجموع",
-                  value: S.total,
-                  onChange: (f) => p(T, { total: f.target.value }),
-                }),
-              ),
-              React.createElement(
-                "div",
-                { className: "col-span-2 sm:col-span-1 flex justify-center" },
-                i.length > 1 &&
-                  React.createElement(
-                    "button",
-                    {
-                      onClick: () => u(T),
-                      style: { color: "var(--text-muted)" },
-                    },
-                    React.createElement(D, { name: "x", size: 14 }),
-                  ),
-              ),
+              React.createElement("button", { type: "button", className: "fk-x", disabled: i.length === 1, "aria-label": "حذف البند " + (T + 1), onClick: () => u(T) }, React.createElement(D, { name: "x", size: 15 })),
             ),
           ),
           React.createElement(
@@ -5976,9 +5234,9 @@
           React.createElement(
             "button",
             {
+              type: "button",
               onClick: m,
-              className: "text-xs flex items-center gap-1 self-start",
-              style: { color: "var(--accent)" },
+              className: "fk-add",
             },
             React.createElement(D, { name: "plus", size: 12 }),
             " إضافة بند",
@@ -6629,6 +5887,9 @@
           {
             title:
               "فاتورة جديدة",
+            sub: "المورّد والمبلغ يكفيان، والبنود المفصّلة اختيارية",
+            icon: "receipt",
+            form: !0,
             onClose: () => b(!1),
             wide: !0,
           },
@@ -6646,6 +5907,8 @@
           {
             title:
               "تعديل الفاتورة",
+            icon: "receipt",
+            form: !0,
             onClose: () => o(null),
             wide: !0,
           },
@@ -6656,412 +5919,6 @@
             onAdd: X,
           }),
         ),
-    );
-  }
-  function rt({
-    onAdd: e,
-    projects: a,
-    suppliers: t,
-    initialInvoice: r = null,
-  }) {
-    var W, P;
-    const [i, d] = y((r == null ? void 0 : r.invoiceNumber) || ""),
-      [b, v] = y((r == null ? void 0 : r.type) || De[0]),
-      [o, l] = y((r == null ? void 0 : r.supplierId) || ""),
-      [c, p] = y((r == null ? void 0 : r.supplierName) || ""),
-      m = r
-        ? Number(
-            (W = r.grossAmount) != null
-              ? W
-              : Number(r.amount || 0) + Number(r.discountAmount || 0),
-          )
-        : 0,
-      [u, w] = y(m ? String(m) : ""),
-      [x, h] = y(r != null && r.discountAmount ? String(r.discountAmount) : ""),
-      [$, B] = y((r == null ? void 0 : r.date) || Z()),
-      [S, T] = y((r == null ? void 0 : r.description) || ""),
-      [f, O] = y((r == null ? void 0 : r.projectId) || ""),
-      [C, q] = y(!!(r != null && r.debtTransactionId)),
-      [F, U] = y(
-        (P = r == null ? void 0 : r.items) != null && P.length
-          ? r.items
-          : [
-              {
-                name: "",
-                quantity: "",
-                unit: "قطعة",
-                unitPrice: "",
-                total: "",
-              },
-            ],
-      ),
-      X = (L, Q) => U((ee) => ee.map((V, ue) => (ue === L ? pt(V, Q) : V))),
-      n = () =>
-        U((L) => [
-          ...L,
-          {
-            name: "",
-            quantity: "",
-            unit: "قطعة",
-            unitPrice: "",
-            total: "",
-          },
-        ]),
-      k = (L) => U((Q) => Q.filter((ee, V) => V !== L)),
-      j = vt(F, "name"),
-      I = j > 0 ? j : Number(u || 0),
-      M = Number(x || 0),
-      s = kt(I, M),
-      g = s.netAmount,
-      [__send, __busy] = __useLock(e);
-    be(() => {
-      const L = t.find((Q) => Q.id === o);
-      L && p(L.name);
-    }, [o]);
-    const A = () => {
-      if (!H(I)) {
-        G(
-          "أدخل إجماليًا موجبًا للفاتورة.",
-        );
-        return;
-      }
-      if (!pe(M) || M >= I) {
-        G(
-          "يجب أن يكون الخصم غير سالب وأقل من إجمالي الفاتورة.",
-        );
-        return;
-      }
-      const L = F.filter(
-          (V) =>
-            V.name.trim() &&
-            H(V.total) &&
-            pe(V.quantity || 0) &&
-            pe(V.unitPrice || 0),
-        ).map((V) => ({
-          name: V.name.trim(),
-          quantity: Number(V.quantity || 0),
-          unit: V.unit,
-          unitPrice: Number(V.unitPrice || 0),
-          total: Number(V.total),
-        })),
-        Q = C && o ? (r == null ? void 0 : r.debtTransactionId) || ne() : null,
-        ee = {
-          id: (r == null ? void 0 : r.id) || ne(),
-          invoiceNumber: i.trim(),
-          type: b,
-          supplierId: o || null,
-          supplierName: c.trim(),
-          amount: s.netAmount,
-          grossAmount: s.grossAmount,
-          discountAmount: s.discountAmount,
-          date: $,
-          description: S.trim(),
-          projectId:
-            (b === "مواد بناء" && f) ||
-            null,
-          items: L,
-          debtTransactionId: Q,
-        };
-      __send(ee);
-    };
-    return React.createElement(
-      "div",
-      { className: "flex flex-col gap-3", onKeyDown: (p) => submitOnEnter(p, "حفظ الفاتورة") },
-      React.createElement(
-        "div",
-        { className: "grid sm:grid-cols-2 gap-3" },
-        React.createElement(
-          "div",
-          null,
-          React.createElement(
-            R,
-            null,
-            "نوع الفاتورة",
-          ),
-          React.createElement(
-            me,
-            { value: b, onChange: (L) => v(L.target.value) },
-            De.map((L) => React.createElement("option", { key: L }, L)),
-          ),
-        ),
-        React.createElement(
-          "div",
-          null,
-          React.createElement(
-            R,
-            null,
-            "رقم الفاتورة (اختياري)",
-          ),
-          React.createElement(E, {
-            value: i,
-            onChange: (L) => d(L.target.value),
-          }),
-        ),
-      ),
-      b === "مواد بناء" &&
-        React.createElement(
-          "div",
-          null,
-          React.createElement(
-            R,
-            null,
-            "حمّل التكلفة على مشروع (اختياري)",
-          ),
-          React.createElement(
-            me,
-            { value: f, onChange: (L) => O(L.target.value) },
-            React.createElement(
-              "option",
-              { value: "" },
-              "بدون تحديد",
-            ),
-            a.map((L) =>
-              React.createElement(
-                "option",
-                { key: L.id, value: L.id },
-                L.customerName,
-                " — ",
-                L.location,
-              ),
-            ),
-          ),
-        ),
-      React.createElement(
-        "div",
-        { className: "grid sm:grid-cols-2 gap-3" },
-        React.createElement(
-          "div",
-          null,
-          React.createElement(
-            R,
-            null,
-            "المورّد المسجّل (اختياري)",
-          ),
-          React.createElement(
-            me,
-            { value: o, onChange: (L) => l(L.target.value) },
-            React.createElement(
-              "option",
-              { value: "" },
-              "بدون ربط — اكتب الاسم يدويًا",
-            ),
-            t.map((L) =>
-              React.createElement("option", { key: L.id, value: L.id }, L.name),
-            ),
-          ),
-        ),
-        React.createElement(
-          "div",
-          null,
-          React.createElement(
-            R,
-            null,
-            "اسم المورّد / الجهة",
-          ),
-          React.createElement(E, {
-            value: c,
-            onChange: (L) => p(L.target.value),
-            placeholder:
-              "مثال: شركة مواد البناء",
-          }),
-        ),
-      ),
-      o &&
-        React.createElement(
-          "label",
-          {
-            className: "flex items-center gap-2 text-xs",
-            style: { color: "var(--text-body)" },
-          },
-          React.createElement("input", {
-            type: "checkbox",
-            checked: C,
-            onChange: (L) => q(L.target.checked),
-          }),
-          " الفاتورة غير مدفوعة — سجّل قيمتها كمستحق علينا للمورد",
-        ),
-      React.createElement(
-        "div",
-        {
-          className: "rounded-xl border p-3 flex flex-col gap-2",
-          style: { borderColor: "var(--card-border)" },
-        },
-        React.createElement(
-          R,
-          null,
-          "بنود الفاتورة (اختياري — أو أدخل مبلغًا إجماليًا أدناه)",
-        ),
-        F.map((L, Q) =>
-          React.createElement(
-            "div",
-            {
-              key: Q,
-              className:
-                "grid grid-cols-2 sm:grid-cols-12 gap-1.5 items-center",
-            },
-            React.createElement(
-              "div",
-              { className: "col-span-2 sm:col-span-3 min-w-0" },
-              React.createElement(E, {
-                placeholder:
-                  "اسم المادة",
-                value: L.name,
-                onChange: (ee) => X(Q, { name: ee.target.value }),
-              }),
-            ),
-            React.createElement(
-              "div",
-              { className: "col-span-1 sm:col-span-2 min-w-0" },
-              React.createElement(E, {
-                type: "number",
-                placeholder: "كمية",
-                value: L.quantity,
-                onChange: (ee) => X(Q, { quantity: ee.target.value }),
-              }),
-            ),
-            React.createElement(
-              "div",
-              { className: "col-span-1 sm:col-span-2 min-w-0" },
-              React.createElement(E, {
-                placeholder: "وحدة",
-                value: L.unit,
-                onChange: (ee) => X(Q, { unit: ee.target.value }),
-              }),
-            ),
-            React.createElement(
-              "div",
-              { className: "col-span-1 sm:col-span-2 min-w-0" },
-              React.createElement(E, {
-                type: "number",
-                placeholder: "السعر",
-                value: L.unitPrice,
-                onChange: (ee) => X(Q, { unitPrice: ee.target.value }),
-              }),
-            ),
-            React.createElement(
-              "div",
-              { className: "col-span-1 sm:col-span-2 min-w-0" },
-              React.createElement(E, {
-                type: "number",
-                placeholder: "الإجمالي",
-                value: L.total,
-                onChange: (ee) => X(Q, { total: ee.target.value }),
-              }),
-            ),
-            React.createElement(
-              "div",
-              { className: "col-span-2 sm:col-span-1 flex justify-center" },
-              F.length > 1 &&
-                React.createElement(
-                  "button",
-                  {
-                    onClick: () => k(Q),
-                    style: { color: "var(--text-muted)" },
-                  },
-                  React.createElement(D, { name: "x", size: 14 }),
-                ),
-            ),
-          ),
-        ),
-        React.createElement(
-          "button",
-          {
-            onClick: n,
-            className: "text-xs flex items-center gap-1 self-start",
-            style: { color: "var(--accent)" },
-          },
-          React.createElement(D, { name: "plus", size: 12 }),
-          " إضافة بند",
-        ),
-      ),
-      React.createElement(
-        "div",
-        { className: "grid grid-cols-2 sm:grid-cols-3 gap-3" },
-        React.createElement(
-          "div",
-          null,
-          React.createElement(
-            R,
-            null,
-            j > 0
-              ? "الإجمالي قبل الخصم (من البنود)"
-              : "الإجمالي قبل الخصم",
-          ),
-          React.createElement(E, {
-            type: "number",
-            value: j > 0 ? j : u,
-            onChange: (L) => w(L.target.value),
-            disabled: j > 0,
-          }),
-        ),
-        React.createElement(
-          "div",
-          null,
-          React.createElement(R, null, "الخصم"),
-          React.createElement(E, {
-            type: "number",
-            min: "0",
-            value: x,
-            onChange: (L) => h(L.target.value),
-            placeholder: "0",
-          }),
-        ),
-        React.createElement(
-          "div",
-          null,
-          React.createElement(
-            R,
-            null,
-            "التاريخ",
-          ),
-          React.createElement(E, {
-            type: "date",
-            value: $,
-            onChange: (L) => B(L.target.value),
-          }),
-        ),
-      ),
-      I > 0 &&
-        React.createElement(
-          "div",
-          {
-            className:
-              "rounded-lg px-3 py-2 flex items-center justify-between text-sm",
-            style: { background: "var(--divider)", color: "var(--text-body)" },
-          },
-          React.createElement(
-            "span",
-            null,
-            "صافي الفاتورة بعد الخصم",
-          ),
-          React.createElement(
-            "strong",
-            { style: { color: "var(--text-strong)" } },
-            N(Math.max(0, g)),
-          ),
-        ),
-      React.createElement(
-        "div",
-        null,
-        React.createElement(
-          R,
-          null,
-          "وصف (اختياري)",
-        ),
-        React.createElement(E, {
-          value: S,
-          onChange: (L) => T(L.target.value),
-        }),
-      ),
-      React.createElement(
-        K,
-        { onClick: A, full: !0, disabled: !H(I) || __busy },
-        React.createElement(D, { name: "plus", size: 16 }),
-        " ",
-        r
-          ? "حفظ تعديل الفاتورة"
-          : "حفظ الفاتورة",
-      ),
     );
   }
   function Yt({
@@ -7414,6 +6271,9 @@
           ce,
           {
             title: "مصروف جديد",
+            icon: "trendDown",
+            tone: "var(--st-bad)",
+            form: !0,
             onClose: () => m(!1),
           },
           React.createElement(ot, {
@@ -7428,9 +6288,12 @@
           ce,
           {
             title: "وارد جديد",
+            icon: "trendUp",
+            tone: "var(--st-complete)",
+            form: !0,
             onClose: () => m(!1),
           },
-          React.createElement(st, { projects: t, customers: d, onAdd: U }),
+          React.createElement(st, { projects: t, customers: d, income: a, onAdd: U }),
         ),
       u &&
         React.createElement(
@@ -7438,6 +6301,9 @@
           {
             title:
               "تعديل المصروف",
+            icon: "trendDown",
+            tone: "var(--st-bad)",
+            form: !0,
             onClose: () => w(null),
           },
           React.createElement(ot, {
@@ -7453,287 +6319,19 @@
           {
             title:
               "تعديل الوارد",
+            icon: "trendUp",
+            tone: "var(--st-complete)",
+            form: !0,
             onClose: () => h(null),
           },
           React.createElement(st, {
             initialIncome: x,
             projects: t,
             customers: d,
+            income: a,
             onAdd: U,
           }),
         ),
-    );
-  }
-  function ot({ onAdd: e, initialExpense: a = null }) {
-    const [t, r] = y((a == null ? void 0 : a.type) || Qe[0]),
-      [i, d] = y(a != null && a.amount ? String(a.amount) : ""),
-      [b, v] = y(Be(a == null ? void 0 : a.date)),
-      [o, l] = y((a == null ? void 0 : a.description) || ""),
-      c = () => {
-        if (!H(i) || Number(i) < 0) {
-          G(
-            "المبلغ يجب أن يكون موجبًا.",
-          );
-          return;
-        }
-        e({
-          id: (a == null ? void 0 : a.id) || ne(),
-          type: t,
-          amount: Number(i),
-          date: b,
-          description: o.trim(),
-        });
-      };
-    return React.createElement(
-      "div",
-      { className: "flex flex-col gap-3", onKeyDown: (p) => submitOnEnter(p, "حفظ المصروف") },
-      React.createElement(
-        "div",
-        null,
-        React.createElement(
-          R,
-          null,
-          "نوع المصروف",
-        ),
-        React.createElement(
-          me,
-          { value: t, onChange: (p) => r(p.target.value) },
-          Qe.map((p) => React.createElement("option", { key: p }, p)),
-        ),
-      ),
-      React.createElement(
-        "div",
-        { className: "grid grid-cols-2 gap-3" },
-        React.createElement(
-          "div",
-          null,
-          React.createElement(R, null, "المبلغ"),
-          React.createElement(E, {
-            type: "number",
-            value: i,
-            onChange: (p) => d(p.target.value),
-          }),
-        ),
-        React.createElement(
-          "div",
-          null,
-          React.createElement(
-            R,
-            null,
-            "التاريخ والساعة",
-          ),
-          React.createElement(E, {
-            type: "datetime-local",
-            value: b,
-            onChange: (p) => v(p.target.value),
-          }),
-        ),
-      ),
-      React.createElement(
-        "div",
-        null,
-        React.createElement(
-          R,
-          null,
-          "وصف (اختياري)",
-        ),
-        React.createElement(E, {
-          value: o,
-          onChange: (p) => l(p.target.value),
-        }),
-      ),
-      React.createElement(
-        K,
-        { onClick: c, full: !0, disabled: !i },
-        React.createElement(D, { name: "plus", size: 16 }),
-        " ",
-        a
-          ? "حفظ تعديل المصروف"
-          : "حفظ المصروف",
-      ),
-    );
-  }
-  function st({
-    onAdd: e,
-    projects: a,
-    customers: t = [],
-    initialIncome: r = null,
-  }) {
-    var T;
-    const i =
-        (r == null ? void 0 : r.customerId) ||
-        (!(r != null && r.projectId) &&
-          r != null &&
-          r.customerName &&
-          ((T = t.find((f) => oe(f.name) === oe(r.customerName))) == null
-            ? void 0
-            : T.id)) ||
-        "",
-      [d, b] = y((r == null ? void 0 : r.projectId) || ""),
-      [v, o] = y(i),
-      [l, c] = y((r == null ? void 0 : r.customerName) || ""),
-      [p, m] = y(r != null && r.amount ? String(r.amount) : ""),
-      [u, w] = y(Be(r == null ? void 0 : r.date)),
-      [x, h] = y((r == null ? void 0 : r.description) || ""),
-      [$, B] = y((r == null ? void 0 : r.includeInIncome) !== !1),
-      [__send, __busy] = __useLock(e);
-    return React.createElement(
-      "div",
-      { className: "flex flex-col gap-3", onKeyDown: (p) => submitOnEnter(p, "حفظ الوارد") },
-      React.createElement(
-        "div",
-        null,
-        React.createElement(
-          R,
-          null,
-          "المشروع (اختياري)",
-        ),
-        React.createElement(Ge, {
-          items: a,
-          value: d,
-          onSelect: b,
-          placeholder:
-            "ابحث باسم الزبون أو موقع المشروع...",
-          getLabel: (f) =>
-            f.customerName + (f.location ? " — " + f.location : ""),
-          getSearchText: (f) =>
-            [f.customerName, f.location, f.phone, f.dateCreated]
-              .filter(Boolean)
-              .join(" "),
-        }),
-      ),
-      !d &&
-        React.createElement(
-          "div",
-          null,
-          React.createElement(
-            R,
-            null,
-            "الزبون (بدون مشروع)",
-          ),
-          React.createElement(Ge, {
-            items: t,
-            value: v,
-            onSelect: o,
-            placeholder:
-              "ابحث باسم الزبون أو رقم هاتفه...",
-            getLabel: (f) => f.name + (f.phone ? " — " + f.phone : ""),
-            getSearchText: (f) => [f.name, f.phone].filter(Boolean).join(" "),
-            emptyText:
-              "لا يوجد زبون بهذا الاسم — أضفه من الحسابات أو اكتب الاسم أدناه",
-          }),
-          v
-            ? React.createElement(
-                "div",
-                {
-                  className: "text-xs mt-1",
-                  style: { color: "var(--success)" },
-                },
-                "سيُسجَّل هذا الوارد في حساب الزبون ويُخصم من المستحق عليه.",
-              )
-            : React.createElement(
-                "div",
-                { className: "mt-2" },
-                React.createElement(
-                  R,
-                  null,
-                  "أو اسم زبون غير مسجّل (لن يرتبط بحساب)",
-                ),
-                React.createElement(E, {
-                  value: l,
-                  onChange: (f) => c(f.target.value),
-                }),
-              ),
-        ),
-      React.createElement(
-        "div",
-        { className: "grid grid-cols-2 gap-3" },
-        React.createElement(
-          "div",
-          null,
-          React.createElement(R, null, "المبلغ"),
-          React.createElement(E, {
-            type: "number",
-            value: p,
-            onChange: (f) => m(f.target.value),
-          }),
-        ),
-        React.createElement(
-          "div",
-          null,
-          React.createElement(
-            R,
-            null,
-            "التاريخ والساعة",
-          ),
-          React.createElement(E, {
-            type: "datetime-local",
-            value: u,
-            onChange: (f) => w(f.target.value),
-          }),
-        ),
-      ),
-      React.createElement(
-        "label",
-        {
-          className: "flex items-center gap-2 text-xs",
-          style: { color: "var(--text-body)" },
-        },
-        React.createElement("input", {
-          type: "checkbox",
-          checked: $,
-          onChange: (f) => B(f.target.checked),
-        }),
-        " احتساب الدفعة ضمن الواردات",
-      ),
-      React.createElement(
-        "div",
-        null,
-        React.createElement(
-          R,
-          null,
-          "وصف (اختياري)",
-        ),
-        React.createElement(E, {
-          value: x,
-          onChange: (f) => h(f.target.value),
-        }),
-      ),
-      React.createElement(
-        K,
-        {
-          onClick: () => {
-            if (!H(p)) {
-              G(
-                "المبلغ يجب أن يكون موجبًا.",
-              );
-              return;
-            }
-            const f = a.find((C) => C.id === d),
-              O = f ? null : t.find((C) => C.id === v);
-            __send({
-              ...r,
-              id: (r == null ? void 0 : r.id) || ne(),
-              paymentId: r == null ? void 0 : r.paymentId,
-              projectId: d || null,
-              customerId: O ? O.id : null,
-              customerName: f ? f.customerName : O ? O.name : l.trim(),
-              paymentScope: d ? "project" : "customer",
-              amount: Number(p),
-              date: u,
-              includeInIncome: $,
-              description: x.trim(),
-            });
-          },
-          full: !0,
-          disabled: !p || __busy,
-        },
-        React.createElement(D, { name: "plus", size: 16 }),
-        " ",
-        r
-          ? "حفظ تعديل الوارد"
-          : "حفظ الوارد",
-      ),
     );
   }
   function Ht({
@@ -7749,6 +6347,7 @@
     projects: l,
     income: c,
     onOpenProject: p,
+    onOpenInvoice: __openInvoice,
     openReq: __openReq,
     onOpened: __onOpened,
     rev: __rev = 0,
@@ -7811,6 +6410,7 @@
         projects: l,
         income: c,
         onOpenProject: p,
+        onOpenInvoice: __openInvoice,
         openReq: __openReq,
         onOpened: __onOpened,
         rev: __rev,
@@ -7831,6 +6431,7 @@
     projects: l,
     income: c,
     onOpenProject: p,
+    onOpenInvoice: __openInvoice,
     openReq: __openReq,
     onOpened: __onOpened,
     rev: __rev = 0,
@@ -7844,42 +6445,11 @@
       S = i.find((C) => C.id === h),
       T =
         e === "customers" && S
-          ? l.filter(
-              (C) =>
-                C.customerId === S.id ||
-                (!C.customerId && C.customerName === S.name),
-            )
+          ? Ct(S, l)
           : null,
-      f = S
-        ? d.filter((C) =>
-            e === "suppliers"
-              ? C.supplierId === S.id
-              : e === "customers" &&
-                (C.customerId === S.id ||
-                  (!C.customerId && oe(C.customerName) === oe(S.name))),
-          )
-        : [],
-      O = (C, __opts) => {
-        const q = [{ collection: r, record: C }];
-        return (
-          e === "customers" &&
-            S &&
-            C.name !== S.name &&
-            l
-              .filter(
-                (F) =>
-                  F.customerId === S.id ||
-                  (!F.customerId && F.customerName === S.name),
-              )
-              .forEach((F) =>
-                q.push({
-                  collection: "projects",
-                  record: { ...F, customerName: C.name },
-                }),
-              ),
-          v({ upserts: q }, __opts)
-        );
-      };
+      /* تغيير الاسم أو الهاتف ينتقل إلى السجلات المربوطة في العملية نفسها (src/domain/links.js) */
+      O = (C, __opts) =>
+        v({ upserts: [{ collection: r, record: C }, ...(!S ? [] : e === "customers" ? FD.links.customerSync(S, C, l, c) : FD.links.supplierSync(S, C, d))] }, __opts);
     return React.createElement(
       "div",
       { className: "flex flex-col gap-4" },
@@ -7919,6 +6489,7 @@
           __single,
         ),
       ),
+      e === "customers" && React.createElement(LinkCheck, { customers: i, projects: l, income: c, transact: v, onOpenProject: p }),
       B.length === 0
         ? React.createElement(ae, {
             icon: t,
@@ -8006,9 +6577,12 @@
           ce,
           {
             title: `إضافة ${__single}`,
+            icon: t,
+            form: !0,
             onClose: () => x(!1),
           },
           React.createElement(Zt, {
+            single: __single,
             existing: i,
             onAdd: (C) => {
               (b(r, C), x(!1));
@@ -8016,1157 +6590,70 @@
           }),
         ),
       S &&
-        React.createElement(ea, {
+        React.createElement(__ContactCard, {
           key: S.id + "|" + __rev,
           contact: S,
-          label: a,
+          supplier: e === "suppliers",
           icon: t,
           invoices: d,
-          relatedInvoices: f,
+          projects: T || [],
+          income: c,
+          existing: i.filter((C) => C.id !== S.id),
           onClose: () => $(null),
           onSave: O,
-          onDelete: () => {
-            if (T && FD.projects.customerDeleteBlockers(S, T, c).length) return;
-            if (e === "suppliers" && f.length) return G("لا يمكن حذف مورد له فواتير.");
-            (o(r, S.id), $(null));
-          },
-          relatedProjects: T,
-          income: c,
-          onOpenProject: p,
-          existing: i.filter((C) => C.id !== S.id),
-          onAddIncome: (rec) => b("income", rec),
+          onDelete: async () => (await o(r, S.id, { retry: !1 })) && $(null),
+          onApplyBatch: v,
           onDeleteIncome: (id) => o("income", id),
-          onApplyBatch: (batch) => v(batch),
+          onOpenProject: p,
+          onOpenInvoice: __openInvoice,
         }),
     );
   }
-  function Zt({ onAdd: e, existing: a = [], withOpening: wo = !1 }) {
-    const [oType, setOType] = y("credit"),
-      [oAmount, setOAmount] = y(""),
-      [oDate, setODate] = y(() => Z()),
-      [t, r] = y(""),
-      [i, d] = y(""),
-      [b, v] = y("");
-    return React.createElement(
-      "div",
-      { className: "flex flex-col gap-3", onKeyDown: (ev) => submitOnEnter(ev, "contact") },
-      React.createElement(
-        "div",
-        null,
-        React.createElement(R, null, "الاسم"),
-        React.createElement(E, {
-          value: t,
-          onChange: (l) => r(l.target.value),
-        }),
-      ),
-      React.createElement(
-        "div",
-        null,
-        React.createElement(
-          R,
-          null,
-          "رقم الهاتف (اختياري)",
-        ),
-        React.createElement(E, {
-          value: i,
-          onChange: (l) => d(l.target.value),
-        }),
-      ),
-      React.createElement(
-        "div",
-        null,
-        React.createElement(
-          R,
-          null,
-          "ملاحظات (اختياري)",
-        ),
-        React.createElement(E, {
-          value: b,
-          onChange: (l) => v(l.target.value),
-        }),
-      ),
-      wo &&
-        React.createElement(
-          "div",
-          { className: "gp-block" },
-          React.createElement("div", { className: "gp-title" }, "الرصيد الافتتاحي ", React.createElement("small", null, "(اختياري)")),
-          React.createElement(
-            "div",
-            { className: "grid grid-cols-3 gap-2" },
-            React.createElement("div", null, React.createElement(R, null, "الحالة"), React.createElement(me, { value: oType, onChange: (l) => setOType(l.target.value) }, React.createElement("option", { value: "credit" }, "له"), React.createElement("option", { value: "debit" }, "عليه"))),
-            React.createElement("div", null, React.createElement(R, null, "المبلغ"), React.createElement(E, { type: "number", inputMode: "decimal", value: oAmount, onChange: (l) => setOAmount(l.target.value), placeholder: "0" })),
-            React.createElement("div", null, React.createElement(R, null, "التاريخ"), React.createElement(E, { type: "date", value: oDate, onChange: (l) => setODate(l.target.value) })),
-          ),
-        ),
-      React.createElement(
-        K,
-        {
-          onClick: () => {
-            if (t.trim()) {
-              if (qe(a, t)) {
-                G(
-                  "هذا الاسم مسجل مسبقًا.",
-                );
-                return;
-              }
-              const hasOpening = wo && String(oAmount).trim() !== "" && Number(oAmount) !== 0;
-              if (hasOpening && !H(oAmount)) return G("مبلغ الرصيد الافتتاحي يجب أن يكون موجبًا، واختر «له» أو «عليه».");
-              if (hasOpening && !/^\d{4}-\d{2}-\d{2}$/.test(oDate)) return G("اختر تاريخ الرصيد الافتتاحي.");
-              e({
-                id: ne(),
-                name: t.trim(),
-                phone: i.trim(),
-                notes: b.trim(),
-                transactions: hasOpening ? FD.workers.withOpening([], { id: ne(), date: oDate, type: oType, amount: Number(oAmount), note: "" }) : [],
-              });
-            }
-          },
-          full: !0,
-          enter: "contact",
-          disabled: !t.trim(),
-        },
-        React.createElement(D, { name: "plus", size: 16 }),
-        " إضافة",
-      ),
-    );
-  }
-  function ea({
-    contact: e,
-    label: a,
-    icon: t,
-    invoices: r = [],
-    relatedInvoices: i = [],
-    onClose: d,
-    onSave: b,
-    onDelete: v,
-    relatedProjects: o,
-    income: l = [],
-    onOpenProject: c,
-    existing: p = [],
-    onAddIncome: __addIncome,
-    onDeleteIncome: __delIncome,
-    onApplyBatch: __applyBatch,
-  }) {
-    const __custBlock = (o ? FD.projects.customerDeleteBlockers(e, o, l) : []).concat(
-        a === "موردون" && i.length ? [i.length + " فاتورة"] : [],
-      ),
-      [m, u] = y(e),
-      [w, x] = y(!1),
-      [h, $] = y("debit"),
-      [B, S] = y(""),
-      [T, f] = y(""),
-      [O, C] = y(null),
-      [q, F] = y(""),
-      [U, X] = y(Z()),
-      [n, k] = y(""),
-      [__txDate, __setTxDate] = y(Z()),
-      j = ye(null),
-      I = ye(null);
-    const [__gpAmt, __setGpAmt] = y(""),
-      [__gpDate, __setGpDate] = y(Le()),
-      [__gpNote, __setGpNote] = y(""),
-      [__gpDel, __setGpDel] = y(null),
-      [__gpSel, __setGpSel] = y([]),
-      __txBox = ye(null),
-      __base = ye(e),
-      __tok = ye({}),
-      __save = ye(b);
-    __save.current = b;
-    be(() => {
-      const old = __base.current;
-      if (old === e) return;
-      __base.current = e;
-      u((cur) => FD.merge.merge(old, cur, e));
-      if (I.current) I.current = FD.merge.merge(old, I.current, e);
-    }, [e]);
-    const M = () => {
-        (j.current && clearTimeout(j.current),
-          (j.current = null),
-          (I.current = null),
-          SAVE.setDirty(__tok.current, !1));
+  /* فحص ربط المشاريع والواردات بالعملاء. لا يظهر إلا عند وجود خلل، ويعرض كل سجل قبل ربطه، ولا يُصلح إلا المحدد.
+     الإخفاء محفوظ في هذا المتصفح لما ظهر فقط: أي ملاحظة جديدة تعيد التنبيه. */
+  const __linkHideKey = "factory_links_hidden";
+  function LinkCheck({ customers, projects, income, transact, onOpenProject }) {
+    const h = React.createElement,
+      r = ke(() => FD.links.check(customers, projects, income), [customers, projects, income]),
+      [open, setOpen] = y(!1),
+      [skip, setSkip] = y([]),
+      [hidden, setHidden] = y(() => {
+        try { const z = JSON.parse(localStorage.getItem(__linkHideKey) || "[]"); return Array.isArray(z) ? z : []; } catch (z) { return []; }
+      }),
+      hide = (keys) => {
+        setHidden(keys);
+        try { localStorage.setItem(__linkHideKey, JSON.stringify(keys)); } catch (z) {}
       },
-      s = () => {
-        const _ = I.current;
-        (M(), _ && __save.current({ ..._, __base: __base.current }));
-      },
-      __flush = ye(s);
-    __flush.current = s;
-    be(() => {
-      const _ = () => document.hidden && __flush.current();
-      document.addEventListener("visibilitychange", _);
-      return () => (document.removeEventListener("visibilitychange", _), __flush.current());
-    }, []);
-    /* z: احفظ فورًا وأرجع نجاح الحفظ. opts تمر لطبقة البيانات (نص التراجع). */
-    const g = (_, z = !1, opts) => {
-        const J = { ...(I.current || m), ..._ };
-        if ((u(J), z)) {
-          M();
-          return Promise.resolve(__save.current({ ...J, __base: __base.current }, opts));
-        }
-        ((I.current = J),
-          SAVE.setDirty(__tok.current, !0),
-          j.current && clearTimeout(j.current),
-          (j.current = setTimeout(() => __flush.current(), 650)));
-      },
-      A = () => {
-        (s(), d());
-      },
-      W = () => {
-        (M(), v());
-      },
-      L = m.transactions || [],
-      Q = a === "موردون" ? Se(m, r) : null,
-      /* المورد: الحركات المسجّلة يدويًا من بطاقته فقط (بلا فواتير ولا سدادات) */
-      P = Q ? Q.manualNet : we(m),
-      __net = Q ? __r3(Q.owed - Q.credit) : 0,
-      __openRows = Q ? Q.rows.filter((_) => _.remaining > 0) : [],
-      __invMore = __useMore(__openRows, e.id),
-      __txMore = __useMore([...L].sort((x1, x2) => String(x2.date || "").localeCompare(String(x1.date || ""))), e.id),
-      ee = qe(p, m.name),
-      V = (o || []).reduce(
-        (_, z) => {
-          const J = Ce(z, l);
-          return {
-            cost: _.cost + J.cost,
-            paid: _.paid + J.paid,
-            remaining: _.remaining + J.remaining,
-            surplus: _.surplus + J.surplus,
-          };
-        },
-        { cost: 0, paid: 0, remaining: 0, surplus: 0 },
-      ),
-      ue = V.remaining,
-      ze = o != null ? We(m, l) : [],
-      Me = ze.reduce((_, z) => __r3(_ + Number(z.amount || 0)), 0),
-      fe = P + ue - V.surplus - Me,
-      Re = () => {
-        if (!H(B) || Number(B) < 0) {
-          G(
-            "مبلغ الحركة يجب أن يكون موجبًا.",
-          );
-          return;
-        }
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(__txDate || "")) {
-          G("اختر تاريخ الحركة.");
-          return;
-        }
-        const _ = {
-          id: ne(),
-          date: __txDate,
-          type: h,
-          amount: Number(B),
-          note: T.trim(),
-        };
-        (g({ transactions: [_, ...L] }, !0), S(""), f(""), __setTxDate(Z()), __focusIn(__txBox, "input[type=number]"));
-      },
-      Xe = (_) => {
-        (g({ transactions: L.filter((z) => z.id !== _) }, !0, { undo: "حُذفت الحركة" }), C(null));
-      },
-      Ne = () => {
-        if (!H(q)) {
-          G(
-            "أدخل مبلغ سداد موجبًا.",
-          );
-          return;
-        }
-        const _ = Number(q),
-          z = {
-            id: ne(),
-            date: U || Z(),
-            type: "credit",
-            amount: _,
-            note:
-              n.trim() ||
-              "سداد عام للمورد",
-            supplierPayment: !0,
-            allocations: At(m, r, _),
-          };
-        (g({ transactions: [z, ...L] }, !0).then(
-          (ok) =>
-            ok &&
-            G(
-              z.allocations.length
-                ? "تم تسجيل السداد وتوزيعه على أقدم الفواتير."
-                : "تم تسجيل السداد كرصيد لنا عند المورد.",
-              "success",
-            ),
-        ),
-          F(""),
-          k(""),
-          X(Z()));
-      };
-    const __gpEligible = o != null ? FD.projects.payableProjects(m, o, l) : [],
-      __gpSelected = __gpSel.filter((id) => __gpEligible.some((x) => x.project.id === id)),
-      __gpAlloc = H(__gpAmt) ? FD.projects.allocateGeneralPayment({ amount: __gpAmt, projectIds: __gpSelected, projects: o || [], income: l }) : null;
-    const __saveGeneralPayment = () => {
-      if (!H(__gpAmt)) {
-        G("أدخل مبلغ سداد موجبًا.");
-        return;
-      }
-      const out = FD.projects.buildGeneralPayment({ customer: m, amount: __gpAmt, date: Be(__gpDate), note: __gpNote, projectIds: __gpSelected, projects: o || [], income: l, newId: ne });
-      const __saved = Promise.resolve(__applyBatch({ upserts: out.upserts }));
-      __setGpAmt("");
-      __setGpNote("");
-      __setGpDate(Le());
-      __setGpSel([]);
-      __saved.then((ok) => ok && G(
-        out.parts.length
-          ? "تم تسجيل السداد العام: وُزّع " + N(out.total - out.surplus) + " على " + out.parts.length + " مشروع" + (out.surplus > 0 ? " وأُضيف " + N(out.surplus) + " لرصيد العميل." : ".")
-          : "تم تسجيل السداد العام وإضافته إلى الواردات.",
-        "success",
-      ));
-    };
-    return React.createElement(
-      ce,
-      { title: m.name, onClose: A, wide: !0, status: !0 },
-      React.createElement(
-        "div",
-        { className: "flex flex-col gap-4" },
-        React.createElement(
-          "div",
-          { className: "grid sm:grid-cols-2 gap-3" },
-          React.createElement(
-            "div",
-            null,
-            React.createElement(R, null, "الاسم"),
-            React.createElement(E, {
-              value: m.name,
-              onChange: (_) => g({ name: _.target.value }),
-            }),
-            ee &&
-              React.createElement(
-                "div",
-                {
-                  className: "text-xs mt-1",
-                  style: { color: "var(--danger)" },
-                },
-                "يوجد اسم مطابق مسجّل مسبقًا — تأكد أنه ليس تكرارًا لنفس الجهة.",
-              ),
-          ),
-          React.createElement(
-            "div",
-            null,
-            React.createElement(
-              R,
-              null,
-              "رقم الهاتف",
-            ),
-            React.createElement(E, {
-              value: m.phone,
-              onChange: (_) => g({ phone: _.target.value }),
-            }),
-          ),
-        ),
-        React.createElement(
-          "div",
-          null,
-          React.createElement(
-            R,
-            null,
-            "ملاحظات",
-          ),
-          React.createElement(E, {
-            value: m.notes,
-            onChange: (_) => g({ notes: _.target.value }),
+      picked = r.fixes.filter((x) => !skip.includes(x.record.id)),
+      [fix, busy] = __useLock(() => transact({ upserts: picked.map(({ collection, record }) => ({ collection, record })) }, { retry: !1, undo: "رُبط " + picked.length + " سجل بعميله" }));
+    if (!r.count) return null;
+    if (r.keys.every((k) => hidden.includes(k)))
+      return h("button", { type: "button", className: "link-mini", onClick: () => hide([]) }, h(D, { name: "alert", size: 14 }), r.count, " سجل يحتاج مراجعة الربط", h("b", null, "إظهار"));
+    const what = { link: "مشروع غير مربوط", name: "مشروع باسم قديم", income: "وارد غير مربوط" };
+    return h(
+      "section",
+      { className: "link-check", "aria-label": "فحص الربط" },
+      h("header", null, h(D, { name: "alert", size: 18 }), h("b", null, "سجلات تحتاج ربطًا بعملائها"),
+        r.lostAmount > 0 && h("span", null, "خارج حساب المستحقات: ", h("strong", null, N(r.lostAmount))),
+        h("button", { type: "button", className: "fk-change", onClick: () => hide(r.keys) }, "إخفاء")),
+      r.fixes.length > 0 &&
+        h("div", { className: "link-row" }, h("span", null, r.fixes.length, " سجل يطابق اسمه عميلًا مسجّلًا"),
+          h("button", { type: "button", className: "fk-btn" + (open ? "" : " is-main"), "aria-expanded": open, onClick: () => setOpen(!open) }, open ? "إغلاق القائمة" : "عرض السجلات")),
+      open && r.fixes.length > 0 &&
+        h("div", { className: "link-list" },
+          r.fixes.map((x) => {
+            const z = x.record, on = !skip.includes(z.id),
+              info = x.kind === "income" ? [N(z.amount), String(z.date || "").slice(0, 10), z.description] : [z.location || "بدون موقع", z.dateCreated, N(Ye(z)) !== "0" && "التكلفة " + N(Ye(z))];
+            return h("label", { key: x.kind + z.id, className: "link-item" + (on ? "" : " is-off") },
+              h("input", { type: "checkbox", checked: on, disabled: busy, onChange: () => setSkip(on ? skip.concat(z.id) : skip.filter((k) => k !== z.id)) }),
+              h("span", { className: "link-what" }, h("b", null, what[x.kind]), h("small", null, info.filter(Boolean).join("، "))),
+              h("span", { className: "link-to" }, h("small", null, "المكتوب: ", x.from || "فارغ"), h("b", null, "العميل: ", z.customerName)));
           }),
-        ),
-        (o != null || a === "موردون") &&
-          React.createElement(
-            "button",
-            {
-              type: "button",
-              onClick: () =>
-                Rt(
-                  a === "موردون"
-                    ? "supplier"
-                    : "customer",
-                  m,
-                  { invoices: r, projects: o || [], income: l },
-                ),
-              className:
-                "print-button print-button-statement w-full rounded-lg border px-4 py-2.5 text-sm font-medium flex items-center justify-center gap-2",
-              style: {
-                borderColor: "#2563eb",
-                color: "#1d4ed8",
-                background: "#eff6ff",
-              },
-            },
-            React.createElement(D, { name: "printer", size: 16 }),
-            " كشف حساب",
-          ),
-        React.createElement(
-          "div",
-          {
-            className: "rounded-xl p-3 flex items-center justify-between",
-            style: {
-              background:
-                P > 0
-                  ? "var(--warn-bg)"
-                  : P < 0
-                    ? "var(--good-bg)"
-                    : "var(--divider)",
-            },
-          },
-          React.createElement(
-            "span",
-            { className: "text-sm", style: { color: "var(--text-body)" } },
-            a === "موردون"
-              ? "الرصيد اليدوي للمورد"
-              : "الرصيد اليدوي للعميل",
-          ),
-          React.createElement(
-            "span",
-            {
-              className: "font-bold text-lg",
-              style: {
-                color:
-                  P > 0
-                    ? "var(--danger)"
-                    : P < 0
-                      ? "var(--success)"
-                      : "var(--text-strong)",
-              },
-            },
-            P === 0
-              ? "لا يوجد"
-              : P > 0
-                ? a === "موردون"
-                  ? `علينا ${N(P)}`
-                  : `عليه ${N(P)}`
-                : a === "موردون"
-                  ? `لنا ${N(-P)}`
-                  : `له ${N(-P)}`,
-          ),
-        ),
-        Q &&
-          React.createElement(
-            "div",
-            {
-              className: "rounded-xl p-3 flex items-center justify-between gap-3",
-              style: { background: __net > 0 ? "var(--warn-bg)" : __net < 0 ? "var(--good-bg)" : "var(--divider)" },
-            },
-            React.createElement(
-              "span",
-              { className: "text-sm", style: { color: "var(--text-body)" } },
-              "إجمالي المستحق",
-              React.createElement("small", { className: "block text-xs", style: { color: "var(--text-muted)" } }, "الفواتير الآجلة + الرصيد اليدوي − السداد"),
-            ),
-            React.createElement(
-              "span",
-              { className: "font-bold text-lg shrink-0", style: { color: __net > 0 ? "var(--danger)" : __net < 0 ? "var(--success)" : "var(--text-strong)" } },
-              __net === 0 ? "لا يوجد" : __net > 0 ? `علينا ${N(__net)}` : `لنا ${N(-__net)}`,
-            ),
-          ),
-        a === "موردون" &&
-          Q &&
-          React.createElement(
-            "div",
-            {
-              className: "rounded-xl border p-3 flex flex-col gap-3",
-              style: { borderColor: "var(--card-border)" },
-            },
-            React.createElement(
-              R,
-              null,
-              "الحساب العام للمورد",
-            ),
-            React.createElement(
-              "div",
-              { className: "grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs" },
-              React.createElement(
-                "div",
-                {
-                  className: "rounded-lg p-2",
-                  style: { background: "var(--divider)" },
-                },
-                React.createElement(
-                  "div",
-                  { style: { color: "var(--text-muted)" } },
-                  "إجمالي الفواتير الآجلة",
-                ),
-                React.createElement(
-                  "strong",
-                  { style: { color: "var(--text-strong)" } },
-                  N(Q.totalInvoices),
-                ),
-              ),
-              React.createElement(
-                "div",
-                {
-                  className: "rounded-lg p-2",
-                  style: { background: "var(--good-bg)" },
-                },
-                React.createElement(
-                  "div",
-                  { style: { color: "var(--text-muted)" } },
-                  "المدفوع",
-                ),
-                React.createElement(
-                  "strong",
-                  { style: { color: "var(--success)" } },
-                  N(Q.invoicePaid),
-                ),
-              ),
-              React.createElement(
-                "div",
-                {
-                  className: "rounded-lg p-2",
-                  style: {
-                    background: Q.owed ? "var(--warn-bg)" : "var(--good-bg)",
-                  },
-                },
-                React.createElement(
-                  "div",
-                  { style: { color: "var(--text-muted)" } },
-                  "مستحق علينا",
-                ),
-                React.createElement(
-                  "strong",
-                  {
-                    style: {
-                      color: Q.owed ? "var(--danger)" : "var(--success)",
-                    },
-                  },
-                  N(Q.owed),
-                ),
-              ),
-              React.createElement(
-                "div",
-                {
-                  className: "rounded-lg p-2",
-                  style: {
-                    background: Q.credit ? "var(--good-bg)" : "var(--divider)",
-                  },
-                },
-                React.createElement(
-                  "div",
-                  { style: { color: "var(--text-muted)" } },
-                  "مستحق لنا",
-                ),
-                React.createElement(
-                  "strong",
-                  { style: { color: "var(--success)" } },
-                  N(Q.credit),
-                ),
-              ),
-            ),
-            React.createElement(
-              "div",
-              {
-                className: "rounded-lg border p-3 flex flex-col gap-2",
-                style: { borderColor: "var(--card-border)" },
-                onKeyDown: (ev) => submitOnEnter(ev, "supplier-payment"),
-              },
-              React.createElement(
-                "div",
-                {
-                  className: "text-sm font-medium",
-                  style: { color: "var(--text-body)" },
-                },
-                "تسجيل سداد عام",
-              ),
-              React.createElement(
-                "div",
-                { className: "grid grid-cols-2 gap-2" },
-                React.createElement(E, {
-                  type: "number",
-                  placeholder:
-                    "مبلغ السداد",
-                  value: q,
-                  onChange: (_) => F(_.target.value),
-                }),
-                React.createElement(E, {
-                  type: "date",
-                  value: U,
-                  onChange: (_) => X(_.target.value),
-                }),
-              ),
-              React.createElement(E, {
-                placeholder:
-                  "ملاحظة (اختياري)",
-                value: n,
-                onChange: (_) => k(_.target.value),
-              }),
-              React.createElement(
-                "div",
-                { className: "text-xs", style: { color: "var(--text-muted)" } },
-                "يوزّع السداد تلقائيًا على أقدم الفواتير غير المسددة، وأي زيادة تصبح رصيدًا لنا عند المورد.",
-              ),
-              React.createElement(
-                K,
-                { onClick: Ne, full: !0, disabled: !q, enter: "supplier-payment" },
-                React.createElement(D, { name: "plus", size: 16 }),
-                " تسجيل السداد",
-              ),
-            ),
-            React.createElement(
-              "div",
-              { className: "flex flex-col gap-1", ref: __invMore.anchor },
-              React.createElement(
-                "div",
-                {
-                  className: "text-xs font-medium",
-                  style: { color: "var(--text-muted)" },
-                },
-                "الفواتير الآجلة غير المسددة",
-                __openRows.length ? " (" + __openRows.length + ")" : "",
-              ),
-              __openRows.length === 0
-                ? React.createElement(
-                    "div",
-                    {
-                      className: "text-xs",
-                      style: { color: "var(--text-muted)" },
-                    },
-                    Q.rows.length ? "كل الفواتير الآجلة مسددة." : "لا توجد فواتير آجلة لهذا المورد.",
-                  )
-                : __invMore.items.map((_) =>
-                    React.createElement(
-                      "div",
-                      {
-                        key: _.invoice.id,
-                        className:
-                          "flex items-center justify-between text-xs py-1.5 border-b",
-                        style: { borderColor: "var(--divider)" },
-                      },
-                      React.createElement(
-                        "span",
-                        null,
-                        "#",
-                        _.invoice.invoiceNumber || _.invoice.id,
-                        " \xB7 ",
-                        _.invoice.date,
-                      ),
-                      React.createElement(
-                        "span",
-                        { style: { color: "var(--danger)" } },
-                        _.paid > 0 && React.createElement("span", { style: { color: "var(--text-muted)" } }, "من ", N(_.invoice.amount), " \xB7 "),
-                        `متبقي ${N(_.remaining)}`,
-                      ),
-                    ),
-                  ),
-              React.createElement(MoreBar, { m: __invMore }),
-            ),
-          ),
-        o != null &&
-          React.createElement(
-            "div",
-            {
-              className: "rounded-xl border p-3 flex flex-col gap-2",
-              style: { borderColor: "var(--card-border)" },
-            },
-            React.createElement(
-              R,
-              null,
-              "مشاريع هذا العميل (",
-              o.length,
-              ")",
-            ),
-            React.createElement(
-              "div",
-              {
-                className: "rounded-lg p-3 flex items-center justify-between",
-                style: {
-                  background: fe > 0 ? "var(--warn-bg)" : "var(--good-bg)",
-                },
-              },
-              React.createElement(
-                "span",
-                { className: "text-sm", style: { color: "var(--text-body)" } },
-                "الإجمالي الكلي المستحق (الرصيد + باقي المشاريع − الدفعات المباشرة)",
-              ),
-              React.createElement(
-                "span",
-                {
-                  className: "font-bold text-lg",
-                  style: { color: fe > 0 ? "var(--danger)" : "var(--success)" },
-                },
-                fe > 0
-                  ? N(fe)
-                  : fe < 0
-                    ? "رصيد للعميل " +
-                      N(-fe)
-                    : "لا يوجد",
-              ),
-            ),
-            React.createElement(
-              "div",
-              { className: "text-xs", style: { color: "var(--text-muted)" } },
-              "الرصيد اليدوي أعلاه لا يشمل دفعات المشاريع، وتُحتسب دفعات المشاريع في الملخص أدناه بشكل منفصل.",
-            ),
-            React.createElement(
-              "div",
-              { className: "grid grid-cols-3 gap-2 text-xs" },
-              React.createElement(
-                "div",
-                {
-                  className: "rounded-lg p-2",
-                  style: { background: "var(--divider)" },
-                },
-                React.createElement(
-                  "div",
-                  { style: { color: "var(--text-muted)" } },
-                  "تكلفة المشاريع",
-                ),
-                React.createElement(
-                  "strong",
-                  { style: { color: "var(--text-strong)" } },
-                  N(V.cost),
-                ),
-              ),
-              React.createElement(
-                "div",
-                {
-                  className: "rounded-lg p-2",
-                  style: { background: "var(--good-bg)" },
-                },
-                React.createElement(
-                  "div",
-                  { style: { color: "var(--text-muted)" } },
-                  "مجموع الواصل",
-                ),
-                React.createElement(
-                  "strong",
-                  { style: { color: "var(--success)" } },
-                  N(V.paid),
-                ),
-              ),
-              React.createElement(
-                "div",
-                {
-                  className: "rounded-lg p-2",
-                  style: {
-                    background: ue ? "var(--warn-bg)" : "var(--good-bg)",
-                  },
-                },
-                React.createElement(
-                  "div",
-                  { style: { color: "var(--text-muted)" } },
-                  ue
-                    ? "الباقي العام"
-                    : "الحالة",
-                ),
-                React.createElement(
-                  "strong",
-                  { style: { color: ue ? "var(--danger)" : "var(--success)" } },
-                  ue ? N(ue) : "خالص",
-                ),
-              ),
-            ),
-            V.surplus > 0 &&
-              React.createElement(
-                "div",
-                { className: "text-xs", style: { color: "var(--success)" } },
-                "زيادة مدفوعة في مشاريع مكتملة (رصيد للعميل): ",
-                N(V.surplus),
-              ),
-            o != null &&
-              React.createElement(
-                "div",
-                {
-                  className: "rounded-lg border p-3 flex flex-col gap-2",
-                  style: { borderColor: "var(--card-border)" },
-                  onKeyDown: (ev) => submitOnEnter(ev, "customer-payment"),
-                },
-                React.createElement("div", { className: "text-sm font-medium", style: { color: "var(--text-body)" } }, "تسجيل سداد عام من العميل"),
-                React.createElement(
-                  "div",
-                  { className: "grid grid-cols-2 gap-2" },
-                  React.createElement(E, { type: "number", placeholder: "المبلغ المستلم", value: __gpAmt, onChange: (ev) => __setGpAmt(ev.target.value) }),
-                  React.createElement(E, { type: "datetime-local", value: __gpDate, onChange: (ev) => __setGpDate(ev.target.value) }),
-                ),
-                React.createElement(E, { placeholder: "ملاحظة (اختياري)", value: __gpNote, onChange: (ev) => __setGpNote(ev.target.value) }),
-                React.createElement(
-                  "div",
-                  { className: "gp-block" },
-                  React.createElement("div", { className: "gp-title" }, "توزيع السداد على مشاريع مكتملة", React.createElement("small", null, " (اختياري، بترتيب اختيارك)")),
-                  __gpEligible.length === 0
-                    ? React.createElement("div", { className: "gp-empty" }, "لا توجد مشاريع مكتملة عليها باقٍ، فسيُسجَّل المبلغ كله رصيدًا للعميل.")
-                    : React.createElement(
-                        "div",
-                        { className: "gp-list" },
-                        __gpEligible.map(({ project: pj, summary: sm }) => {
-                          const pos = __gpSelected.indexOf(pj.id);
-                          const part = __gpAlloc && __gpAlloc.parts.find((x) => x.projectId === pj.id);
-                          const no = FD.invoiceNumber.formatInvoiceNumber(pj.invoiceSerial);
-                          return React.createElement(
-                            "button",
-                            {
-                              key: pj.id,
-                              type: "button",
-                              className: "gp-option" + (pos >= 0 ? " is-selected" : ""),
-                              "aria-pressed": pos >= 0,
-                              onClick: () => __setGpSel((prev) => (prev.includes(pj.id) ? prev.filter((x) => x !== pj.id) : [...prev, pj.id])),
-                            },
-                            React.createElement("span", { className: "gp-order" }, pos >= 0 ? pos + 1 : ""),
-                            React.createElement("span", { className: "gp-main" }, React.createElement("b", null, pj.location || pj.customerName), React.createElement("small", null, (no ? "#" + no + " · " : "") + (pj.dateCreated || ""))),
-                            React.createElement("span", { className: "gp-amount" }, part ? React.createElement("em", null, "← " + N(part.amount)) : null, React.createElement("span", null, "باقي " + N(sm.remaining))),
-                          );
-                        }),
-                      ),
-                  __gpAlloc &&
-                    (__gpAlloc.parts.length > 0 || __gpAlloc.surplus > 0) &&
-                    React.createElement(
-                      "div",
-                      { className: "gp-preview" },
-                      React.createElement("div", { className: "gp-preview-title" }, "المعاينة قبل الحفظ"),
-                      __gpAlloc.parts.map((part) => {
-                        const pj = (o || []).find((x) => x.id === part.projectId);
-                        return React.createElement(
-                          "div",
-                          { key: part.projectId, className: "gp-line" },
-                          React.createElement("span", null, (pj && (pj.location || pj.customerName)) || ""),
-                          React.createElement("b", null, "← " + N(part.amount)),
-                          React.createElement("small", { className: part.covers ? "is-good" : "" }, part.covers ? "يغطي الباقي ✓" : "يبقى " + N(part.remaining - part.amount)),
-                        );
-                      }),
-                      __gpAlloc.surplus > 0 &&
-                        React.createElement(
-                          "div",
-                          { className: "gp-line is-credit" },
-                          React.createElement("span", null, "رصيد للعميل"),
-                          React.createElement("b", null, "← " + N(__gpAlloc.surplus)),
-                          React.createElement("small", null, "زيادة تُضاف تلقائيًا"),
-                        ),
-                    ),
-                ),
-                React.createElement("div", { className: "text-xs", style: { color: "var(--text-muted)" } }, "يُسجَّل المبلغ واردًا بتاريخه. ما يُوزَّع على مشاريع يُسجَّل دفعةً عادية على كل مشروع بالتاريخ نفسه، وما يزيد (أو كل المبلغ إن لم تختر مشاريع) يُضاف لرصيد العميل."),
-                React.createElement(K, { onClick: __saveGeneralPayment, full: !0, disabled: !__gpAmt, enter: "customer-payment" }, React.createElement(D, { name: "plus", size: 16 }), " تسجيل السداد العام"),
-              ),
-            ze.length > 0 &&
-              React.createElement(
-                "div",
-                {
-                  className: "rounded-lg p-2 text-xs flex flex-col gap-1",
-                  style: { background: "var(--good-bg)" },
-                },
-                React.createElement(
-                  "div",
-                  {
-                    className: "font-medium",
-                    style: { color: "var(--success)" },
-                  },
-                  "دفعات مباشرة بدون مشروع: ",
-                  N(Me),
-                ),
-                ze.map((_) =>
-                  React.createElement(
-                    "div",
-                    {
-                      key: _.id,
-                      className: "flex items-center justify-between",
-                      style: { color: "var(--text-body)" },
-                    },
-                    React.createElement(
-                      "span",
-                      null,
-                      _.date,
-                      _.description ? " \xB7 " + _.description : "",
-                    ),
-                    React.createElement(
-                      "span",
-                      { className: "flex items-center gap-2" },
-                      N(_.amount),
-                      __gpDel === _.id
-                        ? React.createElement(ge, { onConfirm: () => (__delIncome(_.id), __setGpDel(null)), onCancel: () => __setGpDel(null) })
-                        : React.createElement("button", { onClick: () => __setGpDel(_.id), style: { color: "var(--text-muted)" } }, React.createElement(D, { name: "trash", size: 12 })),
-                    ),
-                  ),
-                ),
-              ),
-            o.length === 0
-              ? React.createElement(
-                  "div",
-                  {
-                    className: "text-xs",
-                    style: { color: "var(--text-muted)" },
-                  },
-                  "لا توجد مشاريع مرتبطة بهذا العميل بعد",
-                )
-              : React.createElement(
-                  "div",
-                  {
-                    className: "flex flex-col divide-y",
-                    style: { borderColor: "var(--divider)" },
-                  },
-                  o.map((_) => {
-                    const z = Ce(_, l),
-                      J = z.cost;
-                    return React.createElement(
-                      "button",
-                      {
-                        key: _.id,
-                        onClick: () => {
-                          (c(_.id), d());
-                        },
-                        className:
-                          "flex items-center justify-between py-2 text-right",
-                        style: { borderColor: "var(--divider)" },
-                      },
-                      React.createElement(
-                        "div",
-                        null,
-                        React.createElement(
-                          "div",
-                          {
-                            className: "text-sm",
-                            style: { color: "var(--text-body)" },
-                          },
-                          _.location ||
-                            "بدون موقع",
-                        ),
-                        React.createElement(
-                          "div",
-                          {
-                            className: "text-xs",
-                            style: { color: "var(--text-muted)" },
-                          },
-                          _.dateCreated,
-                          " \xB7 ",
-                          _.productType,
-                        ),
-                      ),
-                      React.createElement(
-                        "div",
-                        { className: "flex items-center gap-2" },
-                        React.createElement(StatusPill, { status: _.status }),
-                        React.createElement(SettleMark, { summary: z, compact: !0 }),
-                        React.createElement(
-                          "span",
-                          {
-                            className: "text-xs",
-                            style: {
-                              color: z.remaining
-                                ? "var(--danger)"
-                                : "var(--success)",
-                            },
-                          },
-                          z.remaining
-                            ? `باقي ${N(z.remaining)}`
-                            : z.surplus
-                              ? `رصيد ${N(z.surplus)}`
-                              : z.settled
-                                ? "خالص"
-                                : "بانتظار الكيل",
-                        ),
-                        React.createElement(
-                          "span",
-                          {
-                            className: "text-sm font-medium",
-                            style: { color: "var(--text-strong)" },
-                          },
-                          N(J),
-                        ),
-                      ),
-                    );
-                  }),
-                ),
-          ),
-        React.createElement(
-          "div",
-          {
-            className: "rounded-xl border p-3 flex flex-col gap-2",
-            style: { borderColor: "var(--card-border)" },
-            ref: __txBox,
-            onKeyDown: (ev) => submitOnEnter(ev, "contact-tx"),
-          },
-          React.createElement(
-            R,
-            null,
-            a === "موردون"
-              ? "حركة يدوية (غير مرتبطة بفاتورة)"
-              : "تسجيل حركة جديدة",
-          ),
-          React.createElement(
-            "div",
-            { className: "grid grid-cols-2 gap-2" },
-            React.createElement(
-              me,
-              { value: h, onChange: (_) => $(_.target.value) },
-              React.createElement(
-                "option",
-                { value: "debit" },
-                a === "موردون"
-                  ? "زيادة مستحق علينا"
-                  : "زيادة دين عليه",
-              ),
-              React.createElement(
-                "option",
-                { value: "credit" },
-                a === "موردون"
-                  ? "رصيد لنا / تسوية"
-                  : "تسديد / دفعة منه",
-              ),
-            ),
-            React.createElement(E, {
-              type: "number",
-              placeholder: "المبلغ",
-              value: B,
-              onChange: (_) => S(_.target.value),
-            }),
-          ),
-          React.createElement(
-            "div",
-            { className: "grid grid-cols-2 gap-2" },
-            React.createElement(E, {
-              type: "date",
-              value: __txDate,
-              onChange: (_) => __setTxDate(_.target.value),
-              "aria-label": "تاريخ الحركة",
-            }),
-            React.createElement(E, {
-              placeholder:
-                "ملاحظة (اختياري)",
-              value: T,
-              onChange: (_) => f(_.target.value),
-            }),
-          ),
-          React.createElement(
-            K,
-            { onClick: Re, full: !0, disabled: !B, enter: "contact-tx" },
-            React.createElement(D, { name: "plus", size: 16 }),
-            " تسجيل الحركة",
-          ),
-        ),
-        L.length === 0
-          ? React.createElement(ae, {
-              icon: t,
-              title:
-                "لا توجد حركات مسجّلة بعد",
-            })
-          : React.createElement(
-              "div",
-              {
-                className: "flex flex-col divide-y",
-                style: { borderColor: "var(--divider)" },
-                ref: __txMore.anchor,
-              },
-              __txMore.items.map((_) =>
-                React.createElement(
-                  "div",
-                  {
-                    key: _.id,
-                    className: "flex items-center justify-between py-2.5",
-                    style: { borderColor: "var(--divider)" },
-                  },
-                  React.createElement(
-                    "div",
-                    { className: "flex items-center gap-2" },
-                    React.createElement(D, {
-                      name: _.type === "debit" ? "trendUp" : "trendDown",
-                      size: 14,
-                      color:
-                        _.type === "debit" ? "var(--danger)" : "var(--success)",
-                    }),
-                    React.createElement(
-                      "div",
-                      null,
-                      React.createElement(
-                        "div",
-                        {
-                          className: "text-sm",
-                          style: { color: "var(--text-body)" },
-                        },
-                        _.note ||
-                          (_.type === "debit"
-                            ? "زيادة دين"
-                            : "تسديد"),
-                      ),
-                      React.createElement(
-                        "div",
-                        {
-                          className: "text-xs",
-                          style: { color: "var(--text-muted)" },
-                        },
-                        _.date,
-                      ),
-                    ),
-                  ),
-                  React.createElement(
-                    "div",
-                    { className: "flex items-center gap-3" },
-                    React.createElement(
-                      "span",
-                      {
-                        className: "font-medium",
-                        style: {
-                          color:
-                            _.type === "debit"
-                              ? "var(--danger)"
-                              : "var(--success)",
-                        },
-                      },
-                      _.type === "debit" ? "+" : "−",
-                      N(_.amount),
-                    ),
-                    O === _.id
-                      ? React.createElement(ge, {
-                          onConfirm: () => Xe(_.id),
-                          onCancel: () => C(null),
-                        })
-                      : React.createElement(
-                          "button",
-                          {
-                            onClick: () => C(_.id),
-                            style: { color: "var(--text-muted)" },
-                          },
-                          React.createElement(D, { name: "trash", size: 13 }),
-                        ),
-                  ),
-                ),
-              ),
-              React.createElement(MoreBar, { m: __txMore }),
-            ),
-        React.createElement(
-          "div",
-          {
-            className: "pt-3 border-t flex flex-col items-end gap-2",
-            style: { borderColor: "var(--card-border)" },
-          },
-          __custBlock.length
-            ? React.createElement(
-                "div",
-                { className: "text-xs text-right", style: { color: "var(--danger)" } },
-                "لا يمكن حذف " + (a === "موردون" ? "هذا المورد" : "هذا العميل") + " لأن له: " + __custBlock.join("، ") + ". احذف هذه السجلات أولًا إن كان الحذف مقصودًا.",
-              )
-            : w
-            ? React.createElement(
-                React.Fragment,
-                null,
-                React.createElement(
-                  "div",
-                  {
-                    className: "text-xs text-right",
-                    style: {
-                      color:
-                        i.length || (o != null && o.length)
-                          ? "var(--danger)"
-                          : "var(--text-muted)",
-                    },
-                  },
-                  i.length || (o != null && o.length)
-                    ? `تنبيه: لهذه الجهة ${(o == null ? void 0 : o.length) || 0} مشروعًا و${i.length} فاتورة. الحذف لن يحذف السجلات المرتبطة.`
-                    : "حذف نهائيًا؟",
-                ),
-                React.createElement(ge, {
-                  label:
-                    "تأكيد الحذف",
-                  onConfirm: W,
-                  onCancel: () => x(!1),
-                }),
-              )
-            : React.createElement(
-                "button",
-                {
-                  onClick: () => x(!0),
-                  className: "text-xs flex items-center gap-1",
-                  style: { color: "var(--danger)" },
-                },
-                React.createElement(D, { name: "trash", size: 13 }),
-                " حذف",
-              ),
-        ),
-      ),
+          h("div", { className: "link-foot" }, h("button", { type: "button", className: "fk-btn is-main", disabled: busy || !picked.length, onClick: fix }, busy ? "جارٍ الربط…" : "ربط المحدد (" + picked.length + ")"))),
+      r.manual.map((x) =>
+        h("div", { key: x.id, className: "link-row" }, h("span", null, "مشروع «", x.name, "»", x.location ? " في " + x.location : "", " بلا عميل مسجّل", x.remaining > 0 ? "، وباقي عليه " + N(x.remaining) : "", "."),
+          h("button", { type: "button", className: "fk-btn", onClick: () => onOpenProject(x.id) }, "اختيار العميل"))),
+      r.duplicates.map((x) => h("div", { key: x, className: "link-row" }, h("span", null, "الاسم «", x, "» مسجّل لأكثر من عميل. غيّر أحد الاسمين حتى لا تختلط حساباتهما."))),
     );
   }
   /* ===== بيانات الشركة: الاسم والوصف والشعار ===== */
@@ -9419,8 +6906,8 @@
       adding &&
         React.createElement(
           ce,
-          { title: "إضافة عامل", onClose: () => setAdding(!1) },
-          React.createElement(Zt, { existing: e, withOpening: !0, onAdd: (rec) => { (t("workers", rec), setAdding(!1)); } }),
+          { title: "إضافة عامل", icon: "user", form: !0, onClose: () => setAdding(!1) },
+          React.createElement(Zt, { single: "العامل", existing: e, withOpening: !0, onAdd: (rec) => { (t("workers", rec), setAdding(!1)); } }),
         ),
       open &&
         React.createElement(WkDetail, {
@@ -11126,6 +8613,8 @@
           ce,
           {
             title: "تسجيل حركة",
+            icon: "wallet",
+            form: !0,
             onClose: () => i(!1),
           },
           React.createElement(oa, {
@@ -11136,136 +8625,25 @@
         ),
     );
   }
-  function oa({ onAdd: e }) {
-    const [a, t] = y("واصل"),
-      [r, i] = y(""),
-      [d, b] = y(Z()),
-      [v, o] = y("");
-    return React.createElement(
-      "div",
-      { className: "flex flex-col gap-3", onKeyDown: (ev) => submitOnEnter(ev, "personal") },
-      React.createElement(
-        "div",
-        null,
-        React.createElement(R, null, "النوع"),
-        React.createElement(
-          me,
-          { value: a, onChange: (c) => t(c.target.value) },
-          React.createElement(
-            "option",
-            { value: "واصل" },
-            "واصل (مبلغ استلمته)",
-          ),
-          React.createElement(
-            "option",
-            { value: "مصروف" },
-            "مصروف (صرفته)",
-          ),
-        ),
-      ),
-      React.createElement(
-        "div",
-        { className: "grid grid-cols-2 gap-3" },
-        React.createElement(
-          "div",
-          null,
-          React.createElement(R, null, "المبلغ"),
-          React.createElement(E, {
-            type: "number",
-            value: r,
-            onChange: (c) => i(c.target.value),
-          }),
-        ),
-        React.createElement(
-          "div",
-          null,
-          React.createElement(
-            R,
-            null,
-            "التاريخ",
-          ),
-          React.createElement(E, {
-            type: "date",
-            value: d,
-            onChange: (c) => b(c.target.value),
-          }),
-        ),
-      ),
-      React.createElement(
-        "div",
-        null,
-        React.createElement(
-          R,
-          null,
-          "وصف (اختياري)",
-        ),
-        React.createElement(E, {
-          value: v,
-          onChange: (c) => o(c.target.value),
-        }),
-      ),
-      React.createElement(
-        K,
-        {
-          onClick: () => {
-            if (!H(r) || Number(r) < 0) {
-              G(
-                "المبلغ يجب أن يكون موجبًا.",
-              );
-              return;
-            }
-            e({
-              id: ne(),
-              type: a,
-              amount: Number(r),
-              date: d,
-              description: v.trim(),
-            });
-          },
-          full: !0,
-          enter: "personal",
-          disabled: !r,
-        },
-        React.createElement(D, { name: "plus", size: 16 }),
-        " حفظ",
-      ),
-    );
-  }
   function sa({ inventory: e, upsert: a, transact: __tr, remove: t }) {
     const [r, i] = y(!1),
       [d, b] = y(null),
+      /* الكمية الجديدة لكل مادة قبل الحفظ: عشر ضغطات على «+» تُحفظ مرة واحدة وتظهر سطرًا واحدًا في سجل التغييرات */
       [v, o] = y({}),
-      l = ye({}),
-      c = (u, w) => {
-        ((l.current[u] = w), o((x) => ({ ...x, [u]: w })));
-      },
-      p = (u) => {
-        var h, $, B;
-        const w =
-          ($ = l.current[u.id]) != null
-            ? $
-            : String((h = u.quantity) != null ? h : 0);
-        if (w.trim() === "" || !pe(w)) {
-          (G(
-            "أدخل كمية صحيحة غير سالبة.",
-          ),
-            c(u.id, String((B = u.quantity) != null ? B : 0)));
-          return;
-        }
-        const x = Number(w);
-        (x !== Number(u.quantity) && a("inventory", { ...u, quantity: x }),
-          c(u.id, String(x)));
-      },
-      m = (u, w) => {
-        const x = l.current[u.id],
-          h =
-            x !== void 0 && x.trim() !== "" && pe(x)
-              ? Number(x)
-              : Number(u.quantity);
-        if (!Number.isFinite(h)) return;
-        const $ = Math.max(0, h + w);
-        (c(u.id, String($)), a("inventory", { ...u, quantity: $ }));
-      };
+      c = (u, w) =>
+        o((x) => {
+          const h = { ...x };
+          String(w) === String(Number(u.quantity) || 0) ? delete h[u.id] : (h[u.id] = String(w));
+          return h;
+        }),
+      [p, __busy] = __useLock(async (u) => {
+        const w = v[u.id];
+        if (w === void 0) return;
+        if (w.trim() === "" || !pe(w)) return G("أدخل كمية صحيحة غير سالبة.");
+        if (await a("inventory", { id: u.id, __update: (x) => ({ ...x, quantity: Number(w) }) }, { retry: !1 })) o((x) => { const h = { ...x }; return (h[u.id] === w && delete h[u.id], h); });
+      }),
+      m = (u, w) => c(u, Math.max(0, __r3(Number(v[u.id] !== void 0 ? v[u.id] : u.quantity) + w)) || 0);
+    __kit.useDraft(Object.keys(v).length > 0, !0);
     return React.createElement(
       "div",
       { className: "flex flex-col gap-5" },
@@ -11377,9 +8755,11 @@
                     React.createElement(
                       "button",
                       {
+                        type: "button",
+                        "aria-label": "إنقاص " + u.name,
                         onClick: () => m(u, -1),
                         className:
-                          "w-7 h-7 rounded-lg border flex items-center justify-center",
+                          "qty-step",
                         style: {
                           borderColor: "var(--card-border)",
                           color: "var(--text-body)",
@@ -11397,18 +8777,19 @@
                         (h = v[u.id]) != null
                           ? h
                           : String((x = u.quantity) != null ? x : 0),
-                      onChange: ($) => c(u.id, $.target.value),
-                      onBlur: () => p(u),
+                      onChange: ($) => c(u, $.target.value),
                       onKeyDown: ($) => {
-                        $.key === "Enter" && (p(u), $.currentTarget.blur());
+                        $.key === "Enter" && p(u);
                       },
                     }),
                     React.createElement(
                       "button",
                       {
+                        type: "button",
+                        "aria-label": "زيادة " + u.name,
                         onClick: () => m(u, 1),
                         className:
-                          "w-7 h-7 rounded-lg border flex items-center justify-center",
+                          "qty-step",
                         style: {
                           borderColor: "var(--card-border)",
                           color: "var(--text-body)",
@@ -11426,6 +8807,14 @@
                     u.unit,
                   ),
                 ),
+                v[u.id] !== void 0 &&
+                  React.createElement(
+                    "div",
+                    { className: "fk-qty", role: "status" },
+                    React.createElement("span", null, "كانت ", N(u.quantity)),
+                    React.createElement("button", { type: "button", className: "fk-btn", disabled: __busy, onClick: () => c(u, Number(u.quantity) || 0) }, "تراجع"),
+                    React.createElement("button", { type: "button", className: "fk-btn is-main", disabled: __busy, onClick: () => p(u) }, "حفظ الكمية"),
+                  ),
                 React.createElement(
                   "div",
                   {
@@ -11446,6 +8835,8 @@
           {
             title:
               "مادة جديدة في المخزون",
+            icon: "package",
+            form: !0,
             onClose: () => i(!1),
           },
           React.createElement(na, {
@@ -11455,107 +8846,6 @@
             },
           }),
         ),
-    );
-  }
-  function na({ onAdd: e, existing: a = [] }) {
-    const [t, r] = y(""),
-      [i, d] = y(""),
-      [b, v] = y("كيس"),
-      [o, l] = y(""),
-      c = () => {
-        if (!t.trim() || !pe(i || 0) || !pe(o || 0)) {
-          G(
-            "أدخل كميات غير سالبة.",
-          );
-          return;
-        }
-        if (qe(a, t)) {
-          G(
-            "هذه المادة موجودة مسبقًا.",
-          );
-          return;
-        }
-        e({
-          id: ne(),
-          name: t.trim(),
-          quantity: Number(i || 0),
-          unit: b,
-          minThreshold: Number(o || 0),
-        });
-      };
-    return React.createElement(
-      "div",
-      { className: "flex flex-col gap-3", onKeyDown: (ev) => submitOnEnter(ev, "inventory") },
-      React.createElement(
-        "div",
-        null,
-        React.createElement(
-          R,
-          null,
-          "اسم المادة",
-        ),
-        React.createElement(E, {
-          list: "item-suggestions-2",
-          value: t,
-          onChange: (p) => r(p.target.value),
-        }),
-        React.createElement(
-          "datalist",
-          { id: "item-suggestions-2" },
-          xt.map((p) => React.createElement("option", { key: p, value: p })),
-        ),
-      ),
-      React.createElement(
-        "div",
-        { className: "grid grid-cols-2 gap-3" },
-        React.createElement(
-          "div",
-          null,
-          React.createElement(
-            R,
-            null,
-            "الكمية الحالية",
-          ),
-          React.createElement(E, {
-            type: "number",
-            value: i,
-            onChange: (p) => d(p.target.value),
-          }),
-        ),
-        React.createElement(
-          "div",
-          null,
-          React.createElement(R, null, "الوحدة"),
-          React.createElement(
-            me,
-            { value: b, onChange: (p) => v(p.target.value) },
-            React.createElement("option", null, "كيس"),
-            React.createElement("option", null, "لتر"),
-            React.createElement("option", null, "م"),
-            React.createElement("option", null, "قطعة"),
-          ),
-        ),
-      ),
-      React.createElement(
-        "div",
-        null,
-        React.createElement(
-          R,
-          null,
-          "حد التنبيه عند النقص",
-        ),
-        React.createElement(E, {
-          type: "number",
-          value: o,
-          onChange: (p) => l(p.target.value),
-        }),
-      ),
-      React.createElement(
-        K,
-        { onClick: c, full: !0, disabled: !t.trim(), enter: "inventory" },
-        React.createElement(D, { name: "plus", size: 16 }),
-        " إضافة إلى المخزون",
-      ),
     );
   }
   function la() {

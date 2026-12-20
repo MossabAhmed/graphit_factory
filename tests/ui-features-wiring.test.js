@@ -20,6 +20,7 @@ for (let i = 0; i < 16; i++) assert.ok(css.includes("--sup-" + i + ":"), "الل
 assert.ok((css.match(/:root\[data-theme="dark"\] \{\s*--sup-0/g) || []).length === 1, "نسخة مظلمة للألوان");
 
 // السداد العام: اختيار المشاريع المكتملة فقط ومعاينة
-assert.ok(app.includes("FD.projects.payableProjects(m, o, l)"));
-assert.ok(app.includes("gp-preview") && css.includes(".gp-option.is-selected"));
+const card = read("src/ui/contact-card.js");
+assert.ok(card.includes("P.payableProjects(contact, projects, income)"));
+assert.ok(card.includes("gp-option") && css.includes(".gp-option.is-selected"));
 console.log("ui-features-wiring tests: ok");

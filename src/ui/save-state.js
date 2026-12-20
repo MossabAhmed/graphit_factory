@@ -24,7 +24,7 @@
       get: () => snap || (snap = { pending, dirty: dirty.size, drafts: drafts.size, failed: failed.slice(), savedAt }),
       begin: () => { pending++; emit(); },
       end: (ok) => { pending = Math.max(0, pending - 1); savedAt = ok ? Date.now() : 0; emit(); },
-      /** تعديل مكتوب ولم يُرسل بعد (مهلة الكتابة). */
+      /** تعديل مكتوب في صفحة (لا نافذة) ولم يُحفظ بعد، مثل كمية المخزون. */
       setDirty: toggle(dirty),
       /** نموذج فيه بيانات لم يضغط المستخدم «حفظ» لها. */
       setDraft: toggle(drafts),

@@ -3,13 +3,22 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const S = require("../src/domain/suppliers.js");
-const app = fs.readFileSync(path.join(__dirname, "..", "app.js"), "utf8");
+const read = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
+const app = read("app.js"), kit = read("src/ui/form-kit.js"), forms = read("src/ui/entry-forms.js");
 
 // كل نموذج يستدعي submitOnEnter بمفتاح له زر واحد مطابق
-for (const k of ["login", "quick-customer", "project", "project-payment", "item", "measure", "contact", "supplier-payment", "customer-payment", "contact-tx", "worker-info", "worker-tx", "personal", "inventory"]) {
+for (const k of ["login", "project-payment", "item", "measure", "worker-info", "worker-tx"]) {
   assert.equal(app.split('submitOnEnter(ev, "' + k + '")').length, 2, "معالج Enter: " + k);
   assert.equal(app.split('enter: "' + k + '"').length, 2, "زر Enter: " + k);
 }
+
+// نماذج src/ui/entry-forms.js: الغلاف Sheet يربط Enter بزر الحفظ، ولكل نموذج مفتاحه
+assert.ok(kit.includes("onKeyDown: (ev) => submitOnEnter(ev, enter)") && kit.includes('"data-enter": enter'));
+assert.ok(kit.includes('submitOnEnter(ev, "quick-customer")') && kit.includes('"data-enter": "quick-customer"'));
+for (const k of ["project", "invoice", "expense", "income", "contact", "personal", "inventory"]) assert.equal(forms.split('enter: "' + k + '"').length, 2, "نموذج: " + k);
+
+const card = read("src/ui/contact-card.js");
+for (const k of ["supplier-payment", "customer-payment", "contact-tx"]) assert.deepEqual([card.split('submitOnEnter(ev, "' + k + '")').length, card.split('"data-enter": "' + k + '"').length], [2, 2], k);
 
 // submitOnEnter يضغط زر النموذج نفسه، ويتجاهل التكرار وما عالجه نموذج داخلي
 const a = app.indexOf("function submitOnEnter"), b = app.indexOf("const __modalStack");
@@ -25,8 +34,9 @@ assert.equal(outer.n, 1);
 
 // السجل: 7 ثم المزيد، وقفل الحفظ، والتحديث على أحدث نسخة
 assert.ok(app.includes("const __MORE_STEP = 7;"));
-assert.equal((app.match(/createElement\(MoreBar/g) || []).length, 3, "العامل، حركات الجهة، الفواتير الآجلة");
-assert.equal((app.match(/= __useLock\(/g) || []).length, 4, "الفاتورة والوارد والمشروع وبيانات الشركة");
+assert.equal((app.match(/createElement\(MoreBar/g) || []).length + (card.match(/h\(MoreBar/g) || []).length, 3, "العامل، وقائمتا بطاقة الجهة");
+assert.equal((forms.match(/= useLock\(/g) || []).length, 3, "الفاتورة والوارد والمشروع");
+assert.ok((app.match(/= __useLock\(/g) || []).length >= 3, "بيانات الشركة وكمية المخزون وربط العملاء");
 assert.ok(app.includes("M.record.__update(now)"), "حركات العامل تُبنى على أحدث سجل");
 
 // الرصيد اليدوي: لا يتأثر بالفواتير ولا السداد، والإجمالي = الفواتير + اليدوي − السداد

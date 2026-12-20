@@ -55,7 +55,7 @@
         const t = window.setTimeout(() => tick((n) => n + 1), 2600);
         return () => window.clearTimeout(t);
       }, [s.savedAt]);
-      const [cls, text] = s.failed.length ? ["is-bad", "لم يُحفظ"] : s.pending || s.dirty ? ["is-busy", "جارٍ الحفظ…"] : recent ? ["is-ok", "✓ حُفظ"] : ["", ""];
+      const [cls, text] = s.failed.length ? ["is-bad", "لم يُحفظ"] : s.pending ? ["is-busy", "جارٍ الحفظ…"] : recent ? ["is-ok", "✓ حُفظ"] : ["", ""];
       return h("span", { className: "save-chip " + cls, role: "status", "aria-live": "polite" }, text);
     }
 
