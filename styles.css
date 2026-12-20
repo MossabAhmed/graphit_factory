@@ -1488,7 +1488,7 @@ button.item-card:focus-visible, .item-card.is-click:focus-visible { outline: 3px
 .pill-info { color: var(--st-progress); background: var(--st-progress-bg); }
 .stat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 @media (min-width: 1024px) { .stat-grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .stat-grid.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-@media (max-width: 399px) { .stat-grid.cols-3 > :last-child:nth-child(odd) { grid-column: 1 / -1; } }
+@media (max-width: 639px) { .stat-grid.cols-3 > :last-child:nth-child(odd) { grid-column: 1 / -1; } }
 .seg { align-self: flex-start; max-width: 100%; display: inline-flex; gap: 4px; padding: 4px; border-radius: 14px; border: 1px solid var(--card-border); background: var(--card-bg); flex-wrap: wrap; }
 .seg-btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 10px; font-size: 13px; font-weight: 600; color: var(--text-muted); background: transparent; border: 0; cursor: pointer; transition: background 140ms ease, color 140ms ease; }
 .seg-btn:hover { color: var(--text-strong); }
@@ -1561,6 +1561,8 @@ input[type="date"], input[type="datetime-local"], input[type="month"] { height: 
 .fk-in:disabled { opacity: .6; }
 .fk-label-old { color: var(--text-body); font-weight: 600; }
 textarea.fk-in { resize: vertical; min-height: 66px; }
+/* أيقونة داخل الحقل (بحث): padding في .fk-in يأتي بعد فئات Tailwind فيلغيها، لذلك تُعاد هنا */
+.fk-in.pr-9, .fk-in.pr-8 { padding-right: 38px; }
 .fk-num { font-variant-numeric: tabular-nums; }
 .fk-with-icon, .fk-unit { position: relative; }
 .fk-with-icon > svg { position: absolute; inset-inline-start: 13px; top: 14px; color: var(--text-muted); pointer-events: none; }
@@ -1570,6 +1572,8 @@ textarea.fk-in { resize: vertical; min-height: 66px; }
 
 .fk-with-icon > input[type="tel"] { direction: ltr; text-align: right; padding-inline: 13px 38px; }
 select.fk-in { appearance: none; -webkit-appearance: none; height: 44px; padding-block: 0; padding-inline-end: 32px; background-image: linear-gradient(45deg, transparent 50%, var(--text-muted) 50%), linear-gradient(135deg, var(--text-muted) 50%, transparent 50%); background-position: 15px 19px, 20px 19px; background-size: 5px 5px; background-repeat: no-repeat; }
+.dashboard-card > :first-child { gap: 10px; }
+.dashboard-card > :first-child > span { min-width: 0; line-height: 1.5; }
 .app-btn { min-height: 42px; border-radius: 12px; }
 .qty-step { flex: none; width: 42px; height: 42px; display: grid; place-items: center; border: 1px solid var(--card-border); border-radius: 12px; font-size: 18px; color: var(--text-body); background: var(--card-bg); cursor: pointer; }
 .qty-step:last-child { margin-inline-end: 10px; }

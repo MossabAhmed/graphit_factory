@@ -1187,7 +1187,7 @@
         type: "button",
         onClick: a,
         className:
-          "inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium border transition active:scale-[0.98]" +
+          "app-btn inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium border transition active:scale-[0.98]" +
           (r ? " print-button print-button-" + r : ""),
         style: t
           ? {
@@ -3913,13 +3913,7 @@
             onChange: (l) => i(l.target.value),
             placeholder:
               "بحث باسم الزبون أو الموقع أو العامل...",
-            className:
-              "w-full rounded-lg border pr-9 pl-3 py-2 text-sm outline-none",
-            style: {
-              background: "var(--input-bg)",
-              borderColor: "var(--card-border)",
-              color: "var(--text-strong)",
-            },
+            className: "fk-in pr-9 text-sm",
           }),
         ),
         React.createElement(
@@ -4754,8 +4748,7 @@
                           className: "text-xs",
                           style: { color: "var(--text-muted)" },
                         },
-                        s.date ||
-                          "بدون تاريخ",
+                        String(s.date || "بدون تاريخ").replace("T", " "),
                         s.description ? " \xB7 " + s.description : "",
                       ),
                     ),
@@ -6471,13 +6464,7 @@
             value: m,
             onChange: (C) => u(C.target.value),
             placeholder: `بحث بالاسم بين ${a}...`,
-            className:
-              "w-full rounded-lg border pr-9 pl-3 py-2 text-sm outline-none",
-            style: {
-              background: "var(--input-bg)",
-              borderColor: "var(--card-border)",
-              color: "var(--text-strong)",
-            },
+            className: "fk-in pr-9 text-sm",
           }),
         ),
         React.createElement(ImportButton, { kind: r, existing: i, transact: v }),
@@ -8496,7 +8483,7 @@
       ),
       React.createElement(
         "div",
-        { className: "grid grid-cols-3 gap-3" },
+        { className: "stat-grid cols-3" },
         React.createElement(te, {
           icon: "trendUp",
           label:
@@ -8648,38 +8635,10 @@
       "div",
       { className: "flex flex-col gap-5" },
       React.createElement(
-        "div",
-        { className: "flex items-center justify-between flex-wrap gap-3" },
-        React.createElement(
-          "div",
-          null,
-          React.createElement(
-            "h1",
-            {
-              className: "text-xl font-bold",
-              style: {
-                fontFamily: "'El Messiri', sans-serif",
-                color: "var(--text-strong)",
-              },
-            },
-            "المخزون",
-          ),
-          React.createElement(
-            "p",
-            {
-              className: "text-sm mt-0.5",
-              style: { color: "var(--text-muted)" },
-            },
-            "بضاعة مخزّنة في المكتب ومتابعة نقصها",
-          ),
-        ),
+        PageHead,
+        { title: "المخزون", sub: "بضاعة مخزّنة في المكتب ومتابعة نقصها" },
         React.createElement(ImportButton, { kind: "inventory", existing: e, transact: __tr }),
-        React.createElement(
-          K,
-          { onClick: () => i(!0) },
-          React.createElement(D, { name: "plus", size: 16 }),
-          " مادة جديدة",
-        ),
+        React.createElement(K, { onClick: () => i(!0) }, React.createElement(D, { name: "plus", size: 16 }), " مادة جديدة"),
       ),
       e.length === 0
         ? React.createElement(ae, {
