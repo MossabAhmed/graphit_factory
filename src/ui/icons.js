@@ -1,0 +1,256 @@
+/* أيقونات الموقع: h(Icon, { name, size }). أضف أي أيقونة جديدة في ICONS. */
+(function () {
+  "use strict";
+  window.FactoryParts = window.FactoryParts || {};
+  window.FactoryParts.icons = ({ React }) => {
+    const h = React.createElement;
+
+    const ICONS = {
+      dashboard: h(
+        React.Fragment,
+        null,
+        h("rect", { x: "3", y: "3", width: "7", height: "7", rx: "1.2" }),
+        h("rect", { x: "14", y: "3", width: "7", height: "7", rx: "1.2" }),
+        h("rect", { x: "3", y: "14", width: "7", height: "7", rx: "1.2" }),
+        h("rect", { x: "14", y: "14", width: "7", height: "7", rx: "1.2" }),
+      ),
+      factory: h(
+        React.Fragment,
+        null,
+        h("path", { d: "M4 21V11l5 3v-3l5 3V8l5 3v10H4z" }),
+        h("line", { x1: "2", y1: "21", x2: "22", y2: "21" }),
+      ),
+      receipt: h(
+        React.Fragment,
+        null,
+        h("path", { d: "M6 2h12v19l-3-2-3 2-3-2-3 2V2z" }),
+        h("line", { x1: "9", y1: "7", x2: "15", y2: "7" }),
+        h("line", { x1: "9", y1: "11", x2: "15", y2: "11" }),
+      ),
+      wallet: h(
+        React.Fragment,
+        null,
+        h("path", { d: "M3 7a2 2 0 0 1 2-2h13a1 1 0 0 1 1 1v3" }),
+        h("rect", { x: "3", y: "7", width: "18", height: "12", rx: "2" }),
+        h("circle", { cx: "16.5", cy: "13.5", r: "1.4", fill: "currentColor", stroke: "none" }),
+      ),
+      package: h(
+        React.Fragment,
+        null,
+        h("path", { d: "M21 8l-9-5-9 5 9 5 9-5z" }),
+        h("path", { d: "M3 8v8l9 5 9-5V8" }),
+        h("path", { d: "M12 13v8" }),
+      ),
+      plus: h(
+        React.Fragment,
+        null,
+        h("line", { x1: "12", y1: "5", x2: "12", y2: "19" }),
+        h("line", { x1: "5", y1: "12", x2: "19", y2: "12" }),
+      ),
+      minus: h("line", { x1: "5", y1: "12", x2: "19", y2: "12" }),
+      x: h(React.Fragment, null, h("line", { x1: "18", y1: "6", x2: "6", y2: "18" }), h("line", { x1: "6", y1: "6", x2: "18", y2: "18" })),
+      search: h(
+        React.Fragment,
+        null,
+        h("circle", { cx: "11", cy: "11", r: "7" }),
+        h("line", { x1: "21", y1: "21", x2: "16.65", y2: "16.65" }),
+      ),
+      mappin: h(
+        React.Fragment,
+        null,
+        h("path", { d: "M12 22s7-7.58 7-12a7 7 0 1 0-14 0c0 4.42 7 12 7 12z" }),
+        h("circle", { cx: "12", cy: "10", r: "2.3" }),
+      ),
+      phone: h(
+        React.Fragment,
+        null,
+        h("rect", { x: "6", y: "2", width: "12", height: "20", rx: "2.5" }),
+        h("line", { x1: "10", y1: "18", x2: "14", y2: "18" }),
+      ),
+      alert: h(
+        React.Fragment,
+        null,
+        h("path", { d: "M12 3l10 17.5H2L12 3z" }),
+        h("line", { x1: "12", y1: "9.5", x2: "12", y2: "14" }),
+        h("circle", { cx: "12", cy: "17", r: "0.7", fill: "currentColor", stroke: "none" }),
+      ),
+      trash: h(
+        React.Fragment,
+        null,
+        h("line", { x1: "4", y1: "7", x2: "20", y2: "7" }),
+        h("path", { d: "M6 7l1 14h10l1-14" }),
+        h("path", { d: "M9 7V4h6v3" }),
+      ),
+      check: h("polyline", { points: "4,12 9,17 20,6" }),
+      trendUp: h(React.Fragment, null, h("polyline", { points: "3,17 9,11 13,15 21,7" }), h("polyline", { points: "14,7 21,7 21,14" })),
+      trendDown: h(React.Fragment, null, h("polyline", { points: "3,7 9,13 13,9 21,17" }), h("polyline", { points: "14,17 21,17 21,10" })),
+      calendar: h(
+        React.Fragment,
+        null,
+        h("rect", { x: "3", y: "5", width: "18", height: "16", rx: "2" }),
+        h("line", { x1: "3", y1: "10", x2: "21", y2: "10" }),
+        h("line", { x1: "8", y1: "2", x2: "8", y2: "6" }),
+        h("line", { x1: "16", y1: "2", x2: "16", y2: "6" }),
+      ),
+      calendarWeek: h(
+        React.Fragment,
+        null,
+        h("rect", { x: "3", y: "5", width: "18", height: "16", rx: "2" }),
+        h("path", { d: "M3 10h18M8 2v4M16 2v4" }),
+        h("path", { d: "M7 15.5h10", strokeWidth: "3.4" }),
+      ),
+      calendarMonth: h(
+        React.Fragment,
+        null,
+        h("rect", { x: "3", y: "5", width: "18", height: "16", rx: "2" }),
+        h("path", { d: "M3 10h18M8 2v4M16 2v4" }),
+        h("path", { d: "M7.5 14h.01M12 14h.01M16.5 14h.01M7.5 17.5h.01M12 17.5h.01M16.5 17.5h.01", strokeWidth: "2.6" }),
+      ),
+      calendarYear: h(
+        React.Fragment,
+        null,
+        h("rect", { x: "3", y: "5", width: "18", height: "16", rx: "2" }),
+        h("path", { d: "M3 10h18M8 2v4M16 2v4" }),
+        h("path", { d: "M8 18v-2M12 18v-5M16 18v-3.5" }),
+      ),
+      user: h(React.Fragment, null, h("circle", { cx: "12", cy: "8", r: "4" }), h("path", { d: "M4 21c0-4 4-6 8-6s8 2 8 6" })),
+      users: h(
+        React.Fragment,
+        null,
+        h("circle", { cx: "9", cy: "8", r: "3" }),
+        h("path", { d: "M2 20c0-3.3 2.8-5 7-5s7 1.7 7 5" }),
+        h("path", { d: "M17 3.2a3 3 0 0 1 0 5.6" }),
+        h("path", { d: "M22 20c0-2.5-1.7-4-4-4.6" }),
+      ),
+      briefcase: h(
+        React.Fragment,
+        null,
+        h("rect", { x: "2", y: "7", width: "20", height: "13", rx: "2" }),
+        h("path", { d: "M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" }),
+        h("line", { x1: "2", y1: "13", x2: "22", y2: "13" }),
+      ),
+      logout: h(
+        React.Fragment,
+        null,
+        h("path", { d: "M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" }),
+        h("path", { d: "M8 8l-4 4 4 4M4 12h11" }),
+      ),
+      sidebar: h(
+        React.Fragment,
+        null,
+        h("rect", { x: "3", y: "4", width: "18", height: "16", rx: "2.5" }),
+        h("line", { x1: "15", y1: "4", x2: "15", y2: "20" }),
+      ),
+      arrowRight: h(
+        React.Fragment,
+        null,
+        h("line", { x1: "5", y1: "12", x2: "19", y2: "12" }),
+        h("polyline", { points: "13,6 19,12 13,18" }),
+      ),
+      truck: h(
+        React.Fragment,
+        null,
+        h("rect", { x: "1", y: "7", width: "13", height: "10", rx: "1" }),
+        h("path", { d: "M14 10h4l3 3v4h-7" }),
+        h("circle", { cx: "5.5", cy: "19", r: "1.6" }),
+        h("circle", { cx: "17.5", cy: "19", r: "1.6" }),
+      ),
+      rotate: h(React.Fragment, null, h("path", { d: "M3 12a9 9 0 1 0 3-6.7" }), h("polyline", { points: "3,4 3,9 8,9" })),
+      ruler: h(
+        React.Fragment,
+        null,
+        h("rect", { x: "2", y: "9", width: "20", height: "6", rx: "1" }),
+        h("line", { x1: "6", y1: "9", x2: "6", y2: "12" }),
+        h("line", { x1: "10", y1: "9", x2: "10", y2: "12" }),
+        h("line", { x1: "14", y1: "9", x2: "14", y2: "12" }),
+        h("line", { x1: "18", y1: "9", x2: "18", y2: "12" }),
+      ),
+      hammer: h(React.Fragment, null, h("path", { d: "M15 4l5 5-2 2-5-5 2-2z" }), h("path", { d: "M13 8l-9 9v3h3l9-9" })),
+      circleDot: h(
+        React.Fragment,
+        null,
+        h("circle", { cx: "12", cy: "12", r: "9" }),
+        h("circle", { cx: "12", cy: "12", r: "2.3", fill: "currentColor", stroke: "none" }),
+      ),
+      barChart: h(
+        React.Fragment,
+        null,
+        h("rect", { x: "4", y: "12", width: "3.5", height: "8" }),
+        h("rect", { x: "10.2", y: "6", width: "3.5", height: "14" }),
+        h("rect", { x: "16.5", y: "15", width: "3.5", height: "5" }),
+      ),
+      download: h(
+        React.Fragment,
+        null,
+        h("path", { d: "M12 3v12" }),
+        h("polyline", { points: "7,11 12,16 17,11" }),
+        h("line", { x1: "4", y1: "21", x2: "20", y2: "21" }),
+      ),
+      printer: h(
+        React.Fragment,
+        null,
+        h("path", { d: "M6 9V3h12v6" }),
+        h("path", { d: "M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" }),
+        h("rect", { x: "6", y: "14", width: "12", height: "7" }),
+        h("circle", { cx: "18", cy: "12", r: "1", fill: "currentColor", stroke: "none" }),
+      ),
+      upload: h(
+        React.Fragment,
+        null,
+        h("path", { d: "M12 21V9" }),
+        h("polyline", { points: "7,14 12,9 17,14" }),
+        h("line", { x1: "4", y1: "21", x2: "20", y2: "21" }),
+      ),
+      settings: h(
+        React.Fragment,
+        null,
+        h("path", { d: "M4 7h9M19 7h1M4 17h1M11 17h9" }),
+        h("circle", { cx: "16", cy: "7", r: "3" }),
+        h("circle", { cx: "8", cy: "17", r: "3" }),
+      ),
+      fuel: h("path", {
+        d: "M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M7 7h4v4H7zM14 12h2a2 2 0 0 1 2 2v2a1.5 1.5 0 0 0 3 0V9l-3-3",
+      }),
+      send: h("path", { d: "M4 8h14l-4-4M20 16H6l4 4" }),
+      home: h("path", { d: "M3 11l9-7 9 7M5 9.5V20h14V9.5M10 20v-6h4v6" }),
+      bolt: h("path", { d: "M13 2L4 14h7l-1 8 9-12h-7z" }),
+      bricks: h("path", { d: "M3 5h18v14H3zM3 9.7h18M3 14.3h18M9 5v4.7M15 9.7v4.6M9 14.3V19" }),
+      edit: h("path", { d: "M4 20h4L19 9l-4-4L4 16zM13 7l4 4" }),
+      more: h(
+        React.Fragment,
+        null,
+        h("circle", { cx: "5", cy: "12", r: "1" }),
+        h("circle", { cx: "12", cy: "12", r: "1" }),
+        h("circle", { cx: "19", cy: "12", r: "1" }),
+      ),
+      moon: h("path", { d: "M20.5 15.3A8.5 8.5 0 0 1 8.7 3.5 8.5 8.5 0 1 0 20.5 15.3z" }),
+      sun: h(
+        React.Fragment,
+        null,
+        h("circle", { cx: "12", cy: "12", r: "4" }),
+        h("path", { d: "M12 2v2M12 20v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" }),
+      ),
+    };
+
+    function Icon({ name, size = 16, color, style, className }) {
+      return h(
+        "svg",
+        {
+          width: size,
+          height: size,
+          viewBox: "0 0 24 24",
+          fill: "none",
+          stroke: color || "currentColor",
+          strokeWidth: "2",
+          strokeLinecap: "round",
+          strokeLinejoin: "round",
+          style,
+          className,
+        },
+        ICONS[name],
+      );
+    }
+
+    return { Icon };
+  };
+})();

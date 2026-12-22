@@ -50,6 +50,18 @@
     return Array.from(unique.values());
   };
 
+  /** سجل الوارد المقابل لدفعة مشروع. الدفعة تُحفظ في المشروع وفي الواردات بالمعرّف نفسه (paymentId). */
+  const incomeEntry = (project, payment) => ({
+    id: payment.id,
+    paymentId: payment.id,
+    projectId: project.id,
+    date: payment.date,
+    customerName: project.customerName,
+    amount: payment.amount,
+    includeInIncome: payment.includeInIncome !== false,
+    description: payment.description,
+  });
+
   /**
    * ملخص المشروع.
    * - الباقي = التكلفة − المتغاضى عنه − المدفوع (لا يقل عن صفر).
@@ -280,6 +292,7 @@
     projectCost,
     measureEntries,
     projectPayments,
+    incomeEntry,
     projectSummary,
     dedupeIncome,
     allProjectIncome,

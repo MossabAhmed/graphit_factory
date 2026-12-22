@@ -1,12 +1,8 @@
 /* الحفظ الذري: دالة apply_app_records أولًا، والرجوع للطريقة القديمة فقط إن لم تكن الدالة موجودة. */
 const assert = require("node:assert/strict");
-const fs = require("node:fs");
-const path = require("node:path");
-const app = fs.readFileSync(path.join(__dirname, "..", "app.js"), "utf8");
-const start = app.indexOf("  let __rpcMissing");
-const end = app.indexOf("  function __canon(v) {");
-assert.ok(start > 0 && end > start);
-const load = () => new Function(app.slice(start, end) + "\nreturn { __applyRecords };")().__applyRecords;
+const { load: part } = require("./helpers.js");
+/* نسخة جديدة كل مرة: الملف يتذكر أن الدالة غير موجودة */
+const load = () => part("src/data/cloud.js", "FactoryParts", "cloud").applyRecords;
 
 function client({ rpcError = null } = {}) {
   const log = [];

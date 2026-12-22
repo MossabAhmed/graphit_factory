@@ -1,0 +1,453 @@
+/* العناصر المشتركة بين الأقسام: البطاقات والأزرار والحقول، والترقيم، والتنبيه، وقفل الحفظ. */
+(function () {
+  "use strict";
+  window.FactoryParts = window.FactoryParts || {};
+  window.FactoryParts.shared = ({ React, FD, Icon }) => {
+    const { useState, useEffect, useRef } = React;
+    const h = React.createElement;
+    const { statusKey } = FD.lists;
+    const { formatNumber } = FD.text;
+    const { monthLabel, shiftMonth } = FD.dates;
+
+    /* opts.action = { label, run } يضيف زرًا للإشعار (مثل «تراجع»). العرض في src/ui/feedback.js */
+    function toast(message, type = "error", opts) {
+      window.dispatchEvent(new CustomEvent("factory:toast", { detail: { message, type, ...opts } }));
+    }
+
+    function Badge({ children, bg: background, fg: color }) {
+      return h(
+        "span",
+        {
+          style: { background, color },
+          className: "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium whitespace-nowrap",
+        },
+        children,
+      );
+    }
+
+    function StatusPill({ status }) {
+      return h(
+        "span",
+        { className: "status-pill status-" + statusKey(status) },
+        h("span", { className: "status-dot", "aria-hidden": "true" }),
+        status || "حالة غير معروفة",
+      );
+    }
+
+    /* علامة المشروع المكتمل: «خالص» إن لم يبقَ عليه شيء، وإلا «غير خالص». */
+    function SettleMark({ summary, compact }) {
+      if (!summary || !summary.completed) return null;
+      const settled = summary.settled,
+        label = settled
+          ? "المشروع مكتمل وخالص"
+          : summary.remaining > 0
+            ? "مكتمل وباقي عليه " + formatNumber(summary.remaining)
+            : "مكتمل وبانتظار الكيل";
+      return h(
+        "span",
+        {
+          className: "settle-mark " + (settled ? "is-settled" : "is-unsettled") + (compact ? " compact" : ""),
+          title: label,
+          "aria-label": label,
+        },
+        h("span", { className: "settle-icon", "aria-hidden": "true" }, settled ? "✓" : "✗"),
+        !compact && (settled ? "خالص" : "غير خالص"),
+      );
+    }
+
+    function StatCard({ icon, label, value, sub, accent, onClick }) {
+      const Tag = onClick ? "button" : "div";
+      return h(
+        Tag,
+        {
+          className: "dashboard-card rounded-2xl border p-4 flex flex-col gap-3 min-w-0" + (onClick ? " interactive" : ""),
+          type: onClick ? "button" : undefined,
+          onClick,
+          onKeyDown: onClick
+            ? (ev) => {
+                if (ev.key === "Enter" || ev.key === " ") {
+                  ev.preventDefault();
+                  onClick();
+                }
+              }
+            : undefined,
+          tabIndex: onClick ? 0 : undefined,
+          "aria-label": onClick ? label : undefined,
+          style: {
+            background: `radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, ${accent} 13%, transparent), transparent 60%), var(--card-bg)`,
+            borderColor: "var(--card-border)",
+            "--card-accent": accent,
+          },
+        },
+        h(
+          "div",
+          { className: "flex items-center justify-between" },
+          h("span", { className: "text-sm", style: { color: "var(--text-muted)" } }, label),
+          h(
+            "div",
+            {
+              className: "stat-icon w-9 h-9 rounded-xl flex items-center justify-center shrink-0",
+              style: { background: `color-mix(in srgb, ${accent} 16%, transparent)` },
+            },
+            h(Icon, { name: icon, size: 18, color: accent }),
+          ),
+        ),
+        h(
+          "div",
+          null,
+          h(
+            "div",
+            { className: "text-2xl font-bold truncate", style: { fontFamily: "'El Messiri', sans-serif", color: "var(--text-strong)" } },
+            value,
+          ),
+          sub && h("div", { className: "text-xs mt-1", style: { color: "var(--text-muted)" } }, sub),
+        ),
+      );
+    }
+
+    /* ترقيم الصفحات (pagination) موحّد لكل القوائم */
+    function usePaged(list, size, resetKey) {
+      const [requested, setP] = useState(1),
+        anchor = useRef(null);
+      useEffect(() => setP(1), [resetKey]);
+      const total = list.length,
+        pages = Math.max(1, Math.ceil(total / size)),
+        page = Math.min(requested, pages),
+        start = (page - 1) * size;
+      return {
+        items: list.slice(start, start + size),
+        page,
+        pages,
+        total,
+        from: total ? start + 1 : 0,
+        to: Math.min(total, start + size),
+        anchor,
+        go: (next) => {
+          setP(Math.max(1, Math.min(pages, next)));
+          try {
+            const element = anchor.current;
+            const top = element ? element.getBoundingClientRect().top + window.scrollY - 16 : 0;
+            window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+          } catch {}
+        },
+      };
+    }
+
+    function pageList(page, pages) {
+      if (pages <= 7) return Array.from({ length: pages }, (_, i) => i + 1);
+      const out = [1];
+      const start = Math.max(2, page - 1),
+        end = Math.min(pages - 1, page + 1);
+      if (start > 2) out.push("…");
+      for (let i = start; i <= end; i++) out.push(i);
+      if (end < pages - 1) out.push("…");
+      out.push(pages);
+      return out;
+    }
+
+    function Pager({ pg: pager, unit }) {
+      if (!pager || pager.pages <= 1) return null;
+      const { page, pages, total, from, to, go } = pager;
+      return h(
+        "nav",
+        { className: "pager", "aria-label": "التنقل بين الصفحات" },
+        h("span", { className: "pager-info" }, "عرض ", h("b", null, from, "–", to), " من ", h("b", null, total), unit ? " " + unit : ""),
+        h(
+          "div",
+          { className: "pager-ctrl" },
+          h(
+            "button",
+            {
+              type: "button",
+              className: "pager-btn pager-step",
+              disabled: page <= 1,
+              onClick: () => go(page - 1),
+              "aria-label": "الصفحة السابقة",
+            },
+            h(Icon, { name: "arrowRight", size: 16 }),
+            h("span", { className: "pager-step-label" }, "السابق"),
+          ),
+          h(
+            "div",
+            { className: "pager-nums" },
+            pageList(page, pages).map((item, i) =>
+              item === "…"
+                ? h("span", { key: "g" + i, className: "pager-gap" }, "…")
+                : h(
+                    "button",
+                    {
+                      key: item,
+                      type: "button",
+                      className: "pager-btn pager-num" + (item === page ? " is-active" : ""),
+                      onClick: () => go(item),
+                      "aria-current": item === page ? "page" : undefined,
+                    },
+                    item,
+                  ),
+            ),
+          ),
+          h("span", { className: "pager-compact" }, "صفحة ", page, " من ", pages),
+          h(
+            "button",
+            {
+              type: "button",
+              className: "pager-btn pager-step",
+              disabled: page >= pages,
+              onClick: () => go(page + 1),
+              "aria-label": "الصفحة التالية",
+            },
+            h("span", { className: "pager-step-label" }, "التالي"),
+            h(Icon, { name: "arrowRight", size: 16, style: { transform: "scaleX(-1)" } }),
+          ),
+        ),
+      );
+    }
+
+    /* منتقي شهر بأسهم سابق/تالي */
+    function MonthNav({ value, onChange }) {
+      return h(
+        "div",
+        { className: "month-nav" },
+        h(
+          "button",
+          { type: "button", onClick: () => onChange(shiftMonth(value, -1)), "aria-label": "الشهر السابق" },
+          h(Icon, { name: "arrowRight", size: 16 }),
+        ),
+        h("span", null, monthLabel(value)),
+        h(
+          "button",
+          { type: "button", onClick: () => onChange(shiftMonth(value, 1)), "aria-label": "الشهر التالي" },
+          h(Icon, { name: "arrowRight", size: 16, style: { transform: "scaleX(-1)" } }),
+        ),
+      );
+    }
+
+    /* رأس صفحة موحّد: عنوان + وصف + أزرار */
+    function PageHead({ title, sub, children }) {
+      return h(
+        "div",
+        { className: "dash-hero" },
+        h(
+          "div",
+          null,
+          h(
+            "h1",
+            { className: "text-xl font-bold", style: { fontFamily: "'El Messiri', sans-serif", color: "var(--text-strong)" } },
+            title,
+          ),
+          sub && h("p", { className: "text-sm mt-0.5", style: { color: "var(--text-muted)" } }, sub),
+        ),
+        children && h("div", { className: "dash-quick" }, children),
+      );
+    }
+
+    function EmptyState({ icon, title, sub }) {
+      return h(
+        "div",
+        { className: "flex flex-col items-center justify-center text-center py-14", style: { color: "var(--text-muted)" } },
+        h(Icon, { name: icon, size: 34, style: { marginBottom: 12, opacity: 0.5 } }),
+        h("div", { className: "font-medium", style: { color: "var(--text-body)" } }, title),
+        sub && h("div", { className: "text-sm mt-1" }, sub),
+      );
+    }
+
+    /* سجل مختصر: أحدث 7 ثم «إظهار المزيد» */
+    const MORE_STEP = 7;
+
+    function useMore(list, resetKey) {
+      const [count, setCount] = useState(MORE_STEP),
+        anchor = useRef(null);
+      useEffect(() => setCount(MORE_STEP), [resetKey]);
+      return {
+        items: list.slice(0, count),
+        left: Math.max(0, list.length - count),
+        expanded: count > MORE_STEP && list.length > MORE_STEP,
+        anchor,
+        more: () => setCount((current) => current + MORE_STEP),
+        less: () => {
+          setCount(MORE_STEP);
+          const element = anchor.current;
+          if (element && element.scrollIntoView) {
+            element.scrollIntoView({ block: "nearest" });
+          }
+        },
+      };
+    }
+
+    function MoreBar({ m: more }) {
+      if (!more.left && !more.expanded) return null;
+      return h(
+        "div",
+        { className: "more-bar" },
+        more.left > 0 && h("button", { type: "button", className: "more-btn", onClick: more.more }, "إظهار المزيد (", more.left, ")"),
+        more.expanded && h("button", { type: "button", className: "more-btn is-less", onClick: more.less }, "إظهار أقل"),
+      );
+    }
+
+    /* طلب فتح سجل قادم من البحث أو التنبيهات: يُنفَّذ مرة واحدة ثم يُمسح. */
+    function useOpenRequest(req, kinds, open, done) {
+      useEffect(() => {
+        if (!req || !kinds.includes(req.kind)) return;
+        open(req.id);
+        if (done) {
+          done();
+        }
+      }, [req]);
+    }
+
+    /* قفل الحفظ: يمنع تكرار السجل عند ضغط Enter أو الزر مرتين قبل اكتمال الحفظ. */
+    function useLock(action) {
+      const running = useRef(false),
+        [busy, setBusy] = useState(false);
+      return [
+        async (...args) => {
+          if (running.current) return;
+          running.current = true;
+          setBusy(true);
+          try {
+            return await action(...args);
+          } finally {
+            running.current = false;
+            setBusy(false);
+          }
+        },
+        busy,
+      ];
+    }
+
+    /* بعد الحفظ بـ Enter يعود المؤشر للحقل الأول؛ وبعد النقر لا ننقله حتى لا تظهر لوحة مفاتيح الهاتف. */
+    const focusIn = (box, sel, always) => {
+      const element = box.current && box.current.querySelector(sel);
+      if (element && (always || (document.activeElement && document.activeElement.tagName === "INPUT"))) element.focus();
+    };
+
+    function FieldLabel({ children }) {
+      return h("label", { className: "fk-label-old text-xs mb-1 block" }, children);
+    }
+
+    function TextInput(props) {
+      const { className, type, min, ...rest } = props;
+      return h("input", {
+        ...rest,
+        type,
+        min: type === "number" ? (min != null ? min : 0) : min,
+        className: "fk-in w-full border px-3 py-2 text-sm " + (className || ""),
+      });
+    }
+
+    function SelectInput(props) {
+      const { className, children, ...rest } = props;
+      return h("select", { ...rest, className: "fk-in w-full border px-3 py-2 text-sm " + (className || "") }, children);
+    }
+
+    function PrimaryButton({ children, onClick, type = "button", full, disabled, enter, done }) {
+      return h(
+        "button",
+        {
+          type,
+          "data-enter": enter,
+          onClick,
+          disabled,
+          className:
+            "app-btn inline-flex items-center justify-center gap-1.5 rounded-lg px-4 py-2 text-sm font-medium text-white transition active:scale-[0.98] disabled:opacity-40 " +
+            (full ? "w-full" : "") +
+            (done ? " is-done" : ""),
+          style: { background: "var(--accent)" },
+        },
+        children,
+      );
+    }
+
+    function SecondaryButton({ children, onClick, danger, tone, enter }) {
+      return h(
+        "button",
+        {
+          "data-enter": enter,
+          type: "button",
+          onClick,
+          className:
+            "app-btn inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium border transition active:scale-[0.98]" +
+            (tone ? " print-button print-button-" + tone : ""),
+          style: danger
+            ? { color: "var(--danger)", borderColor: "var(--warn-border)", background: "var(--warn-bg)" }
+            : tone
+              ? undefined
+              : { color: "var(--text-body)", borderColor: "var(--card-border)", background: "var(--card-bg)" },
+        },
+        children,
+      );
+    }
+
+    function ConfirmInline({ onConfirm, onCancel, label }) {
+      return h(
+        "div",
+        { className: "flex items-center gap-1.5" },
+        h("span", { className: "text-xs", style: { color: "var(--text-muted)" } }, label || "حذف؟"),
+        h(
+          "button",
+          { onClick: onConfirm, className: "text-xs px-2 py-1 rounded text-white", style: { background: "var(--danger)" } },
+          "تأكيد",
+        ),
+        h(
+          "button",
+          {
+            onClick: onCancel,
+            className: "text-xs px-2 py-1 rounded border",
+            style: { borderColor: "var(--card-border)", color: "var(--text-body)" },
+          },
+          "إلغاء",
+        ),
+      );
+    }
+
+    function TypeBars({ rows }) {
+      const max = Math.max(1, ...rows.map((row) => row.total));
+      return h(
+        "div",
+        { className: "flex flex-col gap-2.5" },
+        rows.map((row) =>
+          h(
+            "div",
+            { key: row.label },
+            h(
+              "div",
+              { className: "flex items-center justify-between text-xs mb-1", style: { color: "var(--text-body)" } },
+              h("span", null, row.label),
+              h("span", { className: "font-medium" }, formatNumber(row.total)),
+            ),
+            h(
+              "div",
+              { className: "h-2 rounded-full overflow-hidden", style: { background: "var(--divider)" } },
+              h("div", { className: "h-full rounded-full", style: { width: (row.total / max) * 100 + "%", background: "var(--accent)" } }),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return {
+      toast,
+      Badge,
+      StatusPill,
+      SettleMark,
+      StatCard,
+      usePaged,
+      Pager,
+      MonthNav,
+      PageHead,
+      EmptyState,
+      useMore,
+      MoreBar,
+      useOpenRequest,
+      useLock,
+      focusIn,
+      FieldLabel,
+      TextInput,
+      SelectInput,
+      PrimaryButton,
+      SecondaryButton,
+      ConfirmInline,
+      TypeBars,
+    };
+  };
+})();

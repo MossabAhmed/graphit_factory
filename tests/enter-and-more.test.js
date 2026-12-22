@@ -1,10 +1,8 @@
 /* Enter لكل نموذج، السجل المختصر، قفل الحفظ، والرصيد اليدوي للمورد. */
 const assert = require("node:assert/strict");
-const fs = require("node:fs");
-const path = require("node:path");
 const S = require("../src/domain/suppliers.js");
-const read = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
-const app = read("app.js"), kit = read("src/ui/form-kit.js"), forms = read("src/ui/entry-forms.js");
+const { read, list, load } = require("./helpers.js");
+const app = list("src/pages").map(read).join("\n"), kit = read("src/ui/form-kit.js"), forms = read("src/ui/entry-forms.js");
 
 // كل نموذج يستدعي submitOnEnter بمفتاح له زر واحد مطابق
 for (const k of ["login", "project-payment", "item", "measure", "worker-info", "worker-tx"]) {
@@ -21,8 +19,7 @@ const card = read("src/ui/contact-card.js");
 for (const k of ["supplier-payment", "customer-payment", "contact-tx"]) assert.deepEqual([card.split('submitOnEnter(ev, "' + k + '")').length, card.split('"data-enter": "' + k + '"').length], [2, 2], k);
 
 // submitOnEnter يضغط زر النموذج نفسه، ويتجاهل التكرار وما عالجه نموذج داخلي
-const a = app.indexOf("function submitOnEnter"), b = app.indexOf("const __modalStack");
-const submitOnEnter = new Function(app.slice(a, b) + "\nreturn submitOnEnter;")();
+const { submitOnEnter } = load("src/ui/modal.js", "FactoryParts", "modal");
 const btn = (key) => ({ textContent: "إضافة", getAttribute: () => key, n: 0, click() { this.n++; } });
 const fire = (over, buttons) => submitOnEnter({ key: "Enter", target: { tagName: "INPUT" }, currentTarget: { querySelectorAll: () => buttons }, preventDefault() {}, ...over }, "outer");
 let inner = btn("inner"), outer = btn("outer");
@@ -33,11 +30,11 @@ fire({ defaultPrevented: true }, [inner, outer]);
 assert.equal(outer.n, 1);
 
 // السجل: 7 ثم المزيد، وقفل الحفظ، والتحديث على أحدث نسخة
-assert.ok(app.includes("const __MORE_STEP = 7;"));
-assert.equal((app.match(/createElement\(MoreBar/g) || []).length + (card.match(/h\(MoreBar/g) || []).length, 3, "العامل، وقائمتا بطاقة الجهة");
+assert.ok(read("src/ui/shared.js").includes("const MORE_STEP = 7;"));
+assert.equal((app.match(/h\(MoreBar/g) || []).length + (card.match(/h\(MoreBar/g) || []).length, 3, "العامل، وقائمتا بطاقة الجهة");
 assert.equal((forms.match(/= useLock\(/g) || []).length, 3, "الفاتورة والوارد والمشروع");
-assert.ok((app.match(/= __useLock\(/g) || []).length >= 3, "بيانات الشركة وكمية المخزون وربط العملاء");
-assert.ok(app.includes("M.record.__update(now)"), "حركات العامل تُبنى على أحدث سجل");
+assert.ok((app.match(/= useLock\(/g) || []).length >= 3, "بيانات الشركة وكمية المخزون وربط العملاء");
+assert.ok(read("src/data/store.js").includes(".record.__update(now)"), "حركات العامل تُبنى على أحدث سجل");
 
 // الرصيد اليدوي: لا يتأثر بالفواتير ولا السداد، والإجمالي = الفواتير + اليدوي − السداد
 const invoices = [1, 2].map((i) => ({ id: "i" + i, supplierId: "s", amount: 100, date: "2026-01-0" + i, debtTransactionId: "d" + i }));

@@ -57,8 +57,8 @@ function boot({ withSupabase }) {
     ctx.supabase = { createClient: () => client };
   }
   vm.createContext(ctx);
-  const files = ["src/domain/money.js", "src/domain/projects.js", "src/domain/suppliers.js", "src/domain/invoice-number.js", "src/domain/backup.js", "src/domain/workers.js", "src/domain/company.js", "src/domain/links.js", "src/domain/merge.js", "src/domain/period.js", "src/domain/attention.js", "src/domain/search.js", "src/domain/importer.js", "src/domain/changes.js",
-    "src/finance/metrics.js", "src/reports/print-base.js", "src/reports/annual-report.js", "src/reports/monthly-report.js", "src/reports/project-invoice.js", "src/reports/workers-sheet.js", "src/reports/worker-statement.js", "src/ui/save-state.js", "src/ui/back-button.js", "src/ui/feedback.js", "src/ui/form-kit.js", "src/ui/entry-forms.js", "src/ui/contact-card.js", "src/ui/quick-search.js", "src/ui/attention-panel.js", "src/ui/period-report.js", "src/ui/import-dialog.js", "src/ui/side-nav.js", "src/ui/changes-page.js", "app.js"];
+  /* الملفات وترتيبها من index.html نفسه */
+  const files = [...read("index.html").matchAll(/<script[^>]*\ssrc="([^"]+)"/g)].map((m) => m[1]).filter((f) => !f.startsWith("vendor/"));
   files.forEach((f) => new vm.Script(read(f), { filename: f }).runInContext(ctx));
   return { rendered, ctx };
 }
@@ -77,11 +77,6 @@ assert.throws(() => {
   const ctx = { document: { getElementById: () => ({}) }, React: { useState() {}, useEffect() {}, useMemo() {}, useRef() {} }, console };
   ctx.window = ctx; vm.createContext(ctx);
   new vm.Script(read("app.js")).runInContext(ctx);
-}, /FactoryDomain/);
-
-// 4) الحزمة لا تحتوي على المنطق القديم المكرر ولا على رقم الفاتورة العشوائي القديم
-const app = read("app.js");
-assert.ok(!app.includes("-0000550"), "رقم الفاتورة القديم المبني على المعرّف العشوائي أُزيل");
-assert.ok(app.includes("FD.projects.projectSummary"), "الحسابات تأتي من وحدات src/domain");
+}, /Factory modules are missing/);
 
 console.log("bundle-smoke tests: ok");

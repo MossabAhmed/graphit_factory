@@ -25,14 +25,14 @@ pop({ state: null }); assert.equal(stack, 0); assert.equal(log.length, 1, "لا 
 pop({ state: null }); assert.equal(left, 1);
 
 // لا مصادر خارجية، وCSP يطابق مشروع Supabase المستخدم فعلًا
-const html = read("index.html"), app = read("app.js"), toml = read("netlify.toml");
+const html = read("index.html"), app = read("src/data/cloud.js"), toml = read("netlify.toml");
 assert.ok(!/(src|href)="https?:/.test(html) && !read("src/reports/print-base.js").includes("googleapis"));
 const host = app.match(/https:\/\/([a-z]+\.supabase\.co)/)[1];
 assert.ok(toml.includes("https://" + host) && toml.includes("wss://" + host), "CSP يسمح بقاعدة البيانات نفسها");
-["/plan.md", "/REFACTOR-PLAN.md", "/supabase-migration-2026-12.sql", "/supabase-migration-2026-12-changes.sql", "/supabase-migration-2026-12-links.sql"].forEach((f) => assert.ok(toml.includes(`from = "${f}"`), f));
+["/plan.md", "/supabase-migration-2026-12.sql", "/supabase-migration-2026-12-changes.sql", "/supabase-migration-2026-12-links.sql"].forEach((f) => assert.ok(toml.includes(`from = "${f}"`), f));
 
 // التأكيد لا يغطي زر الإغلاق: لا إشعار عائم لحركة العامل، وإشعار النجاح لا يمنع اللمس
 const css = read("styles.css");
-assert.ok(!app.includes('G("تم حفظ الحركة.'));
+assert.ok(!read("src/pages/worker-card.js").includes('toast("تم حفظ الحركة'));
 assert.match(css, /\.toast-success:not\(\.has-action\) \{ pointer-events: none/);
 console.log("upgrade-ui tests: ok");

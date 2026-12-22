@@ -1,15 +1,10 @@
-/* يختبر منطق الواجهة الصغير (Enter للحفظ، قفل التمرير للنوافذ) باستخراجه من app.js وتشغيله. */
+/* يختبر منطق الواجهة الصغير (Enter للحفظ، قفل التمرير للنوافذ) بتشغيل src/ui/modal.js وحده. */
 const assert = require("node:assert/strict");
-const fs = require("node:fs");
-const path = require("node:path");
-const app = fs.readFileSync(path.join(__dirname, "..", "app.js"), "utf8");
+const { load, read, list } = require("./helpers.js");
 
-const a = app.indexOf("function submitOnEnter");
-const b = app.indexOf("function ce(");
-assert.ok(a > 0 && b > a, "لم أجد دوال الواجهة في app.js");
 const bodyBg = { style: { overflow: "" } };
-const factory = new Function("document", app.slice(a, b) + "\nreturn { submitOnEnter, __modalStack, __lockScroll, __unlockScroll };");
-const ui = factory({ body: bodyBg });
+const modal = (env) => load("src/ui/modal.js", "FactoryParts", "modal", {}, env);
+const ui = modal({ document: { body: bodyBg } });
 
 function makeEvent({ key = "Enter", tag = "INPUT", buttons, shift = false, noEnter = false, composing = false }) {
   const calls = { prevented: false };
@@ -62,38 +57,29 @@ assert.equal(save.clicked, 0);
 
 // قفل التمرير للنوافذ المتداخلة: يُعاد التمرير فقط بعد إغلاق آخر نافذة
 bodyBg.style.overflow = "";
-ui.__lockScroll(); ui.__lockScroll();
+ui.lockScroll(); ui.lockScroll();
 assert.equal(bodyBg.style.overflow, "hidden");
-ui.__unlockScroll();
+ui.unlockScroll();
 assert.equal(bodyBg.style.overflow, "hidden", "ما زالت نافذة مفتوحة");
-ui.__unlockScroll();
+ui.unlockScroll();
 assert.equal(bodyBg.style.overflow, "");
 
 // عرض شريط التمرير يُعوَّض أثناء فتح النافذة ثم يعود كما كان
 const body2 = { style: { overflow: "", paddingRight: "" } };
-const ui2 = new Function("document", "window", app.slice(a, b) + "\nreturn { __lockScroll, __unlockScroll };")({ body: body2, documentElement: { clientWidth: 1358, clientLeft: 0 } }, { innerWidth: 1366 });
-ui2.__lockScroll();
+const ui2 = modal({ document: { body: body2, documentElement: { clientWidth: 1358, clientLeft: 0 } }, innerWidth: 1366 });
+ui2.lockScroll();
 assert.equal(body2.style.paddingRight, "8px");
-ui2.__unlockScroll();
+ui2.unlockScroll();
 assert.equal(body2.style.paddingRight, "");
 
-// ربط الأرقام والترحيل داخل التطبيق
-assert.ok(app.includes("nextInvoiceSerial(x, __lastSerial)"), "مشروع جديد يأخذ رقمًا تسلسليًا");
-assert.ok(app.includes("assignMissingSerials(x, __lastSerial)"), "المشاريع القديمة تُرقَّم مرة واحدة");
-assert.ok(app.includes("counterRecord(z.invoiceSerial)"), "العدّاد يُحدَّث مع كل مشروع جديد");
-const card = fs.readFileSync(path.join(__dirname, "..", "src/ui/contact-card.js"), "utf8");
-assert.ok(card.includes("P.buildGeneralPayment("), "السداد العام يُبنى من وحدة الحسابات");
-assert.ok(card.includes("onApplyBatch({ upserts: out.upserts }"), "يُحفظ كل التوزيع في عملية واحدة");
-assert.ok(app.includes('__uiStateKey = "factory_ui_state_v1"'), "حالة القسم لها مفتاح تخزين مستقل");
-assert.ok(app.includes("localStorage.setItem(__uiStateKey, JSON.stringify({ section: F, subSection: X }))"), "القسم الحالي محفوظ بعد التحديث");
-assert.ok(app.includes("if (printed || v.closed) return;"), "لا تُطبع أي ورقة مرتين");
-assert.equal((app.match(/window\.open\("", "_blank"/g) || []).length, 1, "كل المطبوعات تمر من __openPrint");
-assert.ok(app.includes("return __portal(React.createElement("), "النوافذ تُرسم خارج .tab-view حتى لا ترث حركته");
-assert.ok(app.includes('name: "printer"'), "أزرار الطباعة تستخدم أيقونة طابعة");
-assert.ok(app.includes("goReports: () => U(\"reports\")"), "بطاقات لوحة التحكم تستطيع فتح التقارير");
-assert.ok(app.includes("dashboard-card") && app.includes('" interactive"'), "بطاقات لوحة التحكم تفاعلية");
-assert.ok(app.includes("app-sidebar"), "الشريط الجانبي يحمل تنسيقًا مخصصًا");
-const css = fs.readFileSync(path.join(__dirname, "..", "styles.css"), "utf8");
+// كل المطبوعات تمر من openPrint، والسداد الموزّع يُحفظ في عملية واحدة
+const src = ["pages", "reports", "data", "app", "ui"].flatMap((d) => list("src/" + d)).map(read).join("\n");
+assert.equal((src.match(/window\.open\(/g) || []).length, 1, "نافذة الطباعة تُفتح من مكان واحد");
+assert.ok(read("src/reports/print.js").includes("if (printed || view.closed) return;"), "لا تُطبع أي ورقة مرتين");
+const card = read("src/ui/contact-card.js");
+assert.ok(card.includes("P.buildGeneralPayment(") && card.includes("onApplyBatch({ upserts: out.upserts }"));
+assert.ok(read("src/ui/modal.js").includes("return portal("), "النوافذ تُرسم خارج .tab-view حتى لا ترث حركته");
+const css = read("styles.css");
 assert.ok(css.includes("--sidebar-border") && css.includes(".mobile-bottom-nav"), "الشريط له تباين وحدود ثابتة");
 
 console.log("ui-behavior tests: ok");

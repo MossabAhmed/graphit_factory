@@ -17,6 +17,6 @@ const qty = (v) => { const r = I.parse({ kind: "inventory", rows: [["الماد�
 assert.deepEqual(["12,5", "1,250", "1,250.5", "١٢٫٥", 7.25, "-3", "-3,5", "5 كيس"].map(qty), [12.5, 1250, 1250.5, 12.5, 7.25, "خطأ", "خطأ", "خطأ"]);
 
 /* حقل type="number" يحذف الفاصلة قبل أن تصل إلى الكود: كل الأرقام عبر Amount */
-for (const f of ["app.js", ...fs.readdirSync(path.join(__dirname, "../src/ui")).map((x) => "src/ui/" + x)])
+for (const f of ["ui", "pages", "app"].flatMap((d) => fs.readdirSync(path.join(__dirname, "../src", d)).map((x) => "src/" + d + "/" + x)))
   assert.ok(!/type: "number"/.test(read(f)), f + ": استعمل Amount بدل type=number");
 console.log("number-input tests: ok");

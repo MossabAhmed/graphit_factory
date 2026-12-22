@@ -1,5 +1,5 @@
 /* بطاقة العميل والمورد: الرصيد، ثم السداد والحركات، ثم المشاريع أو الفواتير، ثم البيانات.
-   الحساب كله من src/domain (projects / suppliers)، والحفظ يمر من onSave / onApplyBatch في app.js. */
+   الحساب كله من src/domain (projects / suppliers)، والحفظ يمر من onSave / onApplyBatch إلى src/data/store.js. */
 (function () {
   "use strict";
   window.FactoryUI = window.FactoryUI || {};

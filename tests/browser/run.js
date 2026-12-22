@@ -226,6 +226,45 @@ const TESTS = {
     assert.deepEqual(cloud.get("projects", "p1").payments.map((x) => x.amount).sort(), [10, 20]);
     return [a, b];
   },
+  "حركة العامل: المؤشر يعود لحقل المبلغ، والمكتوب يعود إن فشل الحفظ": async () => {
+    const cloud = new Cloud(seed()), p = await open(cloud);
+    await tab(p, "العمال"); await p.locator("main button", { hasText: "حسن" }).first().click();
+    const w = field(p, "مبلغ الحركة");
+    await w.fill("40");
+    const note = p.getByPlaceholder("مثال: أجرة الأسبوع"); await note.fill("أجرة"); await note.press("Enter");
+    await saved(() => cloud.get("workers", "w1").transactions.length === 1, "الحركة"); await still(p);
+    assert.equal(await w.evaluate((e) => e === document.activeElement), true, "جاهز للحركة التالية");
+    cloud.offline = true; await w.fill("55"); await w.press("Enter"); await still(p); await still(p);
+    assert.equal(await w.inputValue(), "55", "لا يضيع المبلغ عند انقطاع الاتصال");
+    return [p];
+  },
+  "التقارير: مسح الشهر لا يعطّل التصدير، وملف Excel يُنزَّل": async () => {
+    const p = await open(new Cloud(seed())); await tab(p, "التقارير الشهرية");
+    const m = p.locator('main input[type="month"]'), before = await m.inputValue();
+    await m.fill("");
+    assert.equal(await m.inputValue(), before, "يبقى آخر شهر صحيح");
+    await m.fill("2026-12");
+    const [d] = await Promise.all([p.waitForEvent("download"), btn(p, "تصدير التقرير").click()]);
+    assert.equal(fs.readFileSync(await d.path()).subarray(0, 2).toString(), "PK", "ملف xlsx صالح");
+    return [p];
+  },
+  "لوحة التحكم تفتح الفلتر المطابق، وأدوات الشريط والهاتف تعمل": async () => {
+    const data = seed(); data.projects[0].status = "مكتمل"; data.projects[0].measurements = [{ id: "m", date: "2026-12-02", workerName: "حسن", entries: [], totalAmount: 100 }];
+    data.projects.push({ ...data.projects[0], id: "p2", location: "تاجوراء", status: "جديد", measurements: [], invoiceSerial: 2 });
+    const p = await open(new Cloud(data));
+    await p.locator("main button", { hasText: "مكتملة غير خالصة" }).click(); await btn(p, "عرض الكل").click();
+    await p.getByRole("heading", { name: "المشاريع" }).waitFor();
+    assert.deepEqual([await p.locator("main button", { hasText: "جنزور" }).count(), await p.locator("main button", { hasText: "تاجوراء" }).count()], [1, 0]);
+    const dark = () => p.evaluate(() => document.documentElement.dataset.theme);
+    const first = await dark(); await btn(p, "الوضع").first().click(); assert.notEqual(await dark(), first);
+    const m = await open(new Cloud(seed()), { width: 390, height: 844 });
+    await m.locator(".mobile-bottom-nav button", { hasText: "المزيد" }).click();
+    assert.equal(await m.locator(".mobile-more-menu button").count(), 5);
+    const [d] = await Promise.all([m.waitForEvent("download"), m.locator(".mobile-more-menu button", { hasText: "نسخة احتياطية" }).click()]);
+    assert.equal(JSON.parse(fs.readFileSync(await d.path(), "utf8")).collections.projects.length, 1);
+    assert.equal(await m.locator(".mobile-more-menu").count(), 0, "تُغلق بعد الاختيار");
+    return [p, m];
+  },
   "نسخة احتياطية ثم استعادتها في موقع فارغ": async () => {
     const cloud = new Cloud(seed()), p = await open(cloud);
     const [d] = await Promise.all([p.waitForEvent("download"), btn(p, "نسخة احتياطية كاملة").first().click()]);

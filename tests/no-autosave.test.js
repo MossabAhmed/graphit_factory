@@ -3,13 +3,13 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const read = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
-const app = read("app.js"), kit = read("src/ui/form-kit.js");
+const app = read("src/pages/project-window.js"), modal = read("src/ui/modal.js"), stock = read("src/pages/inventory.js"), kit = read("src/ui/form-kit.js");
 
-assert.ok(!/setTimeout\(\(\) => __flush/.test(app), "لا مؤقت يحفظ أثناء الكتابة");
-assert.ok(app.includes("createElement(__kit.DraftBar") && read("src/ui/contact-card.js").includes("h(DraftBar"), "شريط حفظ للمشروع وآخر للعميل والمورد");
-for (const k of ["location", "phone", "notes"]) assert.ok(app.includes("__edit({ " + k + ": "), "مسودة: " + k);
-assert.ok(!app.includes("onBlur: () => p(u)"), "كمية المخزون لا تُحفظ عند الخروج من الحقل");
-assert.ok(app.includes("SAVE.hasDraft() ? __setAsk(!0) : a()"), "كل طرق إغلاق النافذة تسأل عن غير المحفوظ");
+assert.ok(!/setTimeout/.test(app + stock), "لا مؤقت يحفظ أثناء الكتابة");
+assert.ok(app.includes("h(formKit.DraftBar") && read("src/ui/contact-card.js").includes("h(DraftBar"), "شريط حفظ للمشروع وآخر للعميل والمورد");
+for (const k of ["location", "phone", "notes"]) assert.ok(app.includes("editDraft({ " + k + ": "), "مسودة: " + k);
+assert.ok(!stock.includes("onBlur"), "كمية المخزون لا تُحفظ عند الخروج من الحقل");
+assert.ok(/SAVE\.hasDraft\(\) \? setAsking\(true\) : onClose\(\)/.test(modal), "كل طرق إغلاق النافذة تسأل عن غير المحفوظ");
 
 // الأرقام العربية والفواصل من لوحة المفاتيح
 const ctx = { FactoryDomain: { money: require("../src/domain/money.js") } };
