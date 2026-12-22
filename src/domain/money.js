@@ -36,6 +36,31 @@
     return { grossAmount, discountAmount, netAmount: Math.round((grossAmount - discountAmount) * 1e3) / 1e3 };
   };
 
+  /**
+   * يوحّد كتابة الرقم: الأرقام العربية، والفاصلة العشرية (٫ أو ,) وفاصلة الآلاف (٬ أو ,) ← صيغة تقبلها Number.
+   * الفاصلة «,» عشرية (12,5 = 12.5) إلا إن قسمت الرقم إلى آلاف كاملة (1,250 = 1250 و1,250,000).
+   * لا يحذف ما ليس رقمًا، فالنص الخاطئ يبقى خاطئًا ويكتشفه المستدعي.
+   */
+  const decimalText = (value) => {
+    let s = String(value == null ? "" : value)
+      .replace(/[٠-٩]/g, (d) => d.charCodeAt(0) - 0x660)
+      .replace(/[۰-۹]/g, (d) => d.charCodeAt(0) - 0x6f0)
+      .replace(/[٬\s]/g, "").replace(/٫/g, ".").replace(/،/g, ",");
+    if (/^-?\d{1,3}(\.\d{3}){2,}$/.test(s)) return s.replace(/\./g, "");
+    const comma = s.lastIndexOf(",");
+    if (comma < 0) return s;
+    const dot = s.lastIndexOf("."), one = s.indexOf(",") === comma;
+    const thousands = dot >= 0 ? !(one && comma > dot) : /^-?[1-9]\d{0,2}(,\d{3})+$/.test(s);
+    return thousands ? s.replace(/,/g, "") : s.slice(0, comma).replace(/[.,]/g, "") + "." + s.slice(comma + 1);
+  };
+
+  /** ما يُكتب في حقل مبلغ أو كمية ← رقم موجب نصي: يُهمل كل حرف ليس رقمًا، وتبقى نقطة عشرية واحدة. */
+  const cleanNumber = (value) => {
+    const s = decimalText(String(value == null ? "" : value).replace(/[^\d٠-٩۰-۹.,،٫٬]/g, ""));
+    const at = s.indexOf(".");
+    return at < 0 ? s : s.slice(0, at + 1) + s.slice(at + 1).replace(/\./g, "");
+  };
+
   /** الشهر (YYYY-MM) من تاريخ نصي. */
   const monthKey = (value) => (value || "").slice(0, 7);
 
@@ -46,5 +71,5 @@
       .replace(/\s+/g, " ")
       .toLocaleLowerCase("ar");
 
-  return { round3, amountOf, positiveAmount, isPositive, isNonNegative, itemsTotal, applyDiscount, monthKey, normalizeName };
+  return { round3, amountOf, positiveAmount, isPositive, isNonNegative, itemsTotal, applyDiscount, decimalText, cleanNumber, monthKey, normalizeName };
 });

@@ -8,9 +8,8 @@
 })(typeof globalThis !== "undefined" ? globalThis : window, function (money) {
   "use strict";
 
-  const { normalizeName } = money;
+  const { normalizeName, decimalText } = money;
   const norm = (v) => String(v == null ? "" : v).replace(/\s+/g, " ").trim().replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").toLowerCase();
-  const digits = (v) => String(v == null ? "" : v).replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660)).replace(/٫/g, ".").replace(/[,٬\s]/g, "");
   const MAX_ROWS = 2000;
 
   const contact = {
@@ -58,7 +57,7 @@
       def.fields.forEach((f, j) => {
         const raw = String(cell(j) == null ? "" : cell(j)).replace(/\s+/g, " ").trim();
         if (f.number) {
-          const n = raw === "" ? 0 : Number(digits(raw));
+          const n = raw === "" ? 0 : Number(decimalText(raw));
           if (!Number.isFinite(n) || n < 0) error = error || "«" + f.title + "» ليست رقمًا صحيحًا";
           rec[f.key] = Number.isFinite(n) ? n : 0;
         } else rec[f.key] = raw.slice(0, 200);

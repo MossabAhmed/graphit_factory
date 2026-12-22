@@ -6,8 +6,8 @@
   "use strict";
   const { esc, num, dash, dmy, doc } = base;
 
-  /** summary: ناتج projectSummary. net: الصافي بعد الخصم. items: بنود القياس. */
-  function createProjectInvoiceHtml({ project, summary, net, netWords, statusLabel, isSettled, items, invoiceNumber, today, companyName, companyDesc, address, contacts = [], logoUrl }) {
+  /** summary: ناتج projectSummary. net: الصافي بعد الخصم. items: بنود القياس. contacts: [{ name, phone }]. */
+  function createProjectInvoiceHtml({ project, summary, net, netWords, statusLabel, isSettled, items, invoiceNumber, today, companyName, companyDesc, address = "", contacts = [], logoUrl }) {
     const rows = items
       .map((r, i) => `<tr><td class="idx">${i + 1}</td><td class="name">${esc(r.label)}</td><td>${dash(r.quantity)}</td><td>${dash(r.unitPrice)}</td><td class="amount">${num(r.total)}</td></tr>`)
       .join("");
@@ -20,7 +20,10 @@
       meta: "التاريخ: " + dmy(today),
       companyName,
       companyDesc,
-      companySub: `${esc(address)}<br/>${contacts.map(([n, t]) => `<span class="tel">${esc(n)} <bdi dir="ltr">${esc(t)}</bdi></span>`).join("")}`,
+      companySub: [
+        address && esc(address),
+        contacts.map((c) => `<span class="tel">${c.name ? esc(c.name) + " " : ""}<bdi dir="ltr">${esc(c.phone)}</bdi></span>`).join(""),
+      ].filter(Boolean).join("<br/>"),
       logoUrl,
       style: `.tel{white-space:nowrap;margin-left:12px;color:var(--ink);font-weight:600}
         .info{display:grid;grid-template-columns:1.4fr 1.4fr 1fr;gap:0;margin-bottom:12px;background:var(--soft)}.info div{padding:8px 12px}.info div+div{border-right:1px solid var(--line)}.info span{display:block;font-size:10px;color:var(--muted)}.info b{font-size:14px;font-weight:800;overflow-wrap:anywhere}

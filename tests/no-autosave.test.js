@@ -12,7 +12,7 @@ assert.ok(!app.includes("onBlur: () => p(u)"), "كمية المخزون لا ت�
 assert.ok(app.includes("SAVE.hasDraft() ? __setAsk(!0) : a()"), "كل طرق إغلاق النافذة تسأل عن غير المحفوظ");
 
 // الأرقام العربية والفواصل من لوحة المفاتيح
-const ctx = {};
+const ctx = { FactoryDomain: { money: require("../src/domain/money.js") } };
 new Function("window", kit)(ctx);
 const n = ctx.FactoryUI.cleanNumber;
 assert.deepEqual(["١٢٥٫٥", "1,250", "12.5.3", "-5", "abc", null].map(n), ["125.5", "1250", "12.53", "5", "", ""]);

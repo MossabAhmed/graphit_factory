@@ -567,7 +567,6 @@
         t
       );
     },
-    vt = FD.money.itemsTotal,
     kt = FD.money.applyDiscount,
     re = FD.money.monthKey,
     oe = FD.money.normalizeName,
@@ -1829,11 +1828,25 @@
       viewer: __viewer,
       retryFailed: __retryFailed,
       /* سجل التغييرات: قراءة فقط من جدول record_changes، الأحدث أولًا */
-      fetchChanges: async ({ action: n, collection: k, recordId: j, q: I, from: M, to: s, offset: g = 0, limit: A }) => {
+      /* كل من له حركة في السجل. PostgREST لا يدعم distinct، فنقفز من بريد إلى الذي يليه: طلب واحد لكل مستخدم */
+      fetchChangeUsers: async () => {
+        const n = [];
+        if (!de || !e) return n;
+        try {
+          while (n.length < 50) {
+            const { data: k, error: j } = await de.from("record_changes").select("user_email").eq("organization_id", e).gt("user_email", n[n.length - 1] || "").order("user_email", { ascending: !0 }).limit(1);
+            if (j || !k || !k.length || n.includes(k[0].user_email)) break;
+            n.push(k[0].user_email);
+          }
+        } catch (k) {}
+        return n;
+      },
+      fetchChanges: async ({ action: n, user: __user, collection: k, recordId: j, q: I, from: M, to: s, offset: g = 0, limit: A }) => {
         if (!de || !e) return { rows: [], total: 0, error: "السجل يعمل مع السحابة فقط" };
         try {
           let W = de.from("record_changes").select("*", { count: "exact" }).eq("organization_id", e);
           if (n) W = W.eq("action", n);
+          if (__user) W = W.eq("user_email", __user);
           if (k) W = W.eq("collection", k);
           if (j) W = W.eq("record_id", j);
           if (I) W = W.ilike("label", "%" + I.replace(/[%_\\]/g, "\\$&") + "%");
@@ -2368,6 +2381,7 @@
         viewer: __viewer,
         retryFailed: __retryFailed,
         fetchChanges: __fetchChanges,
+        fetchChangeUsers: __fetchChangeUsers,
       } = It(e),
       {
         projects: x,
@@ -3256,7 +3270,7 @@
                 }),
               F === "personal" &&
                 React.createElement(ra, { data: q, upsert: o, remove: c }),
-              F === "changes" && React.createElement(__Changes.ChangesPage, { fetchChanges: __fetchChanges }),
+              F === "changes" && React.createElement(__Changes.ChangesPage, { fetchChanges: __fetchChanges, fetchUsers: __fetchChangeUsers }),
                 ),
             ),
             Ne &&
@@ -4081,8 +4095,7 @@
           invoiceNumber: FD.invoiceNumber.formatInvoiceNumber(e.invoiceSerial) || "—",
           today: Z(),
           companyName: __brand.name, companyDesc: __brand.desc,
-          address: "ليبيا - طرابلس - عين زارة - بجانب شيل البرقان",
-          contacts: [["عبدو", "0913551514"], ["محمد", "0925881514"], ["محمد", "0935001514"]],
+          address: __brand.address, contacts: __brand.contacts,
           logoUrl: __logoUrl(),
         }),
       "الفاتورة",
@@ -4316,7 +4329,7 @@
     .footer{margin-top:14px;padding:7px;background:var(--brand-dark);color:#fff;text-align:center;font-size:10.5px;font-weight:700;border-radius:8px}
     @media print{body{background:#fff}.page{margin:0;width:auto;padding:0}.topline{margin:0 0 6mm}}
   </style></head><body><main class="page"><div class="topline"></div>
-    <header class="header"><div class="identity"><img class="logo" onerror="this.style.display='none'" src="${h}" alt="" /><div><div class="company">${Y(__brand.name)}</div>${__brand.desc ? `<div class="subtitle">${Y(__brand.desc)}</div>` : ""}<div class="address">ليبيا - طرابلس - عين زارة - بجانب شيل البرقان</div></div></div><div class="meta">تاريخ الكشف<br><b>${Z()}</b></div></header>
+    <header class="header"><div class="identity"><img class="logo" onerror="this.style.display='none'" src="${h}" alt="" /><div><div class="company">${Y(__brand.name)}</div>${__brand.desc ? `<div class="subtitle">${Y(__brand.desc)}</div>` : ""}${__brand.address ? `<div class="address">${Y(__brand.address)}</div>` : ""}</div></div><div class="meta">تاريخ الكشف<br><b>${Z()}</b></div></header>
     <div class="title-row"><h1 class="title">${d ? "كشف حساب مورّد" : "كشف حساب زبون"}</h1><span class="badge">${m}: ${N(u)} دينار</span></div>
     <div class="party"><div><span>${d ? "اسم المورّد" : "اسم الزبون"}</span><strong>${Y(a.name || "")}</strong></div>${a.phone ? `<div><span>الهاتف</span><strong>${Y(a.phone)}</strong></div>` : ""}</div>
     ${p}
@@ -4406,11 +4419,11 @@
           React.createElement(
             "div",
             { className: "flex gap-2" },
-            React.createElement(E, {
-              type: "number",
+            React.createElement(__kit.Amount, {
+              label: "المبلغ المتغاضى عنه",
               placeholder: `المبلغ (الباقي ${N(e)})`,
               value: i,
-              onChange: (l) => d(l.target.value),
+              onChange: d,
             }),
             React.createElement(E, {
               placeholder:
@@ -4965,7 +4978,7 @@
           "div",
           { className: "fk-goods" },
           React.createElement(__kit.Field, { label: "المادة" }, React.createElement(E, { list: "item-suggestions", "data-f": "name", "aria-label": "اسم المادة", value: i, onChange: (h) => d(h.target.value) })),
-          React.createElement(__kit.Field, { label: "الكمية" }, React.createElement(E, { "data-f": "qty", inputMode: "decimal", "aria-label": "الكمية", value: b, onChange: (h) => v(window.FactoryUI.cleanNumber(h.target.value)) })),
+          React.createElement(__kit.Field, { label: "الكمية" }, React.createElement(__kit.Amount, { name: "qty", label: "الكمية", value: b, onChange: v })),
           React.createElement(__kit.Field, { label: "الوحدة" }, React.createElement(me, { value: o, "aria-label": "الوحدة", onChange: (h) => l(h.target.value) }, ["كيس", "لتر", "م", "قطعة"].map((h) => React.createElement("option", { key: h }, h)))),
         ),
         React.createElement("datalist", { id: "item-suggestions" }, xt.map((h) => React.createElement("option", { key: h, value: h }))),
@@ -5064,12 +5077,15 @@
       [o, l] = y(null),
       [__mDate, __setMDate] = y(() => Z()),
       __tok = ye({}),
+      __err = __kit.useErrors(),
+      __errText = Object.values(__err.err).find(Boolean),
+      __clearErr = () => Object.keys(__err.err).forEach(__err.clear),
       c = e.measurements || [],
-      p = (S, T) => d((f) => f.map((O, C) => (C === S ? pt(O, T) : O))),
+      p = (S, T) => (__clearErr(), d((f) => f.map((O, C) => (C === S ? pt(O, T) : O)))),
       m = () =>
         d((S) => [...S, { label: "", quantity: "", unitPrice: "", total: "" }]),
-      u = (S) => d((T) => T.filter((f, O) => O !== S)),
-      w = vt(i, "label"),
+      u = (S) => (__clearErr(), d((T) => T.filter((f, O) => O !== S))),
+      w = i.reduce((S, T) => __r3(S + FD.money.positiveAmount(T.total)), 0), /* كل ما كُتب، حتى البند الذي ينقصه اسم */
       x = () => {
         if (!t.trim()) {
           G(
@@ -5077,26 +5093,8 @@
           );
           return;
         }
-        const S = i
-          .filter(
-            (C) =>
-              C.label.trim() &&
-              H(C.total) &&
-              pe(C.quantity || 0) &&
-              pe(C.unitPrice || 0),
-          )
-          .map((C) => ({
-            ...C,
-            quantity: Number(C.quantity || 0),
-            unitPrice: Number(C.unitPrice || 0),
-            total: Number(C.total),
-          }));
-        if (S.length === 0) {
-          G(
-            "أدخل بنود قياس صحيحة وبقيم غير سالبة.",
-          );
-          return;
-        }
+        const { entries: S, error: bad } = FD.projects.measureEntries(i);
+        if (bad) return __err.fail("m" + bad.line + "-" + bad.field, bad.text);
         const T = c.find((C) => C.id === o),
           f = {
             id: (T == null ? void 0 : T.id) || ne(),
@@ -5170,6 +5168,7 @@
         "div",
         {
           className: "fk-inline",
+          ref: __err.box,
           onKeyDown: (ev) => submitOnEnter(ev, "measure"),
         },
         React.createElement(
@@ -5205,10 +5204,10 @@
           i.map((S, T) =>
             React.createElement(
               "div",
-              { key: T, className: "fk-line" },
-              React.createElement("label", { className: "is-name" }, React.createElement("small", null, "البند"), React.createElement(E, { list: "measure-suggestions", "aria-label": "البند " + (T + 1), value: S.label, onChange: (f) => p(T, { label: f.target.value }) })),
+              { key: T, className: "fk-line" + (Object.keys(__err.err).some((f) => __err.err[f] && f.startsWith("m" + T + "-")) ? " has-error" : "") },
+              React.createElement("label", { className: "is-name" }, React.createElement("small", null, "البند"), React.createElement(E, { list: "measure-suggestions", "data-f": "m" + T + "-label", "aria-label": "البند " + (T + 1), value: S.label, onChange: (f) => p(T, { label: f.target.value }) })),
               [["quantity", "الكمية (م)"], ["unitPrice", "سعر الوحدة"], ["total", "المجموع"]].map(([f, O]) =>
-                React.createElement("label", { key: f }, React.createElement("small", null, O), React.createElement(__kit.Amount, { label: O + " " + (T + 1), value: S[f], onChange: (C) => p(T, { [f]: C }) })),
+                React.createElement("label", { key: f }, React.createElement("small", null, O), React.createElement(__kit.Amount, { label: O + " " + (T + 1), name: "m" + T + "-" + f, value: S[f], onChange: (C) => p(T, { [f]: C }) })),
               ),
               React.createElement("button", { type: "button", className: "fk-x", disabled: i.length === 1, "aria-label": "حذف البند " + (T + 1), onClick: () => u(T) }, React.createElement(D, { name: "x", size: 15 })),
             ),
@@ -5235,6 +5234,7 @@
             " إضافة بند",
           ),
         ),
+        __errText && React.createElement("div", { className: "fk-error", role: "alert" }, React.createElement(D, { name: "alert", size: 13 }), __errText),
         React.createElement(
           "div",
           {
@@ -6643,7 +6643,7 @@
       r.duplicates.map((x) => h("div", { key: x, className: "link-row" }, h("span", null, "الاسم «", x, "» مسجّل لأكثر من عميل. غيّر أحد الاسمين حتى لا تختلط حساباتهما."))),
     );
   }
-  /* ===== بيانات الشركة: الاسم والوصف والشعار ===== */
+  /* ===== بيانات الشركة: الاسم والوصف والشعار والعنوان والهواتف ===== */
   /* يصغّر الصورة إلى 480px كحد أقصى ويحوّلها لنص، حتى لا تثقل المزامنة. الشفافية تبقى ما دام الحجم مقبولًا. */
   function __readLogo(file) {
     return new Promise((res, rej) => {
@@ -6677,6 +6677,9 @@
       [name, setName] = y(init.name),
       [desc, setDesc] = y(init.desc),
       [logo, setLogo] = y(init.logo),
+      [address, setAddress] = y(init.address),
+      [contacts, setContacts] = y(init.contacts),
+      setContact = (i, patch) => setContacts(contacts.map((x, j) => (j === i ? { ...x, ...patch } : x))),
       [reading, setReading] = y(!1),
       file = ye(null),
       pick = async (ev) => {
@@ -6691,7 +6694,9 @@
       },
       [save, busy] = __useLock(async () => {
         if (!name.trim()) return G("أدخل اسم الشركة.");
-        if (!(await onSave(C.companyRecord({ name, desc, logo })))) return;
+        const bad = contacts.findIndex((x) => x.name.trim() && !x.phone.trim());
+        if (bad >= 0) return G("اكتب رقم هاتف «" + contacts[bad].name.trim() + "» أو احذف سطره.");
+        if (!(await onSave(C.companyRecord({ name, desc, logo, address, contacts })))) return;
         G("تم حفظ بيانات الشركة وتطبيقها على كل الصفحات والمطبوعات.", "success");
         onClose();
       });
@@ -6716,6 +6721,15 @@
         ),
         h("div", null, h(R, null, "اسم الشركة"), h(E, { value: name, maxLength: C.MAX_NAME, onChange: (ev) => setName(ev.target.value), "aria-label": "اسم الشركة" })),
         h("div", null, h(R, null, "وصف الشركة (اختياري)"), h(E, { value: desc, maxLength: C.MAX_DESC, onChange: (ev) => setDesc(ev.target.value), placeholder: "مثال: للطلاء الخارجي والديكور", "aria-label": "وصف الشركة" })),
+        h("div", null, h(R, null, "عنوان الشركة (يُطبع في فاتورة المشروع وكشف الحساب)"), h(E, { value: address, maxLength: C.MAX_ADDRESS, onChange: (ev) => setAddress(ev.target.value), placeholder: "المدينة - المنطقة - أقرب نقطة دالة", "aria-label": "عنوان الشركة" })),
+        h("div", { className: "company-phones", role: "group", "aria-label": "هواتف الشركة" },
+          h(R, null, "هواتف الشركة (تُطبع في فاتورة المشروع)"),
+          contacts.map((x, i) =>
+            h("div", { key: i, className: "company-phone" },
+              h(E, { value: x.name, maxLength: C.MAX_CONTACT_NAME, placeholder: "الاسم", "aria-label": "اسم صاحب الهاتف " + (i + 1), onChange: (ev) => setContact(i, { name: ev.target.value }) }),
+              h(E, { type: "tel", inputMode: "tel", dir: "ltr", value: x.phone, maxLength: C.MAX_PHONE, placeholder: "رقم الهاتف", "aria-label": "رقم الهاتف " + (i + 1), onChange: (ev) => setContact(i, { phone: ev.target.value }) }),
+              h("button", { type: "button", className: "fk-x", "aria-label": "حذف الهاتف " + (i + 1), onClick: () => setContacts(contacts.filter((z, j) => j !== i)) }, h(D, { name: "x", size: 15 })))),
+          contacts.length < C.MAX_CONTACTS && h("button", { type: "button", className: "fk-add", onClick: () => setContacts([...contacts, { name: "", phone: "" }]) }, h(D, { name: "plus", size: 15 }), "إضافة هاتف")),
         h(K, { onClick: save, full: !0, enter: "company", disabled: busy || reading || !name.trim() }, h(D, { name: "check", size: 16 }), busy ? " جارٍ الحفظ…" : " حفظ بيانات الشركة"),
       ),
     );
@@ -7051,7 +7065,7 @@
             React.createElement(
               "div",
               { className: "grid grid-cols-2 gap-2" },
-              React.createElement("div", null, React.createElement(R, null, "المبلغ"), React.createElement(E, { type: "number", inputMode: "decimal", autoFocus: !0, value: op.amount, onChange: (z) => setOp({ ...op, amount: z.target.value }), placeholder: "0" })),
+              React.createElement("div", null, React.createElement(R, null, "المبلغ"), React.createElement(__kit.Amount, { label: "مبلغ الرصيد الافتتاحي", autoFocus: !0, value: op.amount, onChange: (z) => setOp({ ...op, amount: z }) })),
               React.createElement("div", null, React.createElement(R, null, "التاريخ"), React.createElement(E, { type: "date", value: op.date, onChange: (z) => setOp({ ...op, date: z.target.value }) })),
             ),
             React.createElement("div", null, React.createElement(R, null, "ملاحظة (اختياري)"), React.createElement(E, { value: op.note, onChange: (z) => setOp({ ...op, note: z.target.value }) })),
@@ -7089,7 +7103,7 @@
           React.createElement(
             "div",
             { className: "grid grid-cols-2 gap-2" },
-            React.createElement("div", null, React.createElement(R, null, "المبلغ"), React.createElement(E, { type: "number", inputMode: "decimal", value: amount, onChange: (z) => setAmount(z.target.value), placeholder: "0" })),
+            React.createElement("div", null, React.createElement(R, null, "المبلغ"), React.createElement(__kit.Amount, { label: "مبلغ الحركة", value: amount, onChange: setAmount })),
             React.createElement("div", null, React.createElement(R, null, "التاريخ"), React.createElement(E, { type: "date", value: date, onChange: (z) => setDate(z.target.value) })),
           ),
           React.createElement("div", null, React.createElement(R, null, "ملاحظة (اختياري)"), React.createElement(E, { value: note, onChange: (z) => setNote(z.target.value), placeholder: kind === W.ADD ? "مثال: أجرة الأسبوع" : "مثال: دفعة نقدًا" })),
@@ -8753,17 +8767,14 @@
                       },
                       "−",
                     ),
-                    React.createElement(E, {
+                    React.createElement(__kit.Amount, {
                       className: "w-[88px] text-center font-bold",
-                      type: "number",
-                      min: "0",
-                      step: "any",
-                      "aria-label": `كمية ${u.name}`,
+                      label: `كمية ${u.name}`,
                       value:
                         (h = v[u.id]) != null
                           ? h
                           : String((x = u.quantity) != null ? x : 0),
-                      onChange: ($) => c(u, $.target.value),
+                      onChange: ($) => c(u, $),
                       onKeyDown: ($) => {
                         $.key === "Enter" && p(u);
                       },

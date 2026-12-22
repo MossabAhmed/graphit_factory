@@ -27,7 +27,7 @@
     productType: "نوع العمل", status: "الحالة", notes: "الملاحظات", description: "الوصف", type: "النوع", date: "التاريخ",
     dateCreated: "تاريخ الإنشاء", completedAt: "تاريخ الإكمال", amount: "المبلغ", grossAmount: "المبلغ قبل الخصم", discountAmount: "الخصم",
     waivedAmount: "المبلغ المتغاضى عنه", waiveNote: "سبب التغاضي", includeInIncome: "محتسب كوارد", invoiceNumber: "رقم الفاتورة",
-    invoiceSerial: "رقم الفاتورة", quantity: "الكمية", unit: "الوحدة", minThreshold: "الحد الأدنى", desc: "وصف الشركة",
+    invoiceSerial: "رقم الفاتورة", quantity: "الكمية", unit: "الوحدة", address: "عنوان الشركة", minThreshold: "الحد الأدنى", desc: "وصف الشركة",
     overdueDays: "مدة التأخير بالأيام", note: "الملاحظة", total: "المجموع", unitPrice: "سعر الوحدة", direction: "الاتجاه",
   };
   /* معرّفات داخلية لا معنى لها للقارئ */
@@ -59,6 +59,7 @@
     payments: (c, p) => "دفعة " + num(p.amount) + dateOf(p) + noteOf(p),
     items: (c, i) => (i.direction ? i.direction + " " : "بند ") + (i.name || "") + " " + num(i.quantity) + " " + (i.unit || "") + (i.total ? " = " + num(i.total) : "") + dateOf(i),
     transactions: (c, t) => movement(c, t),
+    contacts: (c, x) => "هاتف " + (x.name ? x.name + " " : "") + (x.phone || ""),
     entries: (c, e) => "بند " + (e.label || "") + " (" + num(e.quantity) + " × " + num(e.unitPrice) + ") = " + num(e.total),
   };
 

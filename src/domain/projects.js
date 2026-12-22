@@ -7,11 +7,30 @@
   }
 })(typeof globalThis !== "undefined" ? globalThis : window, function (money) {
   "use strict";
-  const { normalizeName, round3, positiveAmount } = money;
+  const { normalizeName, round3, positiveAmount, isPositive, isNonNegative } = money;
 
   /** تكلفة المشروع = مجموع المكاييل. */
   const projectCost = (project) =>
     round3((project.measurements || []).reduce((sum, m) => sum + positiveAmount(m.totalAmount), 0));
+
+  /**
+   * بنود الكيل المكتوبة ← بنود جاهزة للحفظ. السطر الفارغ تمامًا يُهمل، وأي سطر ناقص يرجع خطأً ولا يُسقط بصمت:
+   * { entries, error: null | { line, field, text } }، وfield هو الحقل الذي يجب إكماله.
+   */
+  const measureEntries = (lines = []) => {
+    const has = (v) => String(v == null ? "" : v).trim() !== "";
+    const entries = [];
+    for (let i = 0; i < lines.length; i++) {
+      const x = lines[i], fail = (field, text) => ({ entries: [], error: { line: i, field, text: "البند " + (i + 1) + (has(x.label) ? " («" + String(x.label).trim() + "»)" : "") + " " + text } });
+      if (![x.label, x.quantity, x.unitPrice, x.total].some(has)) continue;
+      if (!has(x.label)) return fail("label", "بلا اسم. اكتب اسمه أو احذفه.");
+      if (!isNonNegative(x.quantity || 0)) return fail("quantity", "كميته غير صحيحة.");
+      if (!isNonNegative(x.unitPrice || 0)) return fail("unitPrice", "سعره غير صحيح.");
+      if (!isPositive(x.total)) return fail(!has(x.quantity) ? "quantity" : !has(x.unitPrice) ? "unitPrice" : "total", "بلا مجموع. أكمل الكمية والسعر، أو احذف البند.");
+      entries.push({ ...x, label: String(x.label).trim(), quantity: Number(x.quantity || 0), unitPrice: Number(x.unitPrice || 0), total: Number(x.total) });
+    }
+    return entries.length ? { entries, error: null } : { entries, error: { line: 0, field: "label", text: "اكتب بندًا واحدًا على الأقل." } };
+  };
 
   /** دفعات المشروع: المخزّنة داخله + المسجّلة في income بمعرّف المشروع، بلا تكرار (حسب paymentId). */
   const projectPayments = (project, income = []) => {
@@ -259,6 +278,7 @@
     allocateGeneralPayment,
     buildGeneralPayment,
     projectCost,
+    measureEntries,
     projectPayments,
     projectSummary,
     dedupeIncome,

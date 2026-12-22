@@ -1673,6 +1673,7 @@ select.fk-in { appearance: none; -webkit-appearance: none; height: 44px; padding
 .is-measure .fk-line, .is-measure .fk-line-head { grid-template-columns: minmax(0, 1.8fr) repeat(3, minmax(0, 1fr)) 36px; }
 .fk-line-head { font-size: 12px; font-weight: 600; color: var(--text-muted); padding-inline: 2px; }
 .fk-line label { min-width: 0; }
+.fk-line.has-error .fk-in { border-color: var(--danger); }
 .fk-line label > small { display: none; }
 .fk-line .fk-in { padding-inline: 10px; }
 .fk-x { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; color: var(--text-muted); cursor: pointer; }
@@ -1897,6 +1898,9 @@ button.cc-row:hover { background: var(--divider); }
 .company-preview b, .company-preview span { display: block; overflow-wrap: anywhere; }
 .company-preview b { color: var(--text-strong); font-size: 15px; }
 .company-preview span { color: var(--text-muted); font-size: 12.5px; }
+.company-phones { display: flex; flex-direction: column; gap: 8px; }
+.company-phone { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) 36px; gap: 8px; align-items: center; }
+.company-phone input[type=tel] { text-align: right; }
 @media (max-width: 479px) {
   .statement-box table { font-size: 11.5px; }
   .statement-box th, .statement-box td { padding: 7px 3px; font-size: 11px; }
@@ -2026,7 +2030,7 @@ button.is-done, button.is-done:disabled { background: var(--st-complete) !import
 
 /* ===== سجل التغييرات ===== */
 .ch-filters { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
-.ch-fields { width: 100%; display: grid; grid-template-columns: 1fr 1.4fr 1fr 1fr; gap: 10px; }
+.ch-fields { width: 100%; display: grid; grid-template-columns: 1.2fr 1fr 1.4fr 1fr 1fr; gap: 10px; }
 .ch-list { display: flex; flex-direction: column; gap: 16px; scroll-margin-top: 16px; transition: opacity 140ms ease; }
 .ch-list.is-loading { opacity: .55; }
 .ch-day { position: sticky; top: 0; z-index: 2; margin-bottom: 8px; padding: 6px 0; font-size: 13px; font-weight: 700; color: var(--text-body); background: var(--bg); }

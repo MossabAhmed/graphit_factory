@@ -4,12 +4,8 @@
   "use strict";
   window.FactoryUI = window.FactoryUI || {};
 
-  /** أرقام عربية أو فواصل من لوحة المفاتيح ← رقم إنجليزي قابل للحساب. */
-  const cleanNumber = (v) => {
-    const s = String(v == null ? "" : v).replace(/[٠-٩]/g, (d) => d.charCodeAt(0) - 0x660).replace(/[۰-۹]/g, (d) => d.charCodeAt(0) - 0x6f0).replace(/٫/g, ".").replace(/[^\d.]/g, "");
-    const at = s.indexOf(".");
-    return at < 0 ? s : s.slice(0, at + 1) + s.slice(at + 1).replace(/\./g, "");
-  };
+  /* قراءة الأرقام المكتوبة (عربية، فاصلة عشرية أو آلاف) في src/domain/money.js */
+  const { cleanNumber } = window.FactoryDomain.money;
   const shiftDay = (day, n) => {
     const [y, m, d] = day.split("-").map(Number);
     return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
@@ -57,14 +53,17 @@
     };
     const Area = (props) => h("textarea", { rows: 2, ...props, className: "fk-in text-sm" });
 
-    /** مبلغ أو كمية. big = المبلغ الرئيسي في النافذة، وتحته قيمته بالحروف. */
-    function Amount({ value, onChange, big, unit, label, disabled, placeholder = "0", autoFocus }) {
-      const ref = useRef(null);
+    /** مبلغ أو كمية: حقل الأرقام الوحيد في الموقع. big = المبلغ الرئيسي في النافذة، وتحته قيمته بالحروف.
+        لا تستعمل type="number": المتصفح يحذف منه الفاصلة بصمت فتصبح 12,5 = 125. */
+    function Amount({ value, onChange, big, unit, label, disabled, placeholder = "0", autoFocus, name, className, onKeyDown }) {
+      const ref = useRef(null), [typed, setTyped] = useState(null);
+      /* أثناء الكتابة يبقى النص كما كُتب (12,5) والقيمة المحسوبة 12.5، وعند الخروج من الحقل تظهر القيمة نفسها */
+      const shown = typed !== null && cleanNumber(typed) === String(value == null ? "" : value) ? typed : value;
       useEffect(() => {
         /* على الهاتف لا نفتح لوحة المفاتيح من تلقاء أنفسنا */
         if (autoFocus && ref.current && window.matchMedia && window.matchMedia("(hover: hover)").matches) ref.current.focus();
       }, []);
-      const input = h("input", { ref, type: "text", inputMode: "decimal", autoComplete: "off", value, disabled, placeholder, "aria-label": label, onChange: (e) => onChange(cleanNumber(e.target.value)), className: big ? "fk-big-in" : "fk-in text-sm fk-num" });
+      const input = h("input", { ref, type: "text", inputMode: "decimal", autoComplete: "off", value: shown, disabled, placeholder, "aria-label": label, "data-f": name, onKeyDown, onBlur: () => setTyped(null), onChange: (e) => { (setTyped(e.target.value.replace(/[^\d٠-٩۰-۹.,،٫٬]/g, "")), onChange(cleanNumber(e.target.value))); }, className: big ? "fk-big-in" : "fk-in text-sm fk-num " + (className || "") });
       if (!big) return unit ? h("div", { className: "fk-unit" }, input, h("span", null, unit)) : input;
       const n = Number(value);
       return h("div", { className: "fk-big" },

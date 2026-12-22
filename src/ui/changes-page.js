@@ -76,21 +76,25 @@
         h(Pager, { pg: data.pg, unit: "حركة" }));
     }
 
-    function ChangesPage({ fetchChanges }) {
+    function ChangesPage({ fetchChanges, fetchUsers }) {
+      const [user, setUser] = useState(""), [users, setUsers] = useState([]);
+      const loadUsers = () => fetchUsers().then((list) => list.length && setUsers(list));
+      useEffect(() => { loadUsers(); }, []);
       const [action, setAction] = useState(""), [section, setSection] = useState(""), [q, setQ] = useState(""), [range, setRange] = useState({ from: "", to: "" });
-      const data = useChanges(fetchChanges, { action, collection: section, q: q.trim(), ...range });
-      const filtered = action || section || q || range.from || range.to;
+      const data = useChanges(fetchChanges, { action, user, collection: section, q: q.trim(), ...range });
+      const filtered = action || user || section || q || range.from || range.to;
       return h("div", { className: "flex flex-col gap-4" },
         h(PageHead, { title: "سجل التغييرات", sub: "كل ما أُضيف أو عُدّل أو حُذف في الموقع، ومن فعله ومتى" },
-          h("button", { type: "button", className: "dash-chip", onClick: data.reload }, h(D, { name: "rotate", size: 14 }), " تحديث")),
+          h("button", { type: "button", className: "dash-chip", onClick: () => { (data.reload(), loadUsers()); } }, h(D, { name: "rotate", size: 14 }), " تحديث")),
         !data.missing && h("div", { className: "ch-filters" },
           h("div", { className: "seg", role: "group", "aria-label": "نوع التغيير" }, [["", "الكل"], ["add", "إضافة"], ["edit", "تعديل"], ["delete", "حذف"]].map(([k, l]) => h("button", { key: k, type: "button", "aria-pressed": action === k, className: "seg-btn" + (action === k ? " is-active" : ""), onClick: () => setAction(k) }, l))),
           h("div", { className: "ch-fields" },
+            h(Select, { value: user, onChange: (e) => setUser(e.target.value), "aria-label": "المستخدم" }, h("option", { value: "" }, "كل المستخدمين"), users.map((u) => h("option", { key: u, value: u }, u))),
             h(Select, { value: section, onChange: (e) => setSection(e.target.value), "aria-label": "القسم" }, h("option", { value: "" }, "كل الأقسام"), Object.entries(C.SECTIONS).map(([k, s]) => h("option", { key: k, value: k }, s.label))),
             h(E, { value: q, onChange: (e) => setQ(e.target.value), placeholder: "اسم الزبون أو المورد أو العامل…", "aria-label": "بحث بالاسم" }),
             h("label", null, "من", h(E, { type: "date", value: range.from, onChange: (e) => setRange({ ...range, from: e.target.value }) })),
             h("label", null, "إلى", h(E, { type: "date", value: range.to, onChange: (e) => setRange({ ...range, to: e.target.value }) }))),
-          filtered && h("button", { type: "button", className: "link-btn", onClick: () => { setAction(""); setSection(""); setQ(""); setRange({ from: "", to: "" }); } }, "مسح التصفية")),
+          filtered && h("button", { type: "button", className: "link-btn", onClick: () => { setAction(""); setUser(""); setSection(""); setQ(""); setRange({ from: "", to: "" }); } }, "مسح التصفية")),
         h(List, { data }));
     }
 
