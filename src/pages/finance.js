@@ -18,17 +18,33 @@
     Period,
     PrimaryButton,
     StatCard,
+    Tabs,
+    TypeBars,
     usePaged,
   }) => {
     const { useState } = React;
     const h = React.createElement;
     const { round3, monthKey } = FD.money;
-    const { today, formatDateTime, formatLongDate, compareEntriesByDate, monthLabel } = FD.dates;
-    const { formatNumber } = FD.text;
+    const { today, clockText, dayMonthYear, formatLongDate, compareEntriesByDate, monthLabel } = FD.dates;
+    const { formatNumber, signedNumber } = FD.text;
     const { allProjectIncome, countedIncome } = FD.projects;
 
-    function FinancePage({ expenses, income, projects, invoices = [], suppliers = [], customers = [], upsert, transact, remove }) {
+    function FinancePage({
+      types,
+      onAddType,
+      typeRecord,
+      expenses,
+      income,
+      projects,
+      invoices = [],
+      suppliers = [],
+      customers = [],
+      upsert,
+      transact,
+      remove,
+    }) {
       const [tab, setTab] = useState("expenses"),
+        [view, setView] = useState("expenses"),
         [creating, setCreating] = useState(false),
         [editingExpense, setEditingExpense] = useState(null),
         [editingIncome, setEditingIncome] = useState(null),
@@ -62,6 +78,11 @@
         monthExpenses = expenses
           .filter((expense) => monthKey(expense.date) === month)
           .reduce((sum, expense) => round3(sum + Number(expense.amount || 0)), 0),
+        byType = FD.types.totals(
+          "expenses",
+          typeRecord,
+          expenses.filter((expense) => monthKey(expense.date) === month),
+        ),
         monthIncome = counted
           .filter((item) => monthKey(item.date) === month)
           .reduce((sum, item) => round3(sum + Number(item.amount || 0)), 0),
@@ -148,223 +169,250 @@
             tab === "expenses" ? "مصروف جديد" : "وارد جديد",
           ),
         ),
-        h(
-          "div",
-          { className: "flex items-center justify-between flex-wrap gap-3" },
-          h(MonthNav, { value: month, onChange: setMonth }),
-          month !== monthKey(today()) &&
-            h(
-              "button",
-              { type: "button", className: "dash-chip", onClick: () => setMonth(monthKey(today())) },
-              h(Icon, { name: "calendar", size: 14 }),
-              " الشهر الحالي",
-            ),
-        ),
-        h(
-          "div",
-          { className: "stat-grid cols-3" },
-          h(StatCard, {
-            icon: "trendDown",
-            label: "مصاريف " + monthLabel(month),
-            value: formatNumber(monthExpenses),
-            accent: "var(--danger)",
-            onClick: () => setTab("expenses"),
-          }),
-          h(StatCard, {
-            icon: "trendUp",
-            label: "واردات " + monthLabel(month),
-            value: formatNumber(monthIncome),
-            accent: "var(--success)",
-            onClick: () => setTab("income"),
-          }),
-          h(StatCard, {
-            icon: "wallet",
-            label: "الفرق (واردات − مصاريف)",
-            value: formatNumber(round3(monthIncome - monthExpenses)),
-            sub: monthIncome - monthExpenses >= 0 ? "فائض هذا الشهر" : "عجز هذا الشهر",
-            accent: monthIncome - monthExpenses >= 0 ? "var(--success)" : "var(--danger)",
-          }),
-        ),
-        h(
-          "div",
-          { className: "flex items-center justify-between flex-wrap gap-3" },
+        h(Tabs, {
+          label: "أقسام المصاريف والواردات",
+          value: view,
+          onChange: (key) => (setView(key), key !== "sum" && setTab(key)),
+          tabs: [
+            { key: "expenses", label: "المصاريف", icon: "trendDown" },
+            { key: "income", label: "الواردات", icon: "trendUp" },
+            { key: "sum", label: "الملخص", icon: "barChart" },
+          ],
+        }),
+        view !== "sum" &&
           h(
             "div",
-            { className: "seg", role: "tablist" },
-            segBtn("expenses", "مصاريف المصنع", tab, setTab),
-            segBtn("income", "واردات المشاريع", tab, setTab),
-          ),
-          h(
-            "div",
-            { className: "seg" },
-            segBtn("month", monthLabel(month), scope, setScope),
+            { className: "seg", role: "group", "aria-label": "الفترة" },
+            segBtn("month", "شهر", scope, setScope),
             segBtn("period", "فترة", scope, setScope),
             segBtn("all", "كل الأشهر", scope, setScope),
           ),
-        ),
-        scope === "period" && h(Period.PeriodPicker, { value: period, onChange: setPeriod, today: today() }),
-        scope !== "month" &&
-          visible.length > 0 &&
+        (view === "sum" || scope === "month") &&
           h(
             "div",
-            { className: "period-total" },
-            visible.length,
-            tab === "expenses" ? " مصروف" : " وارد",
-            " · المجموع ",
-            h("b", null, formatNumber([...dayTotals.values()].reduce((sum, item) => round3(sum + item), 0))),
+            { className: "flex items-center justify-between flex-wrap gap-3" },
+            h(MonthNav, { value: month, onChange: setMonth }),
+            month !== monthKey(today()) &&
+              h(
+                "button",
+                { type: "button", className: "dash-chip", onClick: () => setMonth(monthKey(today())) },
+                h(Icon, { name: "calendar", size: 14 }),
+                " الشهر الحالي",
+              ),
           ),
-        visible.length === 0
-          ? h(EmptyState, {
-              icon: "wallet",
-              title: tab === "expenses" ? "لا توجد مصاريف مسجّلة" : "لا توجد واردات مسجّلة",
-              sub: scope === "month" ? "في " + monthLabel(month) + " — جرّب «كل الأشهر»" : undefined,
-            })
-          : h(
-              React.Fragment,
-              null,
+        view === "sum" &&
+          h(
+            React.Fragment,
+            null,
+            h(
+              "div",
+              { className: "stat-grid cols-3" },
+              h(StatCard, {
+                icon: "trendDown",
+                label: "مصاريف " + monthLabel(month),
+                value: formatNumber(monthExpenses),
+                accent: "var(--danger)",
+                onClick: () => (setView("expenses"), setTab("expenses")),
+              }),
+              h(StatCard, {
+                icon: "trendUp",
+                label: "واردات " + monthLabel(month),
+                value: formatNumber(monthIncome),
+                accent: "var(--success)",
+                onClick: () => (setView("income"), setTab("income")),
+              }),
+              h(StatCard, {
+                icon: "wallet",
+                label: "الفرق (واردات − مصاريف)",
+                value: formatNumber(round3(monthIncome - monthExpenses)),
+                sub: monthIncome - monthExpenses >= 0 ? "فائض هذا الشهر" : "عجز هذا الشهر",
+                accent: monthIncome - monthExpenses >= 0 ? "var(--success)" : "var(--danger)",
+              }),
+            ),
+            h(
+              "div",
+              { className: "ui-card rounded-2xl border p-4", style: { background: "var(--card-bg)", borderColor: "var(--card-border)" } },
+              h("h3", { className: "font-semibold text-sm mb-3", style: { color: "var(--text-body)" } }, "المصاريف حسب النوع"),
+              byType.length ? h(TypeBars, { rows: byType }) : h(EmptyState, { icon: "wallet", title: "لا توجد مصاريف في هذا الشهر" }),
+            ),
+          ),
+        view !== "sum" &&
+          h(
+            React.Fragment,
+            null,
+            scope === "period" && h(Period.PeriodPicker, { value: period, onChange: setPeriod, today: today() }),
+            visible.length > 0 &&
               h(
                 "div",
-                {
-                  ref: pager.anchor,
-                  className: "ui-card rounded-2xl border overflow-hidden",
-                  style: { background: "var(--card-bg)", borderColor: "var(--card-border)" },
-                },
-                h(
-                  "div",
-                  { className: "flex flex-col", style: { borderColor: "var(--divider)" } },
-                  days.map((item) =>
+                { className: "period-total" },
+                visible.length,
+                tab === "expenses" ? " مصروف" : " وارد",
+                " · المجموع ",
+                h("b", null, formatNumber([...dayTotals.values()].reduce((sum, item) => round3(sum + item), 0))),
+              ),
+            visible.length === 0
+              ? h(EmptyState, {
+                  icon: "wallet",
+                  title: tab === "expenses" ? "لا توجد مصاريف مسجّلة" : "لا توجد واردات مسجّلة",
+                  sub: scope === "month" ? "في " + monthLabel(month) + " — جرّب «كل الأشهر»" : undefined,
+                })
+              : h(
+                  React.Fragment,
+                  null,
+                  h(
+                    "div",
+                    {
+                      ref: pager.anchor,
+                      className: "ui-card rounded-2xl border overflow-hidden",
+                      style: { background: "var(--card-bg)", borderColor: "var(--card-border)" },
+                    },
                     h(
-                      React.Fragment,
-                      { key: item.day },
-                      h(
-                        "div",
-                        {
-                          className: "flex items-center justify-between px-4 py-2.5 border-b border-t",
-                          style: { background: "var(--divider)", borderColor: "var(--card-border)" },
-                        },
+                      "div",
+                      { className: "flex flex-col", style: { borderColor: "var(--divider)" } },
+                      days.map((item) =>
                         h(
-                          "span",
-                          { className: "text-xs font-semibold", style: { color: "var(--text-body)" } },
-                          item.day === "unknown" ? "بدون تاريخ" : formatLongDate(item.day),
-                        ),
-                        h(
-                          "span",
-                          { className: "text-xs font-semibold", style: { color: tab === "expenses" ? "var(--danger)" : "var(--success)" } },
-                          "إجمالي ",
-                          tab === "expenses" ? "المصاريف" : "الواردات",
-                          ": ",
-                          formatNumber(dayTotals.get(item.day) || 0),
-                        ),
-                      ),
-                      h(
-                        "div",
-                        { className: "flex flex-col divide-y", style: { borderColor: "var(--divider)" } },
-                        item.entries.map((entry) => {
-                          return h(
+                          React.Fragment,
+                          { key: item.day },
+                          h(
                             "div",
                             {
-                              key: entry.id,
-                              className: "dash-list-row flex items-center justify-between px-4 py-3 gap-2",
-                              style: {
-                                borderColor: "var(--divider)",
-                                borderInlineStart:
-                                  "4px solid " +
-                                  (tab === "expenses"
-                                    ? "var(--st-bad)"
-                                    : entry.includeInIncome === false
-                                      ? "var(--st-unknown)"
-                                      : "var(--st-complete)"),
-                              },
+                              className: "flex items-center justify-between px-4 py-2.5 border-b border-t",
+                              style: { background: "var(--divider)", borderColor: "var(--card-border)" },
                             },
                             h(
-                              "div",
-                              { className: "min-w-0" },
-                              h(
-                                "div",
-                                { className: "text-sm font-medium", style: { color: "var(--text-body)" } },
-                                tab === "expenses" ? entry.type : entry.customerName || "وارد",
-                                " ",
-                                tab === "income" &&
-                                  entry.includeInIncome === false &&
-                                  h(Badge, { bg: "var(--divider)", fg: "var(--text-muted)" }, "غير محتسب"),
-                              ),
-                              h(
-                                "div",
-                                { className: "text-xs mt-0.5", style: { color: "var(--text-muted)" } },
-                                formatDateTime(entry.date),
-                                " ",
-                                entry.projectId
-                                  ? "· " + (projects.find((project) => project.id === entry.projectId)?.customerName || "مشروع")
-                                  : "",
-                                " ",
-                                entry.description ? "· " + entry.description : "",
-                              ),
+                              "span",
+                              { className: "text-xs font-semibold", style: { color: "var(--text-body)" } },
+                              item.day === "unknown" ? "بدون تاريخ" : formatLongDate(item.day),
                             ),
                             h(
-                              "div",
-                              { className: "flex items-center gap-3 shrink-0" },
-                              h(
-                                "span",
+                              "span",
+                              {
+                                className: "text-xs font-semibold",
+                                style: { color: tab === "expenses" ? "var(--danger)" : "var(--success)" },
+                              },
+                              "إجمالي ",
+                              tab === "expenses" ? "المصاريف" : "الواردات",
+                              ": ",
+                              formatNumber(dayTotals.get(item.day) || 0),
+                            ),
+                          ),
+                          h(
+                            "div",
+                            { className: "flex flex-col divide-y", style: { borderColor: "var(--divider)" } },
+                            item.entries.map((entry) => {
+                              return h(
+                                "div",
                                 {
-                                  className: "font-semibold",
+                                  key: entry.id,
+                                  className: "dash-list-row flex items-center justify-between px-4 py-3 gap-2",
                                   style: {
-                                    color:
-                                      tab === "expenses"
-                                        ? "var(--danger)"
+                                    borderColor: "var(--divider)",
+                                    borderInlineStart:
+                                      "4px solid " +
+                                      (tab === "expenses"
+                                        ? "var(--st-bad)"
                                         : entry.includeInIncome === false
-                                          ? "var(--text-muted)"
-                                          : "var(--success)",
+                                          ? "var(--st-unknown)"
+                                          : "var(--st-complete)"),
                                   },
                                 },
-                                tab === "expenses" ? "−" : entry.includeInIncome === false ? "" : "+",
-                                formatNumber(entry.amount),
-                              ),
-                              entryToDelete === entry.id
-                                ? h(ConfirmInline, {
-                                    onConfirm: () => {
-                                      if (tab === "expenses") {
-                                        remove("expenses", entry.id);
-                                      } else {
-                                        deleteIncome(entry);
-                                      }
-                                      setEntryToDelete(null);
-                                    },
-                                    onCancel: () => setEntryToDelete(null),
-                                  })
-                                : h(
+                                h(
+                                  "div",
+                                  { className: "min-w-0" },
+                                  h(
                                     "div",
-                                    { className: "flex items-center gap-3" },
-                                    h(
-                                      "button",
-                                      {
-                                        onClick: () => (tab === "expenses" ? setEditingExpense(entry) : setEditingIncome(entry)),
-                                        className: "text-xs",
-                                        style: { color: "var(--accent)" },
-                                      },
-                                      "تعديل",
-                                    ),
-                                    h(
-                                      "button",
-                                      { onClick: () => setEntryToDelete(entry.id), style: { color: "var(--text-muted)" } },
-                                      h(Icon, { name: "trash", size: 14 }),
-                                    ),
+                                    { className: "text-sm font-medium", style: { color: "var(--text-body)" } },
+                                    tab === "expenses" ? entry.type : entry.customerName || "وارد",
+                                    " ",
+                                    tab === "income" &&
+                                      entry.includeInIncome === false &&
+                                      h(Badge, { bg: "var(--divider)", fg: "var(--text-muted)" }, "غير محتسب"),
                                   ),
-                            ),
-                          );
-                        }),
+                                  h(
+                                    "div",
+                                    { className: "text-xs mt-0.5", style: { color: "var(--text-muted)" } },
+                                    clockText(entry.date) || dayMonthYear(entry.date),
+                                    " ",
+                                    entry.projectId
+                                      ? "· " + (projects.find((project) => project.id === entry.projectId)?.customerName || "مشروع")
+                                      : "",
+                                    " ",
+                                    entry.description ? "· " + entry.description : "",
+                                  ),
+                                ),
+                                h(
+                                  "div",
+                                  { className: "flex items-center gap-3 shrink-0" },
+                                  h(
+                                    "span",
+                                    {
+                                      className: "font-semibold",
+                                      style: {
+                                        color:
+                                          tab === "expenses"
+                                            ? "var(--danger)"
+                                            : entry.includeInIncome === false
+                                              ? "var(--text-muted)"
+                                              : "var(--success)",
+                                      },
+                                    },
+                                    tab === "income" && entry.includeInIncome === false
+                                      ? formatNumber(entry.amount)
+                                      : signedNumber(tab === "income", entry.amount),
+                                  ),
+                                  entryToDelete === entry.id
+                                    ? h(ConfirmInline, {
+                                        onConfirm: () => {
+                                          if (tab === "expenses") {
+                                            remove("expenses", entry.id);
+                                          } else {
+                                            deleteIncome(entry);
+                                          }
+                                          setEntryToDelete(null);
+                                        },
+                                        onCancel: () => setEntryToDelete(null),
+                                      })
+                                    : h(
+                                        "div",
+                                        { className: "flex items-center gap-3" },
+                                        h(
+                                          "button",
+                                          {
+                                            onClick: () => (tab === "expenses" ? setEditingExpense(entry) : setEditingIncome(entry)),
+                                            className: "text-xs",
+                                            style: { color: "var(--accent)" },
+                                          },
+                                          "تعديل",
+                                        ),
+                                        h(
+                                          "button",
+                                          {
+                                            "aria-label": "حذف",
+                                            onClick: () => setEntryToDelete(entry.id),
+                                            style: { color: "var(--text-muted)" },
+                                          },
+                                          h(Icon, { name: "trash", size: 14 }),
+                                        ),
+                                      ),
+                                ),
+                              );
+                            }),
+                          ),
+                        ),
                       ),
                     ),
                   ),
+                  h(Pager, { pg: pager, unit: tab === "expenses" ? "مصروف" : "وارد" }),
                 ),
-              ),
-              h(Pager, { pg: pager, unit: tab === "expenses" ? "مصروف" : "وارد" }),
-            ),
+          ),
         creating &&
           tab === "expenses" &&
           h(
             Modal,
             { title: "مصروف جديد", icon: "trendDown", tone: "var(--st-bad)", form: true, onClose: () => setCreating(false) },
             h(ExpenseForm, {
+              types,
+              onAddType,
               onAdd: (expense) => {
                 upsert("expenses", expense);
                 setCreating(false);
@@ -383,6 +431,8 @@
             Modal,
             { title: "تعديل المصروف", icon: "trendDown", tone: "var(--st-bad)", form: true, onClose: () => setEditingExpense(null) },
             h(ExpenseForm, {
+              types,
+              onAddType,
               initialExpense: editingExpense,
               onAdd: (expense) => {
                 upsert("expenses", expense);

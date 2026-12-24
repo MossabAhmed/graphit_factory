@@ -8,13 +8,7 @@
 })(typeof globalThis !== "undefined" ? globalThis : window, function (money, invoiceNumber) {
   "use strict";
 
-  /* توحيد الهمزات والتاء المربوطة والأرقام العربية، فيطابق «احمد» «أحمد» و«١٢» «12». */
-  const norm = (v) =>
-    String(v == null ? "" : v)
-      .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660))
-      .replace(/[\u064B-\u0652\u0640]/g, "")
-      .replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي")
-      .toLowerCase().replace(/\s+/g, " ").trim();
+  const norm = money.searchKey;
 
   const build = ({ projects = [], customers = [], suppliers = [], workers = [], invoices = [], inventory = [] }) => {
     const out = [];
@@ -27,7 +21,7 @@
       add("project", x.id, x.customerName, ["مشروع", x.location, x.status, no].filter(Boolean).join(" · "), [x.location, no, x.phone], x.dateCreated);
     });
     invoices.forEach((x) =>
-      add("invoice", x.id, (x.supplierName || "فاتورة") + (x.invoiceNumber ? " #" + x.invoiceNumber : ""), ["فاتورة", x.type, x.date, Number(x.amount || 0).toLocaleString("en-US")].filter(Boolean).join(" · "), [x.invoiceNumber, x.description, x.date], x.date));
+      add("invoice", x.id, (x.supplierName || "فاتورة") + (x.invoiceNumber ? " #" + x.invoiceNumber : ""), ["فاتورة", x.type, String(x.date || "").slice(0, 10).split("-").reverse().join("/"), Number(x.amount || 0).toLocaleString("en-US")].filter(Boolean).join(" · "), [x.invoiceNumber, x.description, x.date], x.date));
     inventory.forEach((x) => add("inventory", x.id, x.name, "مخزون · " + Number(x.quantity || 0).toLocaleString("en-US") + " " + (x.unit || ""), []));
     return out;
   };

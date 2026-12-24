@@ -118,12 +118,7 @@
               h(FieldLabel, null, "اسم العامل", h("span", { className: "measure-hint" }, " (الذي كال العمل)")),
               h(TextInput, { value: workerName, onChange: (ev) => setWorkerName(ev.target.value), placeholder: "اسم العامل" }),
             ),
-            h(
-              "div",
-              null,
-              h(FieldLabel, null, "تاريخ الكيل"),
-              h(TextInput, { type: "date", value: date, onChange: (ev) => setDate(ev.target.value) }),
-            ),
+            h(formKit.When, { label: "التاريخ", value: date, onChange: (day) => setDate(day) }),
           ),
           h(
             "div",
@@ -238,7 +233,7 @@
                         { className: "measure-when font-normal flex items-center gap-1", style: { color: "var(--text-muted)" } },
                         h(Icon, { name: "calendar", size: 11 }),
                         " ",
-                        item.date,
+                        FD.dates.dayMonthYear(item.date),
                       ),
                     ),
                     measureToDelete === item.id

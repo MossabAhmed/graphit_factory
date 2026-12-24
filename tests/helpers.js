@@ -5,7 +5,7 @@ const root = path.join(__dirname, "..");
 const read = (f) => fs.readFileSync(path.join(root, f), "utf8");
 const list = (dir) => fs.readdirSync(path.join(root, dir)).filter((f) => f.endsWith(".js")).map((f) => dir + "/" + f);
 
-const DOMAIN = { money: "money", projects: "projects", suppliers: "suppliers", invoiceNumber: "invoice-number", backup: "backup", workers: "workers", company: "company", links: "links", merge: "merge", period: "period", attention: "attention", search: "search", importer: "importer", changes: "changes", dates: "dates", text: "text", lists: "lists", records: "records" };
+const DOMAIN = { money: "money", projects: "projects", suppliers: "suppliers", invoiceNumber: "invoice-number", backup: "backup", workers: "workers", company: "company", links: "links", merge: "merge", period: "period", attention: "attention", search: "search", types: "types", importer: "importer", changes: "changes", dates: "dates", text: "text", lists: "lists", records: "records" };
 const FD = Object.fromEntries(Object.entries(DOMAIN).map(([k, f]) => [k, require("../src/domain/" + f + ".js")]));
 
 /** يشغّل ملفًا من src ويرجع ما يقدّمه. group: FactoryParts أو FactoryPages أو FactoryApp. env: متغيرات المتصفح المطلوبة. */

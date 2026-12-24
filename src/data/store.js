@@ -36,6 +36,8 @@
         [data, setData] = useState(empty),
         dataRef = useRef(empty),
         ownWrites = useRef(new Map()),
+        /* اكتمل تحميل هذه الشركة مرة: فشل المزامنة بعدها يظهر تنبيهًا، ولا يغلق ما هو مفتوح */
+        loadedOrg = useRef(null),
         [viewer, setViewer] = useState(false),
         viewerRef = useRef(false),
         rememberOwnWrite = (collection, record) => {
@@ -118,7 +120,7 @@
               return;
             }
             loading = true;
-            setDataLoaded(false);
+            if (loadedOrg.current !== organizationId) setDataLoaded(false);
             do {
               reloadNeeded = false;
               try {
@@ -131,12 +133,13 @@
                   }
                 });
                 commit(byCollection);
+                loadedOrg.current = organizationId;
                 setLoadError("");
                 setDataLoaded(true);
                 setReady(true);
               } catch (error) {
                 if (!stopped) {
-                  setLoadError(error.message || String(error));
+                  setLoadError(errorText(error));
                   setReady(true);
                 }
                 break;
@@ -212,10 +215,12 @@
             }
           };
         document.addEventListener("visibilitychange", onVisibility);
+        window.addEventListener("online", loadCloud);
         loadCloud();
         return () => {
           stopped = true;
           document.removeEventListener("visibilitychange", onVisibility);
+          window.removeEventListener("online", loadCloud);
           supabase.removeChannel(channel);
         };
       }, [organizationId, reloadCount]);
@@ -430,6 +435,17 @@
             return { rows: [], total: 0, error: error.message || String(error) };
           }
         },
+        /** يمسح سجل التغييرات الأقدم من before (أو كله). الدالة في قاعدة البيانات، وتسجّل المسح نفسه سطرًا واحدًا. */
+        clearChanges: async (before) => {
+          if (!supabase || !organizationId) return { error: "السجل يعمل مع السحابة فقط" };
+          try {
+            const { data, error } = await supabase.rpc("clear_record_changes", { p_before: before || null });
+            if (!error) return { count: Number(data || 0) };
+            return { error: errorText(error), missing: error.code === "PGRST202" || error.code === "42883" };
+          } catch (error) {
+            return { error: errorText(error) };
+          }
+        },
         dataLoaded,
         usingLocal,
         data,
@@ -448,6 +464,10 @@
           /* تُستعاد هوية الشركة من النسخة فقط إن لم تكن محددة حاليًا، فلا تستبدل نسخةٌ قديمة شعارًا أحدث. */
           if (backup.company && typeof backup.company === "object" && !FD.company.findRecord(data.meta)) {
             plan.changes.push({ collection: "meta", record: FD.company.companyRecord(backup.company) });
+            plan.added++;
+          }
+          if (backup.types && typeof backup.types === "object" && !FD.types.findRecord(data.meta)) {
+            plan.changes.push({ collection: "meta", record: { ...backup.types, id: FD.types.TYPES_ID } });
             plan.added++;
           }
           if (!plan.changes.length) return { added: 0, updated: 0, unchanged: plan.unchanged, chunks: 0 };

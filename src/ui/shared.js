@@ -7,7 +7,7 @@
     const h = React.createElement;
     const { statusKey } = FD.lists;
     const { formatNumber } = FD.text;
-    const { monthLabel, shiftMonth } = FD.dates;
+    const { monthLabel, shiftMonth, formatDateTime, today } = FD.dates;
 
     /* opts.action = { label, run } يضيف زرًا للإشعار (مثل «تراجع»). العرض في src/ui/feedback.js */
     function toast(message, type = "error", opts) {
@@ -325,8 +325,132 @@
       return h("label", { className: "fk-label-old text-xs mb-1 block" }, children);
     }
 
+    /* حقل التاريخ الوحيد في الموقع. المتصفح يعرض حقله بصيغة جهاز المستخدم (12/24/2026 مثلًا)، لذلك يُخفى نصه
+       وتُعرض فوقه الصيغة الموحدة، ويبقى الحقل الأصلي هو الذي يستقبل النقر والكتابة ولوحة التاريخ.
+       type: date أو datetime-local أو month. المتصفح الذي لا يدعم النوع يعرض الحقل العادي. */
+    const supportsType = (type) => {
+      try {
+        const probe = document.createElement("input");
+        probe.setAttribute("type", type);
+        return probe.type === type;
+      } catch {
+        return false;
+      }
+    };
+
+    function DateInput({ type = "date", value, onChange, className = "", ...rest }) {
+      const [typing, setTyping] = useState(false),
+        native = useRef(null),
+        text = !value ? "" : type === "month" ? monthLabel(value) : formatDateTime(value),
+        input = { ...rest, type, value: value || "", onChange };
+      if (!supportsType(type)) return h("input", { ...input, className: "fk-in text-sm " + className });
+      return h(
+        "span",
+        { className: "dt-box " + className + (typing ? " is-typing" : "") },
+        h(
+          "span",
+          { className: "dt-text" + (text ? "" : " is-empty"), "aria-hidden": "true" },
+          text || (type === "month" ? "كل الأشهر" : "يوم/شهر/سنة"),
+        ),
+        h(Icon, { name: "calendar", size: 16 }),
+        h("input", {
+          ...input,
+          ref: native,
+          className: "fk-in text-sm dt-native",
+          onClick: () => {
+            try {
+              native.current.showPicker();
+            } catch {}
+          },
+          /* الكتابة من لوحة المفاتيح تُظهر الحقل الأصلي حتى يرى المستخدم ما يكتبه */
+          onKeyDown: (ev) => {
+            if (/^\d$/.test(ev.key)) setTyping(true);
+          },
+          onBlur: () => setTyping(false),
+        }),
+      );
+    }
+
+    /** اختصارا «اليوم» و«أمس». يرافقان كل حقل يوم. set يستقبل YYYY-MM-DD. */
+    function DayButtons({ value, set }) {
+      const day = String(value || "").slice(0, 10),
+        now = today();
+      return h(
+        "span",
+        { className: "fk-days" },
+        [
+          [now, "اليوم"],
+          [FD.period.addDays(now, -1), "أمس"],
+        ].map(([date, label]) =>
+          h("button", { key: label, type: "button", "aria-pressed": day === date, onClick: () => set(date) }, label),
+        ),
+      );
+    }
+
+    /**
+     * التبويبات: الشكل الوحيد لتقسيم نافذة أو قسم. المفتوح يُميَّز بالخلفية والخط واللون معًا، لا باللون وحده.
+     * tabs: [{ key, label, icon, count }]. العدد صفر لا يظهر. الأسهم تنقل بين التبويبات.
+     */
+    function Tabs({ tabs, value, onChange, label }) {
+      const list = useRef(null);
+      const onKey = (ev) => {
+        const step = ev.key === "ArrowLeft" ? 1 : ev.key === "ArrowRight" ? -1 : 0;
+        if (!step) return;
+        ev.preventDefault();
+        const next = (tabs.findIndex((item) => item.key === value) + step + tabs.length) % tabs.length;
+        onChange(tabs[next].key);
+        if (list.current) list.current.children[next].focus();
+      };
+      return h(
+        "div",
+        { className: "tabs", role: "tablist", "aria-label": label, "data-n": tabs.length, ref: list, onKeyDown: onKey },
+        tabs.map((item) =>
+          h(
+            "button",
+            {
+              key: item.key,
+              type: "button",
+              role: "tab",
+              "aria-selected": value === item.key,
+              tabIndex: value === item.key ? 0 : -1,
+              onClick: () => onChange(item.key),
+            },
+            item.icon && h(Icon, { name: item.icon, size: 17 }),
+            h("span", { className: "tabs-label" }, item.label),
+            item.count > 0 && h("span", { className: "tabs-count" }, item.count),
+          ),
+        ),
+      );
+    }
+
+    /** سطر أرقام مختصر أعلى قائمة، بدل بطاقات كبيرة. items: [{ label, value, tone }]. */
+    const SumLine = ({ items }) =>
+      h(
+        "div",
+        { className: "sum-line" },
+        items
+          .filter(Boolean)
+          .map((item) =>
+            h(
+              "div",
+              { key: item.label, className: item.tone ? "is-" + item.tone : "" },
+              h("span", null, item.label),
+              h("b", null, item.value),
+              item.sub && h("small", null, item.sub),
+            ),
+          ),
+      );
+
     function TextInput(props) {
       const { className, type, min, ...rest } = props;
+      if (type === "month" || type === "datetime-local") return h(DateInput, { ...rest, type, className });
+      if (type === "date")
+        return h(
+          "span",
+          { className: "dt-field " + (className || "") },
+          h(DateInput, { ...rest, type }),
+          h(DayButtons, { value: rest.value, set: (day) => rest.onChange({ target: { value: day } }) }),
+        );
       return h("input", {
         ...rest,
         type,
@@ -442,6 +566,10 @@
       useLock,
       focusIn,
       FieldLabel,
+      DateInput,
+      DayButtons,
+      Tabs,
+      SumLine,
       TextInput,
       SelectInput,
       PrimaryButton,

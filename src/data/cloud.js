@@ -4,7 +4,7 @@
   "use strict";
   window.FactoryParts = window.FactoryParts || {};
   window.FactoryParts.cloud = ({ React, FD }) => {
-    const { useState, useEffect } = React;
+    const { useState, useEffect, useRef } = React;
 
     const { SYNCED_COLLECTIONS } = FD.lists;
 
@@ -147,33 +147,53 @@
 
     /* التحقق من النسخة الاحتياطية في src/domain/backup.js؛ تُرجع أول خطأ أو نصًا فارغًا. */
 
+    /* الشركة تُطلب مرة واحدة لكل مستخدم. المكتبة تعيد إعلان الدخول عند كل رجوع إلى الصفحة وعند تجديد الجلسة؛
+       لو طُلبت حينها والإنترنت مقطوع لاختفى الموقع بما كُتب فيه. */
     function useAuth() {
       const [session, setSession] = useState(null),
         [organization, setOrganization] = useState(null),
         [loading, setLoading] = useState(cloudReady),
         [error, setError] = useState(""),
+        loadedUser = useRef(null),
+        pendingUser = useRef(null),
         loadOrganization = async (nextSession) => {
           if (!nextSession) {
+            loadedUser.current = pendingUser.current = null;
             setSession(null);
             setOrganization(null);
+            setError("");
             setLoading(false);
             return;
           }
+          const user = nextSession.user.id || nextSession.user.email;
           setSession(nextSession);
+          if (loadedUser.current === user || pendingUser.current === user) return;
+          pendingUser.current = user;
           const name = nextSession.user.user_metadata?.organization_name || FD.company.DEFAULT_NAME,
-            code = nextSession.user.user_metadata?.organization_code || "",
-            { data, error } = await supabase.rpc("get_or_create_my_organization", { p_name: name, p_code: code });
-          if (error) {
-            setError(error.message);
-          } else {
-            setOrganization(Array.isArray(data) ? data[0] : data);
+            code = nextSession.user.user_metadata?.organization_code || "";
+          let result;
+          try {
+            result = await supabase.rpc("get_or_create_my_organization", { p_name: name, p_code: code });
+          } catch (failure) {
+            result = { error: failure };
+          }
+          /* خرج المستخدم أو تبدّل أثناء الانتظار */
+          if (pendingUser.current !== user) return;
+          pendingUser.current = null;
+          if (result.error) setError(errorText(result.error));
+          else {
+            loadedUser.current = user;
+            setOrganization(Array.isArray(result.data) ? result.data[0] : result.data);
+            setError("");
           }
           setLoading(false);
         };
       useEffect(() => {
         if (!cloudReady) return;
         supabase.auth.getSession().then(({ data }) => loadOrganization(data.session));
-        const { data } = supabase.auth.onAuthStateChange((eventName, nextSession) => loadOrganization(nextSession));
+        const { data } = supabase.auth.onAuthStateChange((eventName, nextSession) => {
+          loadOrganization(nextSession);
+        });
         return () => data.subscription.unsubscribe();
       }, []);
       return {
@@ -181,6 +201,7 @@
         organization,
         loading,
         error,
+        retry: () => loadOrganization(session),
         signIn: (email, password) => supabase.auth.signInWithPassword({ email, password }),
         signOut: () => supabase.auth.signOut(),
       };

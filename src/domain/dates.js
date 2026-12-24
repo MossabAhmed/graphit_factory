@@ -23,7 +23,7 @@
     return `${part("year")}-${part("month")}-${part("day")}`;
   };
 
-  const now = () => {
+  const now = (at = new Date()) => {
     const parts = new Intl.DateTimeFormat("en-GB", {
         timeZone: TIME_ZONE,
         year: "numeric",
@@ -32,7 +32,7 @@
         hour: "2-digit",
         minute: "2-digit",
         hourCycle: "h23",
-      }).formatToParts(new Date()),
+      }).formatToParts(at),
       part = (type) => {
         return parts.find((item) => item.type === type)?.value || "00";
       };
@@ -51,18 +51,43 @@
         : new Date(text);
   };
 
-  const formatDateTime = (value) => {
-    if (!value) return "";
-    const date = parseLocalDate(toLocalDateTime(value));
-    return Number.isNaN(date.getTime())
-      ? value
-      : date.toLocaleString("ar-LY", { dateStyle: "medium", timeStyle: "short", timeZone: TIME_ZONE });
+  /* صيغة العرض الوحيدة في الموقع والمطبوعات: 24/12/2026، ومع الوقت 24/12/2026 10:30 ص. لا تكتب صيغة أخرى في أي ملف. */
+  const dayMonthYear = (value) => {
+    const [year, month, day] = String(value || "")
+      .slice(0, 10)
+      .split("-");
+    return day ? `${day}/${month}/${year}` : "";
   };
 
+  /** الوقت بنظام 12 ساعة من نص فيه ساعة، أو نص فارغ. */
+  const clockText = (value) => {
+    const match = String(value || "").match(/T(\d{2}):(\d{2})/);
+    return match ? `${Number(match[1]) % 12 || 12}:${match[2]} ${Number(match[1]) < 12 ? "ص" : "م"}` : "";
+  };
+
+  /** التاريخ مع الوقت إن كان مسجّلًا. */
+  const formatDateTime = (value) => [dayMonthYear(value) || String(value || ""), clockText(value)].filter(Boolean).join(" ");
+
+  /** لحظة مطلقة من قاعدة البيانات (ISO) ← نص محلي بتوقيت طرابلس YYYY-MM-DDTHH:MM. */
+  const localStamp = (iso) => now(new Date(iso));
+
+  /** اليوم باسمه: الخميس 24/12/2026. */
   const formatLongDate = (value) => {
-    if (!value) return "بدون تاريخ";
-    const date = parseLocalDate(toLocalDateTime(value));
-    return Number.isNaN(date.getTime()) ? value.slice(0, 10) : date.toLocaleDateString("ar-LY", { dateStyle: "full", timeZone: TIME_ZONE });
+    if (!dayMonthYear(value)) return "بدون تاريخ";
+    const date = parseLocalDate(String(value).slice(0, 10));
+    return Number.isNaN(date.getTime())
+      ? dayMonthYear(value)
+      : date.toLocaleDateString("ar-LY", { weekday: "long", timeZone: TIME_ZONE }) + " " + dayMonthYear(value);
+  };
+
+  /** خلية تاريخ حقيقية في Excel: تُعرض بالصيغة نفسها وتبقى قابلة للفرز والتصفية. */
+  const excelDate = (value) => {
+    const text = String(value || "");
+    if (!/^\d{4}-\d{2}-\d{2}/.test(text)) return text;
+    const [year, month, day] = text.slice(0, 10).split("-").map(Number),
+      clock = text.match(/T(\d{2}):(\d{2})/);
+    const serial = Date.UTC(year, month - 1, day) / 86400000 + 25569 + (clock ? (Number(clock[1]) * 60 + Number(clock[2])) / 1440 : 0);
+    return { t: "n", v: serial, z: clock ? "dd/mm/yyyy hh:mm" : "dd/mm/yyyy" };
   };
 
   function monthLabel(month) {
@@ -79,13 +104,6 @@
     const date = new Date(Date.UTC(year, monthNumber - 1 + delta, 1));
     return date.getUTCFullYear() + "-" + String(date.getUTCMonth() + 1).padStart(2, "0");
   }
-
-  const dayMonthYear = (value) => {
-    const [year, month, day] = String(value || "")
-      .slice(0, 10)
-      .split("-");
-    return day ? `${day}/${month}/${year}` : "";
-  };
 
   const compareEntriesByDate = (left, right) => {
     const leftDate = String(left.date || ""),
@@ -108,6 +126,9 @@
     monthLabel,
     shiftMonth,
     dayMonthYear,
+    clockText,
+    localStamp,
+    excelDate,
     compareEntriesByDate,
   };
 });

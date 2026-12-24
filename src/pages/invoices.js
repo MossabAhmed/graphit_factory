@@ -10,33 +10,38 @@
     Icon,
     InvoiceForm,
     Modal,
+    MonthNav,
     PageHead,
     Pager,
     PrimaryButton,
     StatCard,
+    Tabs,
     TextInput,
+    TypeBars,
     useOpenRequest,
     usePaged,
   }) => {
     const { useState, useMemo } = React;
     const h = React.createElement;
-    const { round3, monthKey, normalizeName } = FD.money;
-    const { today, monthLabel } = FD.dates;
-    const { formatNumber } = FD.text;
+    const { round3, monthKey, normalizeName, searchKey } = FD.money;
+    const { today, monthLabel, dayMonthYear } = FD.dates;
+    const { formatNumber, signedNumber } = FD.text;
     const { paidInvoicesForMonth, supplierStatement } = FD.suppliers;
     const { withTransaction } = FD.records;
-    const { INVOICE_TYPES } = FD.lists;
 
-    function InvoicesPage({ invoices, projects, suppliers, transact, remove, openReq, onOpened }) {
+    function InvoicesPage({ types, onAddType, typeRecord, invoices, projects, suppliers, transact, remove, openReq, onOpened }) {
       const [creating, setCreating] = useState(false),
         [editing, setEditing] = useState(null),
         [type, setType] = useState("الكل"),
         [supplierQuery, setSupplierQuery] = useState(""),
         [numberQuery, setNumberQuery] = useState(""),
         [month, setMonth] = useState(""),
+        [view, setView] = useState("all"),
+        [sumMonth, setSumMonth] = useState(() => monthKey(today())),
+        [detailTab, setDetailTab] = useState("info"),
         [invoiceToDelete, setInvoiceToDelete] = useState(null),
         [openId, setOpenId] = useState(null),
-        supplierNeedle = normalizeName(supplierQuery),
+        supplierNeedle = searchKey(supplierQuery),
         _opened = useOpenRequest(openReq, ["invoice"], setOpenId, onOpened),
         colorMap = FD.suppliers.supplierColorMap(invoices),
         supplierColor = (name) => {
@@ -53,28 +58,35 @@
             (left, right) => FD.suppliers.supplierColorIndex(left, colorMap) - FD.suppliers.supplierColorIndex(right, colorMap),
           );
         })(),
-        numberNeedle = normalizeName(numberQuery),
-        filtered = invoices.filter((invoice) => {
-          const matchesType = type === "الكل" || invoice.type === type,
-            matchesMonth = !month || monthKey(invoice.date) === month,
-            matchesSupplier = !supplierNeedle || normalizeName(invoice.supplierName).includes(supplierNeedle),
-            matchesNumber = !numberNeedle || normalizeName(invoice.invoiceNumber).includes(numberNeedle);
-          return matchesType && matchesMonth && matchesSupplier && matchesNumber;
-        }),
-        filteredTotal = filtered.reduce((sum, item) => round3(sum + Number(item.amount || 0)), 0),
-        sorted = [...filtered].sort(
-          (left, right) => (right.date || "").localeCompare(left.date || "") || String(right.id).localeCompare(String(left.id)),
-        ),
-        pager = usePaged(sorted, 12, [type, supplierQuery, numberQuery, month].join("|")),
+        numberNeedle = searchKey(numberQuery),
         /* المتبقي لكل فاتورة آجلة من كشوف حساب الموردين */
         debtRows = useMemo(() => {
           const byInvoice = new Map();
           suppliers.forEach((supplier) => supplierStatement(supplier, invoices).rows.forEach((row) => byInvoice.set(row.invoice.id, row)));
           return byInvoice;
         }, [suppliers, invoices]),
-        statMonth = month || monthKey(today()),
+        filtered = invoices.filter((invoice) => {
+          const matchesType = type === "الكل" || invoice.type === type,
+            matchesMonth = !month || monthKey(invoice.date) === month,
+            matchesSupplier = !supplierNeedle || searchKey(invoice.supplierName).includes(supplierNeedle),
+            matchesNumber = !numberNeedle || searchKey(invoice.invoiceNumber).includes(numberNeedle);
+          return (
+            (view !== "open" || (debtRows.get(invoice.id) || {}).remaining > 0) &&
+            matchesType &&
+            matchesMonth &&
+            matchesSupplier &&
+            matchesNumber
+          );
+        }),
+        filteredTotal = filtered.reduce((sum, item) => round3(sum + Number(item.amount || 0)), 0),
+        sorted = [...filtered].sort(
+          (left, right) => (right.date || "").localeCompare(left.date || "") || String(right.id).localeCompare(String(left.id)),
+        ),
+        pager = usePaged(sorted, 12, [view, type, supplierQuery, numberQuery, month].join("|")),
+        statMonth = sumMonth,
         monthInvoices = invoices.filter((invoice) => monthKey(invoice.date) === statMonth),
         monthTotal = monthInvoices.reduce((sum, item) => round3(sum + Number(item.amount || 0)), 0),
+        byType = FD.types.totals("invoices", typeRecord, monthInvoices),
         monthDebtCount = monthInvoices.filter((item) => item.debtTransactionId).length,
         debtLeft = [...debtRows.values()].reduce((sum, item) => round3(sum + Number(item.remaining || 0)), 0),
         debtOpen = [...debtRows.values()].filter((item) => item.remaining > 0).length,
@@ -119,7 +131,7 @@
                   "» بنفس الرقم #" +
                   next.invoiceNumber +
                   " بتاريخ " +
-                  (dup.date || "") +
+                  dayMonthYear(dup.date) +
                   " وبمبلغ " +
                   formatNumber(dup.amount) +
                   ".\nهل تريد حفظ هذه الفاتورة رغم ذلك؟",
@@ -174,178 +186,205 @@
           { title: "الفواتير", sub: "مواد خام، مواد بناء، كهرباء وغيرها — مع تفاصيل البنود" },
           h(PrimaryButton, { onClick: () => setCreating(true) }, h(Icon, { name: "plus", size: 16 }), " فاتورة جديدة"),
         ),
-        h(
-          "div",
-          { className: "stat-grid cols-4" },
-          h(StatCard, {
-            icon: "receipt",
-            label: "فواتير " + monthLabel(statMonth),
-            value: formatNumber(monthTotal),
-            sub: monthInvoices.length + " فاتورة",
-            accent: "var(--accent)",
-          }),
-          h(StatCard, {
-            icon: "alert",
-            label: "الفواتير الآجلة",
-            value: formatNumber(debtLeft),
-            sub: debtOpen ? debtOpen + " فاتورة غير مسددة" : "كل الفواتير الآجلة مسددة",
-            accent: "var(--danger)",
-          }),
-          h(StatCard, {
-            icon: "check",
-            label: "الفواتير المدفوعة",
-            value: formatNumber(paidThisMonth),
-            sub: "نقدية + سداد الموردين هذا الشهر",
-            accent: "var(--success)",
-          }),
-          h(StatCard, {
-            icon: "barChart",
-            label: "عدد الفواتير",
-            value: monthInvoices.length,
-            sub: monthInvoices.length - monthDebtCount + " نقدية · " + monthDebtCount + " آجلة",
-            accent: "var(--progress-fg)",
-          }),
-        ),
-        h(
-          "div",
-          { className: "flex items-center gap-3 flex-wrap" },
+        h(Tabs, {
+          label: "أقسام الفواتير",
+          value: view,
+          onChange: setView,
+          tabs: [
+            { key: "all", label: "كل الفواتير", icon: "receipt", count: invoices.length },
+            { key: "open", label: "غير المسددة", icon: "alert", count: debtOpen },
+            { key: "sum", label: "الملخص", icon: "barChart" },
+          ],
+        }),
+        view === "sum" &&
           h(
-            "div",
-            { className: "flex gap-1.5 flex-wrap" },
-            ["الكل", ...INVOICE_TYPES].map((item) =>
-              h(
-                "button",
-                {
-                  key: item,
-                  onClick: () => setType(item),
-                  className: "text-xs px-3 py-2 rounded-lg border transition",
-                  style:
-                    type === item
-                      ? { background: "var(--accent)", borderColor: "var(--accent)", color: "white" }
-                      : { background: "var(--card-bg)", borderColor: "var(--card-border)", color: "var(--text-body)" },
-                },
-                item,
-              ),
-            ),
-          ),
-          h(
-            "div",
-            { className: "relative min-w-[180px] flex-1" },
+            React.Fragment,
+            null,
+            h(MonthNav, { value: statMonth, onChange: setSumMonth }),
             h(
-              "span",
-              { className: "absolute right-3 top-1/2 -translate-y-1/2", style: { color: "var(--text-muted)" } },
-              h(Icon, { name: "search", size: 15 }),
+              "div",
+              { className: "stat-grid cols-4" },
+              h(StatCard, {
+                icon: "receipt",
+                label: "فواتير " + monthLabel(statMonth),
+                value: formatNumber(monthTotal),
+                sub: monthInvoices.length + " فاتورة",
+                accent: "var(--accent)",
+              }),
+              h(StatCard, {
+                icon: "alert",
+                label: "الفواتير الآجلة",
+                value: formatNumber(debtLeft),
+                sub: debtOpen ? debtOpen + " فاتورة غير مسددة" : "كل الفواتير الآجلة مسددة",
+                accent: "var(--danger)",
+              }),
+              h(StatCard, {
+                icon: "check",
+                label: "الفواتير المدفوعة",
+                value: formatNumber(paidThisMonth),
+                sub: "نقدية + سداد الموردين في الشهر",
+                accent: "var(--success)",
+              }),
+              h(StatCard, {
+                icon: "barChart",
+                label: "عدد الفواتير",
+                value: monthInvoices.length,
+                sub: monthInvoices.length - monthDebtCount + " نقدية · " + monthDebtCount + " آجلة",
+                accent: "var(--progress-fg)",
+              }),
             ),
-            h(TextInput, {
-              value: supplierQuery,
-              onChange: (ev) => setSupplierQuery(ev.target.value),
-              placeholder: "بحث باسم المورد...",
-              className: "pr-9",
-            }),
-          ),
-          h(
-            "div",
-            { className: "relative min-w-[150px] flex-1" },
-            h("span", { className: "absolute right-3 top-1/2 -translate-y-1/2", style: { color: "var(--text-muted)" } }, "#"),
-            h(TextInput, {
-              value: numberQuery,
-              onChange: (ev) => setNumberQuery(ev.target.value),
-              placeholder: "بحث برقم الفاتورة...",
-              className: "pr-8",
-            }),
-          ),
-          h(
-            "div",
-            { className: "min-w-[150px] flex-1" },
-            h(TextInput, {
-              type: "month",
-              value: month,
-              onChange: (ev) => setMonth(ev.target.value),
-              "aria-label": "فلترة الفواتير حسب الشهر",
-            }),
-          ),
-          h(
-            "div",
-            { className: "mr-auto rounded-lg px-4 py-2 text-sm", style: { background: "var(--divider)" } },
-            h("span", { className: "ml-1", style: { color: "var(--text-muted)" } }, "الإجمالي:"),
-            h("span", { className: "font-bold", style: { color: "var(--text-strong)" } }, formatNumber(filteredTotal)),
-          ),
-        ),
-        supplierNames.length > 1 &&
-          h(
-            "div",
-            { className: "sup-legend", role: "group", "aria-label": "ألوان الموردين" },
-            supplierNames.map((name) =>
-              h(
-                "button",
-                {
-                  key: name,
-                  type: "button",
-                  className: "sup-chip" + (normalizeName(name) === supplierNeedle ? " is-active" : ""),
-                  style: { "--sup": supplierColor(name) },
-                  title: "عرض فواتير هذا المورد فقط",
-                  onClick: () => setSupplierQuery(normalizeName(name) === supplierNeedle ? "" : name),
-                },
-                h("i", null),
-                name,
-              ),
+            h(
+              "div",
+              { className: "ui-card rounded-2xl border p-4", style: { background: "var(--card-bg)", borderColor: "var(--card-border)" } },
+              h("h3", { className: "font-semibold text-sm mb-3", style: { color: "var(--text-body)" } }, "حسب النوع"),
+              byType.length ? h(TypeBars, { rows: byType }) : h(EmptyState, { icon: "receipt", title: "لا توجد فواتير في هذا الشهر" }),
             ),
           ),
-        sorted.length === 0
-          ? h(EmptyState, { icon: "receipt", title: "لا توجد فواتير", sub: "أضف أول فاتورة لتبدأ" })
-          : h(
-              React.Fragment,
-              null,
+        view !== "sum" &&
+          h(
+            React.Fragment,
+            null,
+            h(
+              "div",
+              { className: "flex items-center gap-3 flex-wrap" },
               h(
                 "div",
-                { ref: pager.anchor, className: "list-grid" },
-                pager.items.map((item) => {
-                  const pill = payPill(item),
-                    project = item.projectId ? projects.find((project) => project.id === item.projectId)?.customerName || "" : "";
-                  return h(
+                { className: "flex gap-1.5 flex-wrap" },
+                ["الكل", ...types].map((item) =>
+                  h(
                     "button",
                     {
-                      key: item.id,
-                      type: "button",
-                      className: "item-card",
-                      style: { "--edge": supplierColor(item.supplierName) },
-                      onClick: () => setOpenId(item.id),
+                      key: item,
+                      onClick: () => setType(item),
+                      className: "text-xs px-3 py-2 rounded-lg border transition",
+                      style:
+                        type === item
+                          ? { background: "var(--accent)", borderColor: "var(--accent)", color: "white" }
+                          : { background: "var(--card-bg)", borderColor: "var(--card-border)", color: "var(--text-body)" },
                     },
-                    h(
-                      "div",
-                      { className: "item-card-top" },
-                      h(
-                        "div",
-                        { className: "min-w-0" },
-                        h("div", { className: "item-card-title" }, item.supplierName || "بدون اسم مورّد"),
-                        h(
-                          "div",
-                          { className: "item-card-sub mt-1" },
-                          h(Icon, { name: "calendar", size: 12 }),
-                          item.date,
-                          item.invoiceNumber ? " · #" + item.invoiceNumber : "",
-                        ),
-                      ),
-                      h("span", { className: "pill pill-warn" }, item.type),
-                    ),
-                    h("div", { className: "item-card-amount" }, formatNumber(item.amount)),
-                    h(
-                      "div",
-                      { className: "item-card-foot" },
-                      h("span", { className: "pill " + pill.cls }, pill.text),
-                      h(
-                        "span",
-                        { className: "truncate" },
-                        project ? project : "",
-                        project && (item.items || []).length ? " · " : "",
-                        (item.items || []).length ? item.items.length + " بند" : "",
-                      ),
-                    ),
-                  );
+                    item,
+                  ),
+                ),
+              ),
+              h(
+                "div",
+                { className: "relative min-w-[180px] flex-1" },
+                h(
+                  "span",
+                  { className: "absolute right-3 top-1/2 -translate-y-1/2", style: { color: "var(--text-muted)" } },
+                  h(Icon, { name: "search", size: 15 }),
+                ),
+                h(TextInput, {
+                  value: supplierQuery,
+                  onChange: (ev) => setSupplierQuery(ev.target.value),
+                  placeholder: "بحث باسم المورد...",
+                  className: "pr-9",
                 }),
               ),
-              h(Pager, { pg: pager, unit: "فاتورة" }),
+              h(
+                "div",
+                { className: "relative min-w-[150px] flex-1" },
+                h("span", { className: "absolute right-3 top-1/2 -translate-y-1/2", style: { color: "var(--text-muted)" } }, "#"),
+                h(TextInput, {
+                  value: numberQuery,
+                  onChange: (ev) => setNumberQuery(ev.target.value),
+                  placeholder: "بحث برقم الفاتورة...",
+                  className: "pr-8",
+                }),
+              ),
+              h(
+                "div",
+                { className: "min-w-[150px] flex-1" },
+                h(TextInput, {
+                  type: "month",
+                  value: month,
+                  onChange: (ev) => setMonth(ev.target.value),
+                  "aria-label": "فلترة الفواتير حسب الشهر",
+                }),
+              ),
+              h(
+                "div",
+                { className: "mr-auto rounded-lg px-4 py-2 text-sm", style: { background: "var(--divider)" } },
+                h("span", { className: "ml-1", style: { color: "var(--text-muted)" } }, "الإجمالي:"),
+                h("span", { className: "font-bold", style: { color: "var(--text-strong)" } }, formatNumber(filteredTotal)),
+              ),
             ),
+            supplierNames.length > 1 &&
+              h(
+                "div",
+                { className: "sup-legend", role: "group", "aria-label": "ألوان الموردين" },
+                supplierNames.map((name) =>
+                  h(
+                    "button",
+                    {
+                      key: name,
+                      type: "button",
+                      className: "sup-chip" + (searchKey(name) === supplierNeedle ? " is-active" : ""),
+                      style: { "--sup": supplierColor(name) },
+                      title: "عرض فواتير هذا المورد فقط",
+                      onClick: () => setSupplierQuery(searchKey(name) === supplierNeedle ? "" : name),
+                    },
+                    h("i", null),
+                    name,
+                  ),
+                ),
+              ),
+            sorted.length === 0
+              ? h(EmptyState, { icon: "receipt", title: "لا توجد فواتير", sub: "أضف أول فاتورة لتبدأ" })
+              : h(
+                  React.Fragment,
+                  null,
+                  h(
+                    "div",
+                    { ref: pager.anchor, className: "list-grid" },
+                    pager.items.map((item) => {
+                      const pill = payPill(item),
+                        project = item.projectId ? projects.find((project) => project.id === item.projectId)?.customerName || "" : "";
+                      return h(
+                        "button",
+                        {
+                          key: item.id,
+                          type: "button",
+                          className: "item-card",
+                          style: { "--edge": supplierColor(item.supplierName) },
+                          onClick: () => (setDetailTab("info"), setOpenId(item.id)),
+                        },
+                        h(
+                          "div",
+                          { className: "item-card-top" },
+                          h(
+                            "div",
+                            { className: "min-w-0" },
+                            h("div", { className: "item-card-title" }, item.supplierName || "بدون اسم مورّد"),
+                            h(
+                              "div",
+                              { className: "item-card-sub mt-1" },
+                              h(Icon, { name: "calendar", size: 12 }),
+                              dayMonthYear(item.date),
+                              item.invoiceNumber ? " · #" + item.invoiceNumber : "",
+                            ),
+                          ),
+                          h("span", { className: "pill pill-warn" }, item.type),
+                        ),
+                        h("div", { className: "item-card-amount" }, formatNumber(item.amount)),
+                        h(
+                          "div",
+                          { className: "item-card-foot" },
+                          h("span", { className: "pill " + pill.cls }, pill.text),
+                          h(
+                            "span",
+                            { className: "truncate" },
+                            project ? project : "",
+                            project && (item.items || []).length ? " · " : "",
+                            (item.items || []).length ? item.items.length + " بند" : "",
+                          ),
+                        ),
+                      );
+                    }),
+                  ),
+                  h(Pager, { pg: pager, unit: "فاتورة" }),
+                ),
+          ),
         detail &&
           (() => {
             const invoice = detail,
@@ -387,34 +426,50 @@
                   ),
                   h("div", { className: "item-card-amount" }, formatNumber(invoice.amount)),
                 ),
-                h(
-                  "div",
-                  null,
-                  info("النوع", invoice.type),
-                  info("التاريخ", invoice.date),
-                  info("رقم الفاتورة", invoice.invoiceNumber ? "#" + invoice.invoiceNumber : ""),
-                  info("المشروع", project),
-                  row ? info("المسدد", formatNumber(row.paid)) : null,
-                  row ? info("المتبقي", formatNumber(row.remaining)) : null,
-                ),
-                invoice.description && h("div", { className: "text-xs", style: { color: "var(--text-muted)" } }, invoice.description),
-                Number(invoice.discountAmount || 0) > 0 &&
-                  h(
-                    "div",
-                    {
-                      className: "rounded-lg px-3 py-2 text-xs flex flex-wrap gap-x-4 gap-y-1",
-                      style: { background: "var(--divider)", color: "var(--text-body)" },
-                    },
-                    h(
-                      "span",
-                      null,
-                      "الإجمالي قبل الخصم: ",
-                      formatNumber(invoice.grossAmount ?? Number(invoice.amount || 0) + Number(invoice.discountAmount || 0)),
-                    ),
-                    h("span", { style: { color: "var(--warning)" } }, "الخصم: −", formatNumber(invoice.discountAmount)),
-                    h("strong", { style: { color: "var(--text-strong)" } }, "الصافي: ", formatNumber(invoice.amount)),
-                  ),
                 (invoice.items || []).length > 0 &&
+                  h(Tabs, {
+                    label: "أقسام الفاتورة",
+                    value: detailTab,
+                    onChange: setDetailTab,
+                    tabs: [
+                      { key: "info", label: "البيانات", icon: "receipt" },
+                      { key: "items", label: "البنود", icon: "package", count: invoice.items.length },
+                    ],
+                  }),
+                (detailTab === "info" || !(invoice.items || []).length) &&
+                  h(
+                    React.Fragment,
+                    null,
+                    h(
+                      "div",
+                      null,
+                      info("النوع", invoice.type),
+                      info("التاريخ", dayMonthYear(invoice.date)),
+                      info("رقم الفاتورة", invoice.invoiceNumber ? "#" + invoice.invoiceNumber : ""),
+                      info("المشروع", project),
+                      row ? info("المسدد", formatNumber(row.paid)) : null,
+                      row ? info("المتبقي", formatNumber(row.remaining)) : null,
+                    ),
+                    invoice.description && h("div", { className: "text-xs", style: { color: "var(--text-muted)" } }, invoice.description),
+                    Number(invoice.discountAmount || 0) > 0 &&
+                      h(
+                        "div",
+                        {
+                          className: "rounded-lg px-3 py-2 text-xs flex flex-wrap gap-x-4 gap-y-1",
+                          style: { background: "var(--divider)", color: "var(--text-body)" },
+                        },
+                        h(
+                          "span",
+                          null,
+                          "الإجمالي قبل الخصم: ",
+                          formatNumber(invoice.grossAmount ?? Number(invoice.amount || 0) + Number(invoice.discountAmount || 0)),
+                        ),
+                        h("span", { style: { color: "var(--warning)" } }, "الخصم: ", signedNumber(false, invoice.discountAmount)),
+                        h("strong", { style: { color: "var(--text-strong)" } }, "الصافي: ", formatNumber(invoice.amount)),
+                      ),
+                  ),
+                detailTab === "items" &&
+                  (invoice.items || []).length > 0 &&
                   h(
                     "div",
                     { className: "rounded-lg p-2.5 flex flex-col gap-1", style: { background: "var(--divider)" } },
@@ -486,6 +541,8 @@
               wide: true,
             },
             h(InvoiceForm, {
+              types,
+              onAddType,
               projects,
               suppliers,
               onAdd: async (invoice) => {
@@ -499,7 +556,7 @@
           h(
             Modal,
             { title: "تعديل الفاتورة", icon: "receipt", form: true, onClose: () => setEditing(null), wide: true },
-            h(InvoiceForm, { initialInvoice: editing, projects, suppliers, onAdd: saveInvoice }),
+            h(InvoiceForm, { types, onAddType, initialInvoice: editing, projects, suppliers, onAdd: saveInvoice }),
           ),
       );
     }

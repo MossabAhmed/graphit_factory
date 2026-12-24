@@ -154,7 +154,13 @@
                       "div",
                       { className: "min-w-0" },
                       h("div", { className: "text-sm truncate", style: { color: "var(--text-body)" } }, item.name),
-                      h("div", { className: "text-xs", style: { color: "var(--text-muted)" } }, item.direction, " · ", item.date),
+                      h(
+                        "div",
+                        { className: "text-xs", style: { color: "var(--text-muted)" } },
+                        item.direction,
+                        " · ",
+                        FD.dates.dayMonthYear(item.date),
+                      ),
                     ),
                   ),
                   h(

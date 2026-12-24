@@ -27,6 +27,7 @@
     const SHEET_KINDS = {
       week: {
         name: "الكشف الأسبوعي",
+        hint: "من الجمعة إلى الخميس",
         icon: "calendarWeek",
         unit: "الأسبوع",
         now: "هذا الأسبوع",
@@ -36,6 +37,7 @@
       },
       month: {
         name: "الكشف الشهري",
+        hint: "شهر كامل",
         icon: "calendarMonth",
         unit: "الشهر",
         now: "هذا الشهر",
@@ -45,6 +47,7 @@
       },
       year: {
         name: "الكشف السنوي",
+        hint: "من يناير إلى ديسمبر",
         icon: "calendarYear",
         unit: "السنة",
         now: "هذه السنة",
@@ -55,6 +58,7 @@
       /* يوم واحد أو من تاريخ إلى تاريخ: start = end يعني كشف يوم */
       custom: {
         name: "كشف يوم أو فترة",
+        hint: "يوم واحد أو من تاريخ إلى تاريخ",
         icon: "calendar",
         unit: "الفترة",
         label: (sheet) =>
@@ -69,7 +73,7 @@
           templates.createWorkersSheetHtml({
             kind,
             sheet,
-            periodLabel: kind === "week" || (kind === "custom" && sheet.start !== sheet.end) ? "" : SHEET_KINDS[kind].label(sheet),
+            periodLabel: kind === "week" || kind === "custom" ? "" : SHEET_KINDS[kind].label(sheet),
             companyName: brandStore.current.name,
             companyDesc: brandStore.current.desc,
             logoUrl: logoUrl(),

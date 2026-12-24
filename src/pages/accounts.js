@@ -15,7 +15,8 @@
     PageHead,
     Pager,
     PrimaryButton,
-    StatCard,
+    SumLine,
+    Tabs,
     useLock,
     useOpenRequest,
     usePaged,
@@ -25,7 +26,7 @@
     const { formatNumber } = FD.text;
     const { projectCost, ledgerBalance, customerProjects, customerOutstanding } = FD.projects;
     const { supplierStatement } = FD.suppliers;
-    const { round3 } = FD.money;
+    const { round3, searchKey } = FD.money;
 
     /* فحص ربط المشاريع والواردات بالعملاء. لا يظهر إلا عند وجود خلل، ويعرض كل سجل قبل ربطه، ولا يُصلح إلا المحدد.
    الإخفاء محفوظ في هذا المتصفح لما ظهر فقط: أي ملاحظة جديدة تعيد التنبيه. */
@@ -99,10 +100,10 @@
                 selected = !skip.includes(record.id),
                 info =
                   item.kind === "income"
-                    ? [formatNumber(record.amount), String(record.date || "").slice(0, 10), record.description]
+                    ? [formatNumber(record.amount), FD.dates.dayMonthYear(record.date), record.description]
                     : [
                         record.location || "بدون موقع",
-                        record.dateCreated,
+                        FD.dates.dayMonthYear(record.dateCreated),
                         formatNumber(projectCost(record)) !== "0" && "التكلفة " + formatNumber(projectCost(record)),
                       ];
               return h(
@@ -184,8 +185,9 @@
         [creating, setCreating] = useState(false),
         [openId, setOpenId] = useState(null),
         _opened = useOpenRequest(openReq, [kind.slice(0, -1)], setOpenId, onOpened),
+        needle = searchKey(query),
         visible = data
-          .filter((item) => !query || item.name.includes(query))
+          .filter((item) => !needle || searchKey(item.name + " " + (item.phone || "")).includes(needle))
           .sort((left, right) => String(left.name || "").localeCompare(String(right.name || ""), "ar")),
         pager = usePaged(visible, 12, query),
         opened = data.find((item) => item.id === openId),
@@ -222,7 +224,7 @@
             h("input", {
               value: query,
               onChange: (ev) => setQuery(ev.target.value),
-              placeholder: `بحث بالاسم بين ${label}...`,
+              placeholder: `بحث بالاسم أو الهاتف بين ${label}...`,
               className: "fk-in pr-9 text-sm",
             }),
           ),
@@ -367,39 +369,19 @@
         "div",
         { className: "flex flex-col gap-5" },
         h(PageHead, { title: "الحسابات والديون", sub: "العملاء والموردون — مع متابعة المستحقات" }),
-        h(
-          "div",
-          { className: "stat-grid" },
-          h(StatCard, {
-            icon: "users",
-            label: "لنا على العملاء",
-            value: formatNumber(customersTotal),
-            sub: customers.length + " عميل",
-            accent: "#7c3aed",
-            onClick: () => setSub("customers"),
-          }),
-          h(StatCard, {
-            icon: "truck",
-            label: "علينا للموردين",
-            value: formatNumber(suppliersTotal),
-            sub: suppliers.length + " مورد",
-            accent: "var(--danger)",
-            onClick: () => setSub("suppliers"),
-          }),
-        ),
-        h(
-          "div",
-          { className: "seg", role: "tablist" },
-          Object.entries(kinds).map(([key, info]) =>
-            h(
-              "button",
-              { key: key, type: "button", onClick: () => setSub(key), className: "seg-btn" + (activeKind === key ? " is-active" : "") },
-              h(Icon, { name: info.icon, size: 14 }),
-              info.label,
-              h("span", { className: "seg-count" }, info.data.length),
-            ),
-          ),
-        ),
+        h(Tabs, {
+          label: "أقسام الحسابات",
+          value: activeKind,
+          onChange: setSub,
+          tabs: Object.entries(kinds).map(([key, info]) => ({ key, label: info.label, icon: info.icon, count: info.data.length })),
+        }),
+        h(SumLine, {
+          items: [
+            activeKind === "customers"
+              ? { label: "المستحق لنا على العملاء", value: formatNumber(customersTotal), tone: "bad" }
+              : { label: "المستحق علينا للموردين", value: formatNumber(suppliersTotal), tone: "bad" },
+          ],
+        }),
         h(ContactList, {
           key: activeKind,
           kind: activeKind,

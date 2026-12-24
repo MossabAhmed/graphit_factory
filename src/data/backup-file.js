@@ -13,6 +13,7 @@
       exportedAt: new Date().toISOString(),
       /* هوية الشركة: خارج collections فتبقى النسخ القديمة والجديدة متوافقة */
       company: FD.company.findRecord(data && data.meta) || undefined,
+      types: FD.types.findRecord(data && data.meta) || undefined,
       collections: Object.fromEntries(
         COLLECTIONS.map((name) => {
           if (!data || !Array.isArray(data[name])) throw new Error(`بيانات مجموعة ${name} غير مكتملة؛ لم يتم إنشاء النسخة.`);

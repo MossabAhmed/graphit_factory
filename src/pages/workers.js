@@ -15,7 +15,8 @@
     Pager,
     PrimaryButton,
     SHEET_KINDS,
-    StatCard,
+    SumLine,
+    Tabs,
     TextInput,
     WorkerCard,
     WorkersSheetDialog,
@@ -28,7 +29,7 @@
     const h = React.createElement;
     const { today, formatLongDate, dayMonthYear } = FD.dates;
     const { formatNumber } = FD.text;
-    const { normalizeName } = FD.money;
+    const { searchKey } = FD.money;
 
     /* تبويب العمال: بطاقات العمال وأرصدتهم + الحضور + الكشوفات */
     const WORKERS_SECTION_KEY = "factory_workers_section";
@@ -37,7 +38,8 @@
       const domain = FD.workers,
         [sec, setSec] = useState(() => {
           try {
-            return sessionStorage.getItem(WORKERS_SECTION_KEY) === "attendance" ? "attendance" : "list";
+            const saved = sessionStorage.getItem(WORKERS_SECTION_KEY);
+            return ["attendance", "sheets"].includes(saved) ? saved : "list";
           } catch {
             return "list";
           }
@@ -51,9 +53,9 @@
         totals = useMemo(() => domain.workersTotals(workers), [workers]),
         todayAtt = new Map(attendance.filter((mark) => mark.date === todayDate).map((mark) => [mark.workerId, mark.status])),
         presentToday = [...todayAtt.values()].filter((item) => item === "حاضر" || item === "نصف يوم").length,
-        needle = normalizeName(query),
+        needle = searchKey(query),
         list = workers
-          .filter((worker) => !needle || normalizeName(worker.name).includes(needle))
+          .filter((worker) => !needle || searchKey(worker.name).includes(needle))
           .sort((left, right) => String(left.name || "").localeCompare(String(right.name || ""), "ar")),
         pager = usePaged(list, 12, query),
         open = workers.find((worker) => worker.id === openId);
@@ -74,63 +76,42 @@
         h(
           PageHead,
           { title: "العمال", sub: "أرصدة العمال (له / عليه) والحضور اليومي والكشوفات" },
+          sec === "list" && h(ImportButton, { kind: "workers", existing: workers, transact }),
+          sec === "list" && h(PrimaryButton, { onClick: () => setAdding(true) }, h(Icon, { name: "plus", size: 16 }), " إضافة عامل"),
+        ),
+        h(Tabs, {
+          label: "أقسام العمال",
+          value: sec,
+          onChange: setSec,
+          tabs: [
+            { key: "list", label: "العمال", icon: "user", count: workers.length },
+            { key: "attendance", label: "الحضور", icon: "calendar" },
+            { key: "sheets", label: "الكشوفات", icon: "printer" },
+          ],
+        }),
+        sec === "list" &&
+          h(SumLine, {
+            items: [
+              { label: "للعمال على الشركة", value: formatNumber(totals.owedToWorkers), tone: "good" },
+              { label: "على العمال للشركة", value: formatNumber(totals.owedByWorkers), tone: "bad" },
+            ],
+          }),
+        sec === "attendance" &&
+          h(SumLine, { items: [{ label: "حاضرون اليوم، " + formatLongDate(todayDate), value: presentToday + " من " + workers.length }] }),
+        sec === "sheets" &&
           h(
             "div",
-            { className: "sheet-btns", role: "group", "aria-label": "كشوفات العمال" },
+            { className: "sheet-list", role: "group", "aria-label": "كشوفات العمال" },
             Object.keys(SHEET_KINDS).map((item) =>
               h(
                 "button",
                 { key: item, type: "button", className: "sheet-btn sheet-" + item, onClick: () => setSheetKind(item) },
-                h(Icon, { name: SHEET_KINDS[item].icon, size: 17 }),
-                SHEET_KINDS[item].name,
+                h(Icon, { name: SHEET_KINDS[item].icon, size: 22 }),
+                h("b", null, SHEET_KINDS[item].name),
+                h("small", null, SHEET_KINDS[item].hint),
               ),
             ),
           ),
-          sec === "list" && h(ImportButton, { kind: "workers", existing: workers, transact }),
-          sec === "list" && h(PrimaryButton, { onClick: () => setAdding(true) }, h(Icon, { name: "plus", size: 16 }), " إضافة عامل"),
-        ),
-        h(
-          "div",
-          { className: "stat-grid cols-3" },
-          h(StatCard, {
-            icon: "trendUp",
-            label: "مستحقات العمال (لهم)",
-            value: formatNumber(totals.owedToWorkers),
-            sub: "ما على الشركة للعمال",
-            accent: "var(--success)",
-          }),
-          h(StatCard, {
-            icon: "trendDown",
-            label: "مستحقاتنا منهم (عليهم)",
-            value: formatNumber(totals.owedByWorkers),
-            sub: "ما على العمال للشركة",
-            accent: "var(--danger)",
-          }),
-          h(StatCard, {
-            icon: "calendar",
-            label: "حاضرون اليوم",
-            value: presentToday,
-            sub: "من أصل " + workers.length + " · " + formatLongDate(todayDate),
-            accent: "var(--progress-fg)",
-            onClick: () => setSec("attendance"),
-          }),
-        ),
-        h(
-          "div",
-          { className: "seg", role: "tablist" },
-          [
-            ["list", "العمال", "user", workers.length],
-            ["attendance", "الحضور", "calendar", null],
-          ].map(([key, label, icon, cnt]) =>
-            h(
-              "button",
-              { key, type: "button", className: "seg-btn" + (sec === key ? " is-active" : ""), onClick: () => setSec(key) },
-              h(Icon, { name: icon, size: 14 }),
-              label,
-              cnt != null ? h("span", { className: "seg-count" }, cnt) : null,
-            ),
-          ),
-        ),
         sec === "attendance" && h(AttendancePanel, { workers, attendance, upsert, remove, embedded: true }),
         sec === "list" &&
           h(

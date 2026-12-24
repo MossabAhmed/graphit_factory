@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   window.FactoryPages = window.FactoryPages || {};
-  window.FactoryPages.attendance = ({ React, FD, Badge, EmptyState, FieldLabel, Icon, TextInput }) => {
+  window.FactoryPages.attendance = ({ React, FD, Badge, EmptyState, Icon, TextInput }) => {
     const { useState } = React;
     const h = React.createElement;
     const { today } = FD.dates;
@@ -39,8 +39,13 @@
             ),
             h("p", { className: "text-sm mt-0.5", style: { color: "var(--text-muted)" } }, "تسجيل الحضور اليومي ومتابعة الملخص الشهري"),
           ),
-        h("div", { className: "flex items-center gap-2" }, h(FieldLabel, null, "التاريخ")),
-        h(TextInput, { type: "date", value: date, onChange: (ev) => setDate(ev.target.value), className: "max-w-[200px]" }),
+        h(TextInput, {
+          type: "date",
+          value: date,
+          "aria-label": "تاريخ الحضور",
+          onChange: (ev) => ev.target.value && setDate(ev.target.value),
+          className: "dt-inline",
+        }),
         workers.length === 0
           ? h(EmptyState, { icon: "users", title: "لا يوجد عمال مسجّلون بعد", sub: "أضف العمال من قسم «العمال» ثم سجّل حضورهم هنا" })
           : h(
@@ -99,7 +104,7 @@
           h(
             "div",
             { className: "rounded-2xl border p-4", style: { background: "var(--card-bg)", borderColor: "var(--card-border)" } },
-            h("h3", { className: "font-semibold text-sm mb-3", style: { color: "var(--text-body)" } }, "ملخص شهر ", month),
+            h("h3", { className: "font-semibold text-sm mb-3", style: { color: "var(--text-body)" } }, "ملخص ", FD.dates.monthLabel(month)),
             h(
               "div",
               { className: "flex flex-col divide-y", style: { borderColor: "var(--divider)" } },

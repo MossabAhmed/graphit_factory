@@ -7,7 +7,7 @@
     const h = React.createElement;
     const { PROJECT_STATUSES, statusKey, PROJECTS_FILTER_KEY } = FD.lists;
     const { formatNumber } = FD.text;
-    const { normalizeName } = FD.money;
+    const { searchKey } = FD.money;
 
     const PROJECT_FILTERS = [FD.projects.FILTER_ALL, ...PROJECT_STATUSES, FD.projects.FILTER_SETTLED, FD.projects.FILTER_OPEN];
 
@@ -23,11 +23,11 @@
           } catch {}
           return "الكل";
         }),
-        needle = normalizeName(query),
+        needle = searchKey(query),
         visible = projects
           .filter((project) => {
             const workerNames = (project.measurements || []).map((measure) => measure.workerName || ""),
-              haystack = [project.customerName, project.location, ...workerNames].map(normalizeName),
+              haystack = [project.customerName, project.location, ...workerNames].map(searchKey),
               matchesText = !needle || haystack.some((item) => item.includes(needle)),
               matchesFilter = FD.projects.matchesProjectFilter(project, filter, income);
             return matchesText && matchesFilter;
@@ -149,7 +149,7 @@
                       h(
                         "span",
                         null,
-                        cost > 0 ? formatNumber(cost) + " إجمالي" : item.dateCreated,
+                        cost > 0 ? formatNumber(cost) + " إجمالي" : FD.dates.dayMonthYear(item.dateCreated),
                         summary.completed && summary.remaining > 0
                           ? h("span", { className: "card-remaining" }, " · باقي " + formatNumber(summary.remaining))
                           : null,

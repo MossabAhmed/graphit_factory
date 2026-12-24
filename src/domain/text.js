@@ -8,7 +8,14 @@
 })(typeof globalThis !== "undefined" ? globalThis : window, function () {
   "use strict";
 
-  const formatNumber = (value) => Number(value || 0).toLocaleString("en-US");
+  /* علامة اتجاه خفية قبل الإشارة: بدونها يرسم المتصفح «-5» داخل السطر العربي «5-» */
+  const LTR = "\u200E";
+  const formatNumber = (value) => {
+    const text = Number(value || 0).toLocaleString("en-US");
+    return text === "-0" ? "0" : text[0] === "-" ? LTR + "−" + text.slice(1) : text;
+  };
+  /** مبلغ بإشارة ظاهرة: signedNumber(true, 50) = «+50» و(false, 50) = «−50»، والإشارة قبل الرقم دائمًا. */
+  const signedNumber = (plus, value) => LTR + (plus ? "+" : "−") + formatNumber(Math.abs(Number(value || 0)));
 
   const escapeHtml = (value) =>
     String(value != null ? value : "").replace(
@@ -83,5 +90,5 @@
     return (Number(value) < 0 ? "سالب " : "") + parts.join(" و");
   }
 
-  return { formatNumber, escapeHtml, integerToWords, amountToWords };
+  return { formatNumber, signedNumber, escapeHtml, integerToWords, amountToWords };
 });

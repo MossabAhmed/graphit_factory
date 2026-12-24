@@ -10,7 +10,7 @@ const { CLIENT, Cloud } = require("./fake-cloud.js");
 
 const root = path.join(__dirname, "../..");
 const csp = fs.readFileSync(path.join(root, "netlify.toml"), "utf8").match(/Content-Security-Policy = "(.*)"/)[1];
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".woff2": "font/woff2", ".jpeg": "image/jpeg" };
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".woff2": "font/woff2", ".jpeg": "image/jpeg", ".png": "image/png", ".webmanifest": "application/manifest+json" };
 const server = http.createServer((q, r) => {
   const f = path.join(root, decodeURIComponent(q.url.split("?")[0]).replace(/\/$/, "/index.html"));
   if (!f.startsWith(root) || !fs.existsSync(f)) return r.writeHead(404).end();
@@ -100,6 +100,7 @@ const TESTS = {
     await saved(() => cloud.all("income")[0], "الدفعة");
     assert.equal(cloud.all("income")[0].amount, 100.5);
     assert.equal(cloud.get("projects", "p1").payments[0].amount, 100.5);
+    await btn(p, "التغاضي عن جزء من الباقي").click();
     const waive = field(p, "المبلغ المتغاضى عنه");
     await waive.pressSequentially("9,25"); await btn(p, "تغاضي عن المبلغ").click();
     await saved(() => cloud.get("projects", "p1").waivedAmount === 9.25, "التغاضي");
@@ -123,6 +124,7 @@ const TESTS = {
     for (let i = 0; i < 25; i++) write("owner@test.ly", "a" + i);
     write("manager@test.ly", "m1"); write("manager@test.ly", "m2");
     const p = await open(cloud); await tab(p, "سجل التغييرات");
+    await btn(p, "بحث وتصفية").click();
     const sel = p.getByLabel("المستخدم", { exact: true });
     await sel.locator("option").nth(2).waitFor({ state: "attached" });
     assert.deepEqual(await sel.locator("option").allInnerTexts(), ["كل المستخدمين", "manager@test.ly", "owner@test.ly"]);
@@ -149,6 +151,7 @@ const TESTS = {
     const old = await invoice();
     assert.ok(old.includes("عين زارة") && old.includes("0913551514"), "الأصلي حتى يُغيَّر");
     await btn(p, "بيانات الشركة").first().click();
+    await p.getByRole("tab", { name: "العنوان والهواتف" }).click();
     await field(p, "عنوان الشركة").fill("طرابلس - تاجوراء");
     await field(p, "اسم صاحب الهاتف 1").fill("سعد"); await field(p, "رقم الهاتف 1").fill("0920000000");
     await btn(p, "حذف الهاتف 3").click(); await btn(p, "حذف الهاتف 2").click();
@@ -167,7 +170,9 @@ const TESTS = {
     const cloud = new Cloud(seed()), p = await open(cloud);
     await tab(p, "المشاريع"); await btn(p, "مشروع جديد").first().click();
     await field(p, "العميل").fill("أحمد"); await p.locator(".fk-row").first().click();
+    await btn(p, "التالي: المشروع").click();
     await field(p, "موقع المشروع").fill("السراج");
+    await btn(p, "التالي: الدفعة الأولى").click();
     await p.getByRole("switch", { name: "استلمت دفعة من الزبون" }).click();
     await field(p, "مبلغ الدفعة الأولى").fill("300");
     await btn(p, "إنشاء المشروع").click();
@@ -185,11 +190,13 @@ const TESTS = {
     await tab(p, "الفواتير"); await btn(p, "فاتورة جديدة").first().click();
     await field(p, "المورّد").fill("مؤسسة"); await p.locator(".fk-row").first().click();
     await p.getByRole("radio", { name: "آجلة، دين علينا" }).click();
+    await btn(p, "حفظ الفاتورة").click(); /* المبلغ ناقص: يفتح تبويبه ويضع المؤشر فيه */
+    assert.equal(await field(p, "إجمالي الفاتورة قبل الخصم").evaluate((e) => e === document.activeElement), true, "الحقل الناقص في تبويب آخر");
     await field(p, "إجمالي الفاتورة قبل الخصم").fill("1000"); await field(p, "الخصم").fill("50,5");
     await btn(p, "حفظ الفاتورة").click();
     const v = await saved(() => cloud.all("invoices")[0], "الفاتورة");
     assert.deepEqual([v.amount, cloud.get("suppliers", "s1").transactions[0].amount], [949.5, 949.5]);
-    await tab(p, "الحسابات والديون"); await p.locator(".seg-btn", { hasText: "موردون" }).click();
+    await tab(p, "الحسابات والديون"); await p.getByRole("tab", { name: "موردون" }).click();
     await p.locator("main button", { hasText: "مؤسسة البناء" }).last().click();
     await btn(p, "سداد").first().click(); await field(p, "مبلغ السداد").fill("949.5"); await btn(p, "حفظ السداد").click();
     const t = await saved(() => cloud.get("suppliers", "s1").transactions.find((z) => z.supplierPayment), "السداد");
@@ -201,7 +208,7 @@ const TESTS = {
     await tab(p, "المصاريف والواردات"); await btn(p, "مصروف جديد").first().click();
     await field(p, "مبلغ المصروف").fill("120"); await btn(p, "حفظ المصروف").click();
     await saved(() => cloud.all("expenses")[0], "المصروف");
-    await p.locator(".seg-btn", { hasText: "واردات" }).first().click(); await btn(p, "وارد جديد").first().click();
+    await p.getByRole("tab", { name: "الواردات" }).click(); await btn(p, "وارد جديد").first().click();
     await p.getByRole("radio", { name: "بلا حساب" }).click(); await field(p, "المبلغ المستلم").fill("500"); await btn(p, "حفظ الوارد").click();
     await saved(() => cloud.all("income")[0], "الوارد");
     await tab(p, "لوحة التحكم");
@@ -252,6 +259,7 @@ const TESTS = {
     const data = seed(); data.projects[0].status = "مكتمل"; data.projects[0].measurements = [{ id: "m", date: "2026-12-02", workerName: "حسن", entries: [], totalAmount: 100 }];
     data.projects.push({ ...data.projects[0], id: "p2", location: "تاجوراء", status: "جديد", measurements: [], invoiceSerial: 2 });
     const p = await open(new Cloud(data));
+    await p.locator("main").getByRole("tab", { name: "المشاريع" }).click();
     await p.locator("main button", { hasText: "مكتملة غير خالصة" }).click(); await btn(p, "عرض الكل").click();
     await p.getByRole("heading", { name: "المشاريع" }).waitFor();
     assert.deepEqual([await p.locator("main button", { hasText: "جنزور" }).count(), await p.locator("main button", { hasText: "تاجوراء" }).count()], [1, 0]);
@@ -259,11 +267,104 @@ const TESTS = {
     const first = await dark(); await btn(p, "الوضع").first().click(); assert.notEqual(await dark(), first);
     const m = await open(new Cloud(seed()), { width: 390, height: 844 });
     await m.locator(".mobile-bottom-nav button", { hasText: "المزيد" }).click();
-    assert.equal(await m.locator(".mobile-more-menu button").count(), 5);
+    assert.equal(await m.locator(".mobile-more-menu button").count(), 6);
     const [d] = await Promise.all([m.waitForEvent("download"), m.locator(".mobile-more-menu button", { hasText: "نسخة احتياطية" }).click()]);
     assert.equal(JSON.parse(fs.readFileSync(await d.path(), "utf8")).collections.projects.length, 1);
     assert.equal(await m.locator(".mobile-more-menu").count(), 0, "تُغلق بعد الاختيار");
     return [p, m];
+  },
+  "العودة إلى الصفحة والإنترنت مقطوع لا تمسح النموذج": async () => {
+    const cloud = new Cloud(seed()), p = await open(cloud);
+    await tab(p, "المصاريف والواردات"); await btn(p, "مصروف جديد").first().click();
+    await field(p, "مبلغ المصروف").fill("750");
+    cloud.offline = true;
+    await p.evaluate(() => window.__auth()); await still(p);
+    assert.equal(await field(p, "مبلغ المصروف").inputValue(), "750");
+    cloud.offline = false; await btn(p, "حفظ المصروف").click();
+    await saved(() => cloud.all("expenses")[0], "المصروف بعد عودة الاتصال");
+    /* فتح الموقع بلا اتصال: رسالة وزر، ثم يعمل وحده عند عودة الإنترنت */
+    const q = await open(cloud); cloud.offline = true; await q.reload();
+    await q.getByText("تعذر فتح بيانات الشركة").waitFor();
+    cloud.offline = false; await q.evaluate(() => window.dispatchEvent(new Event("online")));
+    await q.locator("main h1").first().waitFor();
+    return [p, q];
+  },
+  "لا يضيع مبلغ العامل ولا كمية المخزون بلا سؤال": async () => {
+    const cloud = new Cloud(seed()), p = await open(cloud);
+    await tab(p, "العمال"); await p.locator("main button", { hasText: "حسن" }).first().click();
+    await field(p, "مبلغ الحركة").fill("300"); await p.keyboard.press("Escape");
+    await p.getByText("كتبت بيانات ولم تحفظها").waitFor(); await btn(p, "متابعة الكتابة").click();
+    assert.equal(await field(p, "مبلغ الحركة").inputValue(), "300");
+    await p.keyboard.press("Escape"); await btn(p, "إغلاق بلا حفظ").click();
+    await tab(p, "المخزون"); await field(p, "كمية اسمنت").fill("99");
+    let asked = 0; p.on("dialog", (d) => { asked++; return asked === 1 ? d.dismiss() : d.accept(); });
+    await tab(p, "العمال"); await still(p);
+    assert.deepEqual([asked, await field(p, "كمية اسمنت").inputValue()], [1, "99"], "الرفض يبقي المكتوب");
+    await tab(p, "العمال"); await p.getByRole("heading", { name: "العمال" }).waitFor();
+    assert.equal(cloud.get("inventory", "n1").quantity, 20);
+    return [p];
+  },
+  "البحث يتجاهل الهمزة ويقبل الهاتف، والاسم المكرر يُكتشف": async () => {
+    const p = await open(new Cloud(seed())); await tab(p, "الحسابات والديون");
+    const q = p.getByPlaceholder(/بحث بالاسم/), cards = p.locator("main .item-card");
+    for (const text of ["احمد", "٠٩١٠٠٠٠٠٠١"]) { await q.fill(text); await still(p); assert.equal(await cards.count(), 1, text); }
+    await btn(p, "إضافة عميل").first().click(); await field(p, "الاسم").fill("احمد السالم");
+    await p.getByText("هذا الاسم مسجّل مسبقًا").waitFor();
+    return [p];
+  },
+  "نوع مصروف جديد يُحفظ ويبقى ويظهر في التقارير": async () => {
+    const cloud = new Cloud(seed()), p = await open(cloud);
+    await tab(p, "المصاريف والواردات"); await btn(p, "مصروف جديد").first().click();
+    await field(p, "مبلغ المصروف").fill("80");
+    await p.getByRole("radio", { name: "نوع جديد" }).click();
+    await field(p, "اسم النوع الجديد").fill("صيانة"); await field(p, "اسم النوع الجديد").press("Enter");
+    await p.getByRole("radio", { name: "صيانة", checked: true }).waitFor();
+    assert.deepEqual(cloud.get("meta", "custom-types").expenseTypes, ["صيانة"]);
+    await btn(p, "حفظ المصروف").click();
+    assert.equal((await saved(() => cloud.all("expenses")[0], "المصروف")).type, "صيانة");
+    await btn(p, "مصروف جديد").first().click(); await p.getByRole("radio", { name: "صيانة" }).waitFor();
+    await p.keyboard.press("Escape");
+    await tab(p, "التقارير الشهرية"); await p.getByRole("tab", { name: "المصاريف والفواتير" }).click();
+    await p.locator("main").getByText("صيانة").waitFor();
+    return [p];
+  },
+  "مسح سجل التغييرات بتأكيد، ورسالة إن لم تُفعَّل الدالة": async () => {
+    const cloud = new Cloud(seed());
+    cloud.write({ user: "owner@test.ly", a: { p_upserts: [{ collection: "customers", id: "x", payload: { id: "x", name: "عميل", transactions: [] } }], p_deletes: [] } });
+    cloud.changes.push({ ...cloud.changes[0], id: 99, tx: 99, changed_at: "2025-01-01T10:00:00Z" });
+    const p = await open(cloud); await tab(p, "سجل التغييرات");
+    cloud.noClear = true; await btn(p, "مسح السجل").click(); await btn(p, "مسح أقدم من 3 أشهر").click(); await btn(p, "نعم، امسح نهائيًا").click();
+    await p.getByText("الزر يحتاج تفعيلًا لمرة واحدة").waitFor(); assert.equal(cloud.changes.length, 2);
+    cloud.noClear = false; await p.keyboard.press("Escape");
+    await btn(p, "مسح السجل").click(); await btn(p, "مسح أقدم من 3 أشهر").click(); await btn(p, "نعم، امسح نهائيًا").click();
+    await p.locator(".toast", { hasText: "مُسحت 1 حركة" }).waitFor(); assert.equal(cloud.changes.length, 1, "الجديد باقٍ");
+    return [p];
+  },
+  "كل حقل تاريخ له اليوم وأمس، والصيغة واحدة، والسالب قبل الرقم": async () => {
+    const data = seed(); data.expenses = [{ id: "e", type: "نفط", amount: 1500, date: "2026-12-03T14:05", description: "" }];
+    const p = await open(new Cloud(data));
+    const bare = () => p.evaluate(() => [...document.querySelectorAll('input[type="date"], input[type="datetime-local"]')].filter((i) => i.offsetParent && !(i.closest(".dt-field, .fk-field") || document.createElement("i")).querySelector(".fk-days")).length);
+    await tab(p, "العمال"); await p.getByRole("tab", { name: "الحضور" }).click(); assert.equal(await bare(), 0);
+    await p.locator("main .fk-days button", { hasText: "أمس" }).click();
+    const shown = await p.locator("main .dt-text").innerText(), value = await p.locator('main input[type="date"]').inputValue();
+    assert.equal(shown, value.split("-").reverse().join("/"));
+    await openProject(p); await btn(p, "تسجيل دفعة من الزبون").click(); assert.equal(await bare(), 0);
+    await p.getByRole("tab", { name: "المكاييل" }).click(); assert.equal(await bare(), 0); await p.keyboard.press("Escape");
+    await tab(p, "سجل التغييرات"); await btn(p, "بحث وتصفية").click(); assert.equal(await bare(), 0);
+    await tab(p, "المصاريف والواردات"); await btn(p, "كل الأشهر").click();
+    const t = await p.locator("main").innerText();
+    assert.ok(t.includes("03/12/2026") && t.includes("2:05 م") && t.includes("\u200E−1,500"), t);
+    return [p];
+  },
+  "التثبيت كتطبيق، والفتح بلا إنترنت من النسخة المحفوظة": async () => {
+    const p = await open(new Cloud(seed()));
+    await p.evaluate(() => navigator.serviceWorker.ready);
+    const m = await p.evaluate(async () => { const r = await fetch("manifest.webmanifest"); const j = await r.json(); return { ...j, ok: (await Promise.all(j.icons.map((i) => fetch(i.src)))).every((x) => x.ok) }; });
+    assert.deepEqual([m.display, m.lang, m.ok], ["standalone", "ar", true]);
+    const missing = await p.evaluate(async () => { const c = await caches.open("factory-shell-v1"), out = []; for (const s of document.querySelectorAll("script[src], link[rel=stylesheet]")) if (!(await c.match(s.src || s.href))) out.push(s.src || s.href); return out; });
+    assert.deepEqual(missing.filter((x) => !x.includes("supabase")), [], "كل ملفات الموقع محفوظة");
+    await btn(p, "تثبيت التطبيق").first().click(); await p.getByText("آيفون أو آيباد").waitFor();
+    return [p];
   },
   "نسخة احتياطية ثم استعادتها في موقع فارغ": async () => {
     const cloud = new Cloud(seed()), p = await open(cloud);
@@ -280,7 +381,8 @@ const TESTS = {
 (async () => {
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
   base = "http://127.0.0.1:" + server.address().port + "/";
-  browser = await chromium.launch();
+  /* CHROME_PATH: متصفح مثبّت على الجهاز بدل متصفح Playwright */
+  browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH, args: ["--no-sandbox"] } : {});
   let failed = 0;
   const only = process.argv[2];
   for (const [name, run] of Object.entries(TESTS)) {

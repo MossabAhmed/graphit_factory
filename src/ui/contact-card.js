@@ -3,11 +3,11 @@
 (function () {
   "use strict";
   window.FactoryUI = window.FactoryUI || {};
-  window.FactoryUI.contactCard = ({ React, D, N, FD, Modal, kit, store, toast, words, newId, today, now, toLocal, nameTaken, useLock, useMore, MoreBar, Confirm, StatusPill, SettleMark, submitOnEnter, printStatement }) => {
+  window.FactoryUI.contactCard = ({ React, D, N, FD, Modal, Tabs, kit, store, toast, words, newId, today, now, toLocal, nameTaken, useLock, useMore, MoreBar, Confirm, StatusPill, SettleMark, submitOnEnter, printStatement }) => {
     const { useState } = React, h = React.createElement, M = FD.money, P = FD.projects, S = FD.suppliers;
     const { useDraft, useErrors, Field, Input, Area, Amount, Tiles, When, DraftBar } = kit;
     const LABELS = { name: "الاسم", phone: "الهاتف", notes: "الملاحظات" };
-    const day = (v) => String(v || "").slice(0, 10) || "بلا تاريخ";
+    const day = (v) => FD.dates.dayMonthYear(v) || "بلا تاريخ";
     const Empty = ({ text }) => h("div", { className: "cc-empty" }, text);
     const Btn = ({ main, icon, children, ...rest }) => h("button", { type: "button", ...rest, className: "fk-btn" + (main ? " is-main" : "") }, icon && h(D, { name: icon, size: 16 }), children);
     const Trash = ({ label, onClick }) => h("button", { type: "button", className: "fk-x", "aria-label": label, onClick }, h(D, { name: "trash", size: 15 }));
@@ -34,8 +34,8 @@
             const at = ids.indexOf(p.id), part = alloc && alloc.parts.find((x) => x.projectId === p.id);
             return h("button", { key: p.id, type: "button", className: "gp-option" + (at >= 0 ? " is-selected" : ""), "aria-pressed": at >= 0, onClick: () => setSel(at >= 0 ? ids.filter((x) => x !== p.id) : [...ids, p.id]) },
               h("span", { className: "gp-order" }, at >= 0 ? at + 1 : ""),
-              h("span", { className: "gp-main" }, h("b", null, p.location || "بدون موقع"), h("small", null, p.dateCreated)),
-              h("span", { className: "gp-amount" }, part && h("em", null, "− " + N(part.amount)), h("span", null, "باقي " + N(s.remaining))));
+              h("span", { className: "gp-main" }, h("b", null, p.location || "بدون موقع"), h("small", null, FD.dates.dayMonthYear(p.dateCreated))),
+              h("span", { className: "gp-amount" }, part && h("em", null, FD.text.signedNumber(false, part.amount)), h("span", null, "باقي " + N(s.remaining))));
           }))),
         alloc && alloc.surplus > 0 && h("div", { className: "cc-note" }, "رصيد للعميل دون مشروع", h("b", null, N(alloc.surplus))),
         h("div", { className: "fk-grid" },
@@ -103,7 +103,7 @@
       const stats = (supplier
         ? [["الفواتير الآجلة", st.totalInvoices], ["المسدد منها", st.invoicePaid]]
         : [["تكلفة المشاريع", total("cost")], ["الواصل", M.round3(total("paid") + due.directPaid)], total("waived") > 0 && ["المتغاضى عنه", total("waived")]]
-      ).concat([manual !== 0 && ["حركات يدوية", (manual > 0 ? "+ " : "− ") + N(Math.abs(manual))]]).filter((x) => x && x[1] !== 0);
+      ).concat([manual !== 0 && ["حركات يدوية", FD.text.signedNumber(manual > 0, manual)]]).filter((x) => x && x[1] !== 0);
 
       /* البيانات: تُحفظ مرة واحدة بزر «حفظ التعديلات» */
       const val = { name: contact.name || "", phone: contact.phone || "", notes: contact.notes || "", ...draft }, fields = Object.keys(LABELS).filter((k) => k in draft);
@@ -141,7 +141,11 @@
       const tone = net === 0 ? "is-zero" : net > 0 ? "is-bad" : "is-good";
       const side = net === 0 ? "لا يوجد رصيد" : supplier ? (net > 0 ? "علينا له" : "لنا عنده") : net > 0 ? "عليه لنا" : "له عندنا";
       const row = (key, onClick, title, sub, end) => h("button", { key, type: "button", className: "cc-row", onClick }, h("span", { className: "fk-row-text" }, h("b", null, title), h("small", null, sub)), h("span", { className: "cc-end" }, end));
-      const tabs = [["main", supplier ? "الفواتير" : "المشاريع", supplier ? bills.length : works.length], ["moves", "الحركات", moves.length], ["info", "البيانات", null]];
+      const tabs = [
+        { key: "main", label: supplier ? "الفواتير" : "المشاريع", icon: supplier ? "receipt" : "factory", count: supplier ? bills.length : works.length },
+        { key: "moves", label: "الحركات", icon: "wallet", count: moves.length },
+        { key: "info", label: "البيانات", icon: "user" },
+      ];
 
       return h(Modal, { title: contact.name, sub: supplier ? "مورّد" : "عميل", icon, onClose, onSaveClose: fields.length ? saveInfo : undefined, wide: true, status: true },
         h("section", { className: "cc-hero " + tone },
@@ -155,7 +159,7 @@
           contact.phone && h("a", { className: "fk-btn", href: "tel:" + contact.phone.replace(/[^\d+]/g, "") }, h(D, { name: "phone", size: 16 }), h("bdi", { dir: "ltr" }, contact.phone))),
         form === "pay" && (supplier ? h(SupplierPay, { contact, invoices, owed: st.owed, addTx, onDone: () => setForm("") }) : h(CustomerPay, { contact, projects, income, onApplyBatch, onDone: () => setForm("") })),
         form === "move" && h(MoveForm, { supplier, addTx, onDone: () => setForm("") }),
-        h("div", { className: "fk-tabs cc-tabs", role: "tablist" }, tabs.map(([k, lb, n]) => h("button", { key: k, type: "button", role: "tab", "aria-selected": tab === k, onClick: () => setTab(k) }, lb, n != null && h("span", { className: "cc-count" }, n)))),
+        h(Tabs, { label: "أقسام البطاقة", value: tab, onChange: setTab, tabs }),
 
         tab === "main" && h("div", { className: "cc-list", ref: moreMain.anchor },
           supplier
@@ -171,7 +175,7 @@
             h("div", { key: t.id, className: "cc-row" },
               h("span", { className: "cc-mark " + (t.plus ? "is-bad" : "is-good") }, h(D, { name: t.plus ? "trendUp" : "trendDown", size: 15 })),
               h("span", { className: "fk-row-text" }, h("b", null, t.title), h("small", null, day(t.date) + (t.note ? "، " + t.note : ""))),
-              ask === t.id ? h(Confirm, { onConfirm: t.drop, onCancel: () => setAsk("") }) : h("span", { className: "cc-end" }, h("b", { dir: "ltr", className: t.plus ? "is-bad" : "is-good" }, (t.plus ? "+" : "−") + N(t.amount)),
+              ask === t.id ? h(Confirm, { onConfirm: t.drop, onCancel: () => setAsk("") }) : h("span", { className: "cc-end" }, h("b", { dir: "ltr", className: t.plus ? "is-bad" : "is-good" }, FD.text.signedNumber(t.plus, t.amount)),
                 /* قيد الفاتورة يُحذف بحذف الفاتورة نفسها */
                 t.inv ? h("button", { type: "button", className: "fk-x", "aria-label": "فتح الفاتورة", onClick: () => leave(() => onOpenInvoice(t.inv.id)) }, h(D, { name: "receipt", size: 15 })) : h(Trash, { label: "حذف الحركة", onClick: () => setAsk(t.id) })))),
           h(MoreBar, { m: moreMoves }),

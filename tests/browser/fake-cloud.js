@@ -15,8 +15,8 @@ window.supabase = { createClient() {
   const session = { user: { email: window.__user, user_metadata: {} } };
   const channel = () => { const c = { on: (a, b, f) => (listeners.push(f), c), subscribe: (f) => (setTimeout(() => f && f("SUBSCRIBED"), 5), c) }; return c; };
   return { from, channel, removeChannel() {},
-    rpc: (n, a) => n === "get_or_create_my_organization" ? Promise.resolve({ data: [{ id: "org", organization_id: "org", invite_code: "TEST" }] }) : call({ table: "rpc", a }),
-    auth: { getSession: async () => ({ data: { session } }), onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }), signOut: async () => ({}) } };
+    rpc: (n, a) => n === "apply_app_records" ? call({ table: "rpc", a }) : call({ table: "fn", n, a }),
+    auth: { getSession: async () => ({ data: { session } }), onAuthStateChange: (f) => (window.__auth = () => f("SIGNED_IN", { user: { ...session.user } }), { data: { subscription: { unsubscribe() {} } } }), signOut: async () => ({}) } };
 } };`;
 
 class Cloud {
@@ -29,6 +29,13 @@ class Cloud {
   handle(m) {
     if (this.offline) return { error: { message: "Failed to fetch" } };
     if (m.table === "rpc") return this.write(m);
+    if (m.table === "fn" && m.n === "get_or_create_my_organization") return { data: [{ id: "org", organization_id: "org", invite_code: "TEST" }] };
+    if (m.table === "fn") {
+      if (this.noClear) return { error: { code: "PGRST202", message: "Could not find the function" } };
+      const keep = this.changes.filter((x) => m.a.p_before && new Date(x.changed_at) >= new Date(m.a.p_before)), n = this.changes.length - keep.length;
+      this.changes = keep;
+      return { data: n };
+    }
     if (m.table === "organization_members") return { data: [{ role: "owner" }] };
     let rows = m.table === "record_changes" ? this.changes : [...this.rows.values()];
     const test = { eq: (a, b) => a === b, in: (a, b) => b.includes(a), gt: (a, b) => a > b, gte: (a, b) => a >= b, lte: (a, b) => a <= b, ilike: (a, b) => String(a).includes(b.replace(/^%|%$/g, "")) };

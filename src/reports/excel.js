@@ -3,8 +3,14 @@
   "use strict";
   window.FactoryParts = window.FactoryParts || {};
   window.FactoryParts.excel = ({ FD, toast }) => {
-    const { today } = FD.dates;
-    const { ledgerBalance, projectPayments, projectCost, countedIncome } = FD.projects;
+    const { today, excelDate } = FD.dates;
+    const { customerOutstanding, projectPayments, projectCost, countedIncome } = FD.projects;
+
+    /* الأرصدة نفسها المعروضة في بطاقات العملاء والموردين: السالب رصيد له (العميل) أو لنا (المورد) */
+    const supplierNet = (supplier, invoices) => {
+      const statement = FD.suppliers.supplierStatement(supplier, invoices);
+      return FD.money.round3(statement.owed - statement.credit);
+    };
 
     function loadXlsx() {
       if (window.XLSX) return Promise.resolve(window.XLSX);
@@ -49,8 +55,8 @@
             الموقع: project.location,
             النوع: project.productType,
             الحالة: project.status,
-            "تاريخ الإنشاء": project.dateCreated,
-            "تاريخ الإكمال": project.completedAt || "",
+            "تاريخ الإنشاء": excelDate(project.dateCreated),
+            "تاريخ الإكمال": excelDate(project.completedAt),
             "رقم الفاتورة": FD.invoiceNumber.formatInvoiceNumber(project.invoiceSerial),
             الإجمالي: projectCost(project),
             ملاحظات: project.notes,
@@ -62,7 +68,7 @@
               المادة: item.name,
               الكمية: item.quantity,
               الوحدة: item.unit,
-              التاريخ: item.date,
+              التاريخ: excelDate(item.date),
             })),
           ),
           "مكاييل المشاريع": data.projects.flatMap((project) =>
@@ -70,7 +76,7 @@
               (measure.entries || []).map((entry) => ({
                 الزبون: project.customerName,
                 العامل: measure.workerName,
-                التاريخ: measure.date,
+                التاريخ: excelDate(measure.date),
                 البند: entry.label,
                 الكمية: entry.quantity,
                 السعر: entry.unitPrice,
@@ -86,14 +92,14 @@
               "الإجمالي قبل الخصم": invoice.grossAmount ?? Number(invoice.amount || 0) + Number(invoice.discountAmount || 0),
               الخصم: invoice.discountAmount || 0,
               "الصافي المستحق": invoice.amount,
-              التاريخ: invoice.date,
+              التاريخ: excelDate(invoice.date),
               الوصف: invoice.description,
             };
           }),
           المصاريف: data.expenses.map((expense) => ({
             النوع: expense.type,
             المبلغ: expense.amount,
-            التاريخ: expense.date,
+            التاريخ: excelDate(expense.date),
             الوصف: expense.description,
           })),
           الواردات: countedIncome(data.projects, data.income).map((item) => {
@@ -102,7 +108,7 @@
               المشروع: data.projects.find((project) => project.id === item.projectId)?.customerName || "",
               "معرف المشروع": item.projectId || "",
               المبلغ: item.amount,
-              التاريخ: item.date,
+              التاريخ: excelDate(item.date),
               الوصف: item.description,
             };
           }),
@@ -114,7 +120,7 @@
                   {
                     الزبون: project.customerName,
                     "معرف المشروع": project.id,
-                    "تاريخ الدفعة": item.date,
+                    "تاريخ الدفعة": excelDate(item.date),
                     المبلغ: item.amount,
                     "وصف الدفعة": item.description || "",
                   },
@@ -131,7 +137,7 @@
           العملاء: data.customers.map((customer) => ({
             الاسم: customer.name,
             الهاتف: customer.phone,
-            الرصيد: ledgerBalance(customer),
+            "المستحق عليه": customerOutstanding(customer, data.projects, data.income).total,
             ملاحظات: customer.notes,
           })),
           العمال: data.workers.map((worker) => ({
@@ -143,14 +149,14 @@
           الموردون: data.suppliers.map((supplier) => ({
             الاسم: supplier.name,
             الهاتف: supplier.phone,
-            الرصيد: ledgerBalance(supplier),
+            "المستحق له": supplierNet(supplier, data.invoices),
             ملاحظات: supplier.notes,
           })),
-          الحضور: data.attendance.map((mark) => ({ العامل: mark.workerName, التاريخ: mark.date, الحالة: mark.status })),
+          الحضور: data.attendance.map((mark) => ({ العامل: mark.workerName, التاريخ: excelDate(mark.date), الحالة: mark.status })),
           "سجلي الشخصي": data.personalLog.map((item) => ({
             النوع: item.type,
             المبلغ: item.amount,
-            التاريخ: item.date,
+            التاريخ: excelDate(item.date),
             الوصف: item.description,
           })),
         };

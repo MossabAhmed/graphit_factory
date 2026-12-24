@@ -4,7 +4,6 @@
   window.FactoryUI = window.FactoryUI || {};
   window.FactoryUI.periodReport = ({ React, D, E, N, FD, Stat, Bars, Empty, monthLabel }) => {
     const { useState, useMemo } = React, h = React.createElement, P = FD.period;
-    const dmy = (s) => s.split("-").reverse().join("/");
 
     /** value = { key, from, to } */
     function PeriodPicker({ value, onChange, today }) {
@@ -26,7 +25,7 @@
       const card = (title, rows, icon) => h("div", { className: "ui-card rounded-2xl border p-4 period-card" }, h("h3", null, title), rows.length ? h(Bars, { rows }) : h(Empty, { icon, title: "لا شيء في هذه الفترة" }));
       return h("div", { className: "flex flex-col gap-4" },
         h(PeriodPicker, { value, onChange: setValue, today }),
-        h("p", { className: "period-note" }, "من ", dmy(range.from), " إلى ", dmy(range.to), " · ", P.daysBetween(range.from, range.to) + 1, " يومًا"),
+        h("p", { className: "period-note" }, "من ", FD.dates.dayMonthYear(range.from), " إلى ", FD.dates.dayMonthYear(range.to), " · ", P.daysBetween(range.from, range.to) + 1, " يومًا"),
         h("div", { className: "stat-grid cols-4" },
           h(Stat, { icon: "trendUp", label: "الواردات", value: N(s.income), sub: s.counts.income + " دفعة", accent: "var(--success)" }),
           h(Stat, { icon: "trendDown", label: "المصاريف", value: N(s.expenses), sub: s.counts.expenses + " مصروف", accent: "var(--danger)" }),

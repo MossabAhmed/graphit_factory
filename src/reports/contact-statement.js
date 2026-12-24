@@ -4,7 +4,7 @@
   window.FactoryParts = window.FactoryParts || {};
   window.FactoryParts.contactStatement = ({ FD, brandStore, logoUrl, openPrint, reportTemplates }) => {
     const { round3 } = FD.money;
-    const { today } = FD.dates;
+    const { today, dayMonthYear } = FD.dates;
     const { formatNumber, escapeHtml, integerToWords } = FD.text;
     const { ledgerBalance, customerDirectPayments, projectPayments, projectSummary } = FD.projects;
     const { supplierStatement } = FD.suppliers;
@@ -34,7 +34,7 @@
             ["التاريخ", "رقم الفاتورة", "النوع", "المبلغ", "المسدد", "المتبقي"],
             statement.rows.map(
               (row) =>
-                `<tr>${cell(escapeHtml(row.invoice.date || ""))}${cell(escapeHtml(row.invoice.invoiceNumber || "—"))}${cell(escapeHtml(row.invoice.type || ""))}${cell(formatNumber(row.invoice.amount))}${cell(formatNumber(row.paid), "good")}${cell(row.remaining ? formatNumber(row.remaining) : "مسددة", row.remaining ? "bad" : "good")}</tr>`,
+                `<tr>${cell(dayMonthYear(row.invoice.date))}${cell(escapeHtml(row.invoice.invoiceNumber || "—"))}${cell(escapeHtml(row.invoice.type || ""))}${cell(formatNumber(row.invoice.amount))}${cell(formatNumber(row.paid), "good")}${cell(row.remaining ? formatNumber(row.remaining) : "مسددة", row.remaining ? "bad" : "good")}</tr>`,
             ),
             "لا توجد فواتير آجلة",
           ),
@@ -45,7 +45,7 @@
             ["التاريخ", "البيان", "المبلغ"],
             title.map(
               (item) =>
-                `<tr>${cell(escapeHtml(item.date || ""))}${cell(escapeHtml(item.note || "سداد"), "name")}${cell(formatNumber(item.amount), "good")}</tr>`,
+                `<tr>${cell(dayMonthYear(item.date))}${cell(escapeHtml(item.note || "سداد"), "name")}${cell(formatNumber(item.amount), "good")}</tr>`,
             ),
             "لا توجد دفعات سداد",
           ),
@@ -57,7 +57,7 @@
               ["التاريخ", "البيان", "النوع", "المبلغ"],
               manual.map(
                 (item) =>
-                  `<tr>${cell(escapeHtml(item.date || ""))}${cell(escapeHtml(item.note || ""), "name")}${cell(item.type === "debit" ? "زيادة علينا" : "رصيد لنا / تسوية")}${cell(formatNumber(item.amount), item.type === "debit" ? "bad" : "good")}</tr>`,
+                  `<tr>${cell(dayMonthYear(item.date))}${cell(escapeHtml(item.note || ""), "name")}${cell(item.type === "debit" ? "زيادة علينا" : "رصيد لنا / تسوية")}${cell(formatNumber(item.amount), item.type === "debit" ? "bad" : "good")}</tr>`,
               ),
               "",
             ),
@@ -74,7 +74,7 @@
         const rows = transactions.map(
             (item) => (
               (running += item.type === "debit" ? Number(item.amount || 0) : -Number(item.amount || 0)),
-              `<tr>${cell(escapeHtml(item.date || ""))}${cell(escapeHtml(item.note || (item.type === "debit" ? "زيادة دين" : "تسديد")), "name")}${cell(item.type === "debit" ? formatNumber(item.amount) : "", "bad")}${cell(item.type === "credit" ? formatNumber(item.amount) : "", "good")}${cell(formatNumber(running))}</tr>`
+              `<tr>${cell(dayMonthYear(item.date))}${cell(escapeHtml(item.note || (item.type === "debit" ? "زيادة دين" : "تسديد")), "name")}${cell(item.type === "debit" ? formatNumber(item.amount) : "", "bad")}${cell(item.type === "credit" ? formatNumber(item.amount) : "", "good")}${cell(formatNumber(running))}</tr>`
             ),
           ),
           title = ledgerBalance(contact),
@@ -90,13 +90,13 @@
             .sort(byDate)
             .map(
               (item) =>
-                `<tr>${cell(escapeHtml(item.date || ""))}${cell(escapeHtml(item.project.location || item.project.customerName || ""), "name")}${cell(escapeHtml(item.description || "دفعة"))}${cell(formatNumber(item.amount), "good")}</tr>`,
+                `<tr>${cell(dayMonthYear(item.date))}${cell(escapeHtml(item.project.location || item.project.customerName || ""), "name")}${cell(escapeHtml(item.description || "دفعة"))}${cell(formatNumber(item.amount), "good")}</tr>`,
             ),
           directPayments = customerDirectPayments(contact, income),
           directTotal = directPayments.reduce((sum, item) => round3(sum + Number(item.amount || 0)), 0),
           directRows = directPayments.map(
             (item) =>
-              `<tr>${cell(escapeHtml(item.date || ""))}${cell(escapeHtml(item.description || "دفعة"), "name")}${cell(formatNumber(item.amount), "good")}</tr>`,
+              `<tr>${cell(dayMonthYear(item.date))}${cell(escapeHtml(item.description || "دفعة"), "name")}${cell(formatNumber(item.amount), "good")}</tr>`,
           );
         body += section("حركات الحساب اليدوية", table(["التاريخ", "البيان", "عليه", "له", "الرصيد"], rows, "لا توجد حركات يدوية"));
         body += section(
@@ -154,7 +154,7 @@
     .footer{margin-top:14px;padding:7px;background:var(--brand-dark);color:#fff;text-align:center;font-size:10.5px;font-weight:700;border-radius:8px}
     @media print{body{background:#fff}.page{margin:0;width:auto;padding:0}.topline{margin:0 0 6mm}}
   </style></head><body><main class="page"><div class="topline"></div>
-    <header class="header"><div class="identity"><img class="logo" onerror="this.style.display='none'" src="${logo}" alt="" /><div><div class="company">${escapeHtml(brandStore.current.name)}</div>${brandStore.current.desc ? `<div class="subtitle">${escapeHtml(brandStore.current.desc)}</div>` : ""}${brandStore.current.address ? `<div class="address">${escapeHtml(brandStore.current.address)}</div>` : ""}</div></div><div class="meta">تاريخ الكشف<br><b>${today()}</b></div></header>
+    <header class="header"><div class="identity"><img class="logo" onerror="this.style.display='none'" src="${logo}" alt="" /><div><div class="company">${escapeHtml(brandStore.current.name)}</div>${brandStore.current.desc ? `<div class="subtitle">${escapeHtml(brandStore.current.desc)}</div>` : ""}${brandStore.current.address ? `<div class="address">${escapeHtml(brandStore.current.address)}</div>` : ""}</div></div><div class="meta">تاريخ الكشف<br><b>${dayMonthYear(today())}</b></div></header>
     <div class="title-row"><h1 class="title">${isSupplier ? "كشف حساب مورّد" : "كشف حساب زبون"}</h1><span class="badge">${summaryHtml}: ${formatNumber(closing)} دينار</span></div>
     <div class="party"><div><span>${isSupplier ? "اسم المورّد" : "اسم الزبون"}</span><strong>${escapeHtml(contact.name || "")}</strong></div>${contact.phone ? `<div><span>الهاتف</span><strong>${escapeHtml(contact.phone)}</strong></div>` : ""}</div>
     ${body}

@@ -196,3 +196,4 @@ $$;
 
 -- لمشروع جديد: شغّل بعد هذا الملف أيضًا supabase-migration-2026-12.sql (الحفظ الذري وتحسينات RLS).
 -- ثم supabase-migration-2026-12-changes.sql (سجل التغييرات ومستخدم المشاهدة).
+-- ثم supabase-migration-2026-12-clear-log.sql (زر مسح السجل القديم).

@@ -8,7 +8,7 @@
 })(typeof globalThis !== "undefined" ? globalThis : window, function (money) {
   "use strict";
 
-  const { normalizeName, decimalText } = money;
+  const { searchKey, decimalText } = money;
   const norm = (v) => String(v == null ? "" : v).replace(/\s+/g, " ").trim().replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").toLowerCase();
   const MAX_ROWS = 2000;
 
@@ -47,7 +47,7 @@
     if (headAt < 0) return { fatal: "لم أجد عمود «" + def.fields[0].title + "». نزّل القالب واستخدم عناوينه كما هي.", rows: [] };
     const head = rows[headAt].map(norm);
     const cols = def.fields.map((f) => head.findIndex((h) => f.names.some((n) => norm(n) === h)));
-    const seen = new Set(existing.map((x) => normalizeName(x.name))), inFile = new Set();
+    const seen = new Set(existing.map((x) => searchKey(x.name))), inFile = new Set();
     const out = [];
     rows.slice(headAt + 1).forEach((r, i) => {
       const cell = (j) => (cols[j] < 0 || !r ? "" : r[cols[j]]);
@@ -62,7 +62,7 @@
           rec[f.key] = Number.isFinite(n) ? n : 0;
         } else rec[f.key] = raw.slice(0, 200);
       });
-      const key = normalizeName(rec.name);
+      const key = searchKey(rec.name);
       if (!key) error = "الاسم فارغ";
       else if (/^مثال:/.test(rec.name)) error = "سطر المثال من القالب";
       else if (seen.has(key)) error = "موجود مسبقًا";

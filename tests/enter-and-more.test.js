@@ -32,7 +32,7 @@ assert.equal(outer.n, 1);
 // السجل: 7 ثم المزيد، وقفل الحفظ، والتحديث على أحدث نسخة
 assert.ok(read("src/ui/shared.js").includes("const MORE_STEP = 7;"));
 assert.equal((app.match(/h\(MoreBar/g) || []).length + (card.match(/h\(MoreBar/g) || []).length, 3, "العامل، وقائمتا بطاقة الجهة");
-assert.equal((forms.match(/= useLock\(/g) || []).length, 3, "الفاتورة والوارد والمشروع");
+assert.equal((forms.match(/= useLock\(/g) || []).length, 4, "الفاتورة والوارد والمشروع وإضافة نوع");
 assert.ok((app.match(/= useLock\(/g) || []).length >= 3, "بيانات الشركة وكمية المخزون وربط العملاء");
 assert.ok(read("src/data/store.js").includes(".record.__update(now)"), "حركات العامل تُبنى على أحدث سجل");
 

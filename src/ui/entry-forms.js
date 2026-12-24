@@ -8,9 +8,24 @@
     const { useDraft, useErrors, Field, Input, Area, Amount, Tiles, Switch, When, Combo, CustomerField, Section, Sheet } = kit;
     const opts = (names, map) => names.map((n) => ({ value: n, label: n, ...(map[n] || {}) }));
     const PRODUCT = opts(lists.products, { تكس: { tex: "rough" }, سيليكات: { tex: "fine" }, كلاهما: { tex: "both" } });
-    const EXPENSE = opts(lists.expenses, { نفط: { icon: "fuel" }, حوالات: { icon: "send" }, رواتب: { icon: "users" }, إيجار: { icon: "home" }, "أجرة سيارة": { icon: "truck" }, أخرى: { icon: "more" } });
-    const INVOICE = opts(lists.invoices, { "مواد خام": { icon: "package" }, "مواد بناء": { icon: "bricks" }, كهرباء: { icon: "bolt" }, أخرى: { icon: "more" } });
+    const EXPENSE_ICONS = { نفط: { icon: "fuel" }, حوالات: { icon: "send" }, رواتب: { icon: "users" }, إيجار: { icon: "home" }, "أجرة سيارة": { icon: "truck" }, أخرى: { icon: "more" } };
+    const INVOICE_ICONS = { "مواد خام": { icon: "package" }, "مواد بناء": { icon: "bricks" }, كهرباء: { icon: "bolt" }, أخرى: { icon: "more" } };
     const UNITS = ["كيس", "لتر", "م", "قطعة"];
+    /** اختيار النوع، وآخر خانة تضيف نوعًا جديدًا يبقى للمرات القادمة ويظهر في التقارير. onAdd(name) ← الاسم المعتمد أو false. */
+    function TypeTiles({ types, icons, value, onChange, onAdd, label }) {
+      const [name, setName] = useState(null), [add, busy] = useLock(async () => {
+        const ok = await onAdd(name);
+        if (ok) { onChange(ok); setName(null); }
+      });
+      const options = opts(types.includes(value) ? types : [...types, value], Object.fromEntries(types.map((t) => [t, icons[t] || { icon: "circleDot" }])));
+      return h("div", { className: "flex flex-col gap-2" },
+        h(Tiles, { options: onAdd ? [...options, { value: "+", label: "نوع جديد", icon: "plus" }] : options, value, label, onChange: (v) => (v === "+" ? setName("") : onChange(v)) }),
+        name !== null && h("div", { className: "type-add", onKeyDown: (e) => { if (e.key === "Enter") { e.preventDefault(); if (name.trim()) add(); } } },
+          h(Input, { value: name, autoFocus: true, maxLength: FD.types.MAX_NAME, placeholder: "اسم النوع، مثال: صيانة", "aria-label": "اسم النوع الجديد", onChange: (e) => setName(e.target.value) }),
+          h("button", { type: "button", className: "fk-btn is-main", disabled: busy || !name.trim(), onClick: add }, "إضافة النوع"),
+          h("button", { type: "button", className: "fk-btn", onClick: () => setName(null) }, "إلغاء")));
+    }
+
     const line = (label, value) => h("div", { className: "fk-slip-line" }, h("span", null, label), h("b", null, value));
 
     /* ورقة المعاينة: ما سيُحفظ كما كُتب، تتحدث مع كل حقل (الشاشات الواسعة فقط) */
@@ -46,35 +61,37 @@
           boxRef: box, enter: "project", button: "إنشاء المشروع", icon: "plus", busy, onSubmit: submit,
           total: paid && M.isPositive(amount) ? N(amount) + " د.ل" : null, totalLabel: "الدفعة الأولى",
           side: h(Slip, { title: who ? who.name : "اسم العميل", sub: location.trim() || "موقع المشروع", total: paid && M.isPositive(amount) ? N(amount) : null, totalLabel: "الواصل", note: paid && M.isPositive(amount) ? words(Number(amount)) : "" },
-            h("i", { className: "fk-tex fk-slip-tex tex-" + tex, "aria-hidden": "true" }), line("نوع المنتج", type), line("تاريخ الإنشاء", created || "—"), line("الهاتف", phone.trim() || (who && who.phone) || "—")),
-        },
-          h(Section, { title: "العميل" },
+            h("i", { className: "fk-tex fk-slip-tex tex-" + tex, "aria-hidden": "true" }), line("نوع المنتج", type), line("تاريخ الإنشاء", FD.dates.dayMonthYear(created) || "—"), line("الهاتف", phone.trim() || (who && who.phone) || "—")),
+          steps: [
+            { key: "who", label: "العميل", icon: "user", body: h(Section, { title: "العميل" },
             h(Field, { name: "customer", error: err.customer }, h(CustomerField, {
               customers, customerId: customer && customer.id, pending, count,
               onPick: (c) => { (setCustomer(c), clear("customer")); }, onNew: (c) => { (setPending(c), setCustomer(null), clear("customer")); },
-            }))),
-          h(Section, { title: "المشروع" },
+            }))) },
+            { key: "work", label: "المشروع", icon: "factory", body: h(Section, { title: "المشروع" },
             h(Field, { label: "موقع المشروع" }, h(Input, { icon: "mappin", value: location, list: "fk-places", placeholder: "الحي أو المنطقة", "aria-label": "موقع المشروع", onChange: (e) => setLocation(e.target.value) }), h("datalist", { id: "fk-places" }, places.map((p) => h("option", { key: p, value: p })))),
             h(Field, { label: "نوع المنتج المطلوب" }, h(Tiles, { options: PRODUCT, value: type, onChange: setType, label: "نوع المنتج" })),
             h("div", { className: "fk-grid" },
               h(When, { label: "تاريخ الإنشاء", name: "created", error: err.created, value: created, onChange: (v) => { (setCreated(v), clear("created")); } }),
               h(Field, { label: "هاتف خاص بالمشروع", optional: true }, h(Input, { icon: "phone", type: "tel", inputMode: "tel", value: phone, "aria-label": "هاتف المشروع", placeholder: (who && who.phone) || "هاتف العميل", onChange: (e) => setPhone(e.target.value) }))),
-            h(Field, { label: "ملاحظات", optional: true }, h(Area, { value: notes, "aria-label": "ملاحظات", onChange: (e) => setNotes(e.target.value) }))),
-          h(Section, { title: "الدفعة الأولى" },
+            h(Field, { label: "ملاحظات", optional: true }, h(Area, { value: notes, "aria-label": "ملاحظات", onChange: (e) => setNotes(e.target.value) }))) },
+            { key: "pay", label: "الدفعة الأولى", icon: "wallet", body: h(Section, { title: "الدفعة الأولى" },
             h(Switch, { icon: "wallet", checked: paid, onChange: setPaid, title: "استلمت دفعة من الزبون", sub: "تُسجَّل على المشروع وفي الواردات" }),
             paid && h("div", { className: "fk-reveal" },
               h(Field, { name: "amount", error: err.amount }, h(Amount, { big: true, autoFocus: true, label: "مبلغ الدفعة الأولى", value: amount, onChange: (v) => { (setAmount(v), clear("amount")); } })),
               h("div", { className: "fk-grid" },
                 h(When, { time: true, label: "وقت الدفعة", name: "payDate", error: err.payDate, value: payDate, onChange: (v) => { (setPayDate(v), clear("payDate")); } }),
                 h(Field, { label: "ملاحظة الدفعة", optional: true }, h(Input, { value: payNote, "aria-label": "ملاحظة الدفعة", onChange: (e) => setPayNote(e.target.value) }))),
-              h(Switch, { checked: counted, onChange: setCounted, title: "احتسابها ضمن الواردات" })))));
+              h(Switch, { checked: counted, onChange: setCounted, title: "احتسابها ضمن الواردات" }))) },
+          ],
+        }));
     }
 
     const blankLine = () => ({ name: "", quantity: "", unit: "قطعة", unitPrice: "", total: "" });
     const str = (v) => (v == null ? "" : String(v));
-    function InvoiceForm({ onAdd, projects, suppliers, initialInvoice: r = null }) {
+    function InvoiceForm({ types, onAddType, onAdd, projects, suppliers, initialInvoice: r = null }) {
       const gross0 = r ? Number(r.grossAmount != null ? r.grossAmount : Number(r.amount || 0) + Number(r.discountAmount || 0)) : 0;
-      const [type, setType] = useState((r && r.type) || lists.invoices[0]), [no, setNo] = useState((r && r.invoiceNumber) || ""), [date, setDate] = useState((r && r.date) || today());
+      const [type, setType] = useState((r && r.type) || types[0]), [no, setNo] = useState((r && r.invoiceNumber) || ""), [date, setDate] = useState((r && r.date) || today());
       const [supplierId, setSupplierId] = useState((r && r.supplierId) || ""), [supplierName, setSupplierName] = useState((r && r.supplierName) || "");
       const [debt, setDebt] = useState(!!(r && r.debtTransactionId)), [projectId, setProjectId] = useState((r && r.projectId) || "");
       const [gross, setGross] = useState(gross0 ? String(gross0) : ""), [discount, setDiscount] = useState(r && r.discountAmount ? String(r.discountAmount) : ""), [desc, setDesc] = useState((r && r.description) || "");
@@ -104,20 +121,12 @@
       const net = Math.max(0, sums.netAmount);
       return h(Sheet, {
         boxRef: box, enter: "invoice", button: r ? "حفظ تعديل الفاتورة" : "حفظ الفاتورة", busy, onSubmit: submit, total: N(net) + " د.ل", totalLabel: "الصافي",
-        side: h(Slip, { title: name.trim() || "اسم المورّد", sub: [no.trim() && "#" + no.trim(), date].filter(Boolean).join("  "), total: N(net), totalLabel: "الصافي", note: net > 0 ? words(net) : "" },
+        side: h(Slip, { title: name.trim() || "اسم المورّد", sub: [no.trim() && "#" + no.trim(), FD.dates.dayMonthYear(date)].filter(Boolean).join("  "), total: N(net), totalLabel: "الصافي", note: net > 0 ? words(net) : "" },
           line("النوع", type), items.filter((x) => x.name.trim()).map((x, i) => h("div", { key: i, className: "fk-slip-item" }, h("span", null, x.name, M.isPositive(x.quantity) && h("small", null, N(x.quantity), " ", x.unit, " × ", N(x.unitPrice))), h("b", null, N(x.total)))),
-          sums.discountAmount > 0 && line("قبل الخصم", N(sums.grossAmount)), sums.discountAmount > 0 && line("الخصم", "− " + N(sums.discountAmount)),
+          sums.discountAmount > 0 && line("قبل الخصم", N(sums.grossAmount)), sums.discountAmount > 0 && line("الخصم", FD.text.signedNumber(false, sums.discountAmount)),
           line("الدفع", debt && supplierId ? "آجلة، دين علينا" : "مدفوعة")),
-      },
-        h(Section, { title: "نوع الفاتورة" },
-          h(Tiles, { options: INVOICE, value: type, onChange: setType, label: "نوع الفاتورة" }),
-          type === "مواد بناء" && h(Field, { label: "تحميل التكلفة على مشروع", optional: true },
-            h(Combo, {
-              items: projects, value: projectId, onSelect: setProjectId, icon: "factory", label: "المشروع", placeholder: "اكتب اسم الزبون أو الموقع",
-              view: (p) => ({ title: p.customerName, sub: p.location || "بدون موقع" }), search: (p) => [p.customerName, p.location, p.phone].join(" "),
-            }),
-            projectId && h("button", { type: "button", className: "fk-link", onClick: () => setProjectId("") }, "إلغاء ربط المشروع"))),
-        h(Section, { title: "المورّد" },
+          steps: [
+            { key: "who", label: "المورّد", icon: "briefcase", body: h(React.Fragment, null, h(Section, { title: "المورّد" },
           !supplierId && supplierName
             ? h("div", { className: "fk-picked" }, h(kit.Avatar, { name: supplierName }), h("span", { className: "fk-row-text" }, h("b", null, supplierName), h("small", null, "اسم فقط، غير مربوط بحساب مورّد")), h("button", { type: "button", className: "fk-change", onClick: () => setSupplierName("") }, "تغيير"))
             : h(Combo, {
@@ -129,7 +138,15 @@
           supplierId
             ? h(Tiles, { compact: true, label: "حالة الدفع", value: debt ? "debt" : "paid", onChange: (v) => setDebt(v === "debt"), options: [{ value: "paid", label: "مدفوعة نقدًا", icon: "check", tone: "var(--st-complete)" }, { value: "debt", label: "آجلة، دين علينا", icon: "alert", tone: "var(--st-bad)" }] })
             : h("div", { className: "fk-hint" }, "الفاتورة الآجلة تحتاج مورّدًا مسجّلًا حتى تدخل في حسابه.")),
-        h(Section, { title: "المبلغ", aside: h("span", { className: "fk-days" }, [[false, "إجمالي فقط"], [true, "بنود مفصّلة"]].map(([on, lb]) => h("button", { key: lb, type: "button", "aria-pressed": !!items.length === on, onClick: () => on !== !!items.length && (!on && items.some(used) && !window.confirm("ستُحذف البنود المكتوبة ويبقى إجماليها. متابعة؟") ? null : (on ? setItems([blankLine()]) : (setGross(fromItems ? String(fromItems) : gross), setItems([])), clear("items"))) }, lb))) },
+h(Section, { title: "نوع الفاتورة" },
+          h(TypeTiles, { types, icons: INVOICE_ICONS, onAdd: onAddType, value: type, onChange: setType, label: "نوع الفاتورة" }),
+          type === "مواد بناء" && h(Field, { label: "تحميل التكلفة على مشروع", optional: true },
+            h(Combo, {
+              items: projects, value: projectId, onSelect: setProjectId, icon: "factory", label: "المشروع", placeholder: "اكتب اسم الزبون أو الموقع",
+              view: (p) => ({ title: p.customerName, sub: p.location || "بدون موقع" }), search: (p) => [p.customerName, p.location, p.phone].join(" "),
+            }),
+            projectId && h("button", { type: "button", className: "fk-link", onClick: () => setProjectId("") }, "إلغاء ربط المشروع")))) },
+            { key: "sum", label: "المبلغ والبنود", icon: "wallet", body: h(Section, { title: "المبلغ", aside: h("span", { className: "fk-days" }, [[false, "إجمالي فقط"], [true, "بنود مفصّلة"]].map(([on, lb]) => h("button", { key: lb, type: "button", "aria-pressed": !!items.length === on, onClick: () => on !== !!items.length && (!on && items.some(used) && !window.confirm("ستُحذف البنود المكتوبة ويبقى إجماليها. متابعة؟") ? null : (on ? setItems([blankLine()]) : (setGross(fromItems ? String(fromItems) : gross), setItems([])), clear("items"))) }, lb))) },
           items.length
             ? h(Field, { name: "items", error: err.items },
                 h("div", { className: "fk-lines" },
@@ -145,15 +162,17 @@
                   h("datalist", { id: "fk-units" }, UNITS.map((u) => h("option", { key: u, value: u }))),
                   h("button", { type: "button", className: "fk-add", onClick: () => setItems([...items, blankLine()]) }, h(D, { name: "plus", size: 15 }), "إضافة بند")))
             : h(Field, { name: "gross", error: err.gross }, h(Amount, { big: true, label: "إجمالي الفاتورة قبل الخصم", value: gross, onChange: (v) => { (setGross(v), clear("gross")); } })),
-          h("div", { className: "fk-grid" },
-            h(Field, { label: "الخصم", optional: true, name: "discount", error: err.discount }, h(Amount, { label: "الخصم", unit: "د.ل", value: discount, onChange: (v) => { (setDiscount(v), clear("discount")); } })),
+            h(Field, { label: "الخصم", optional: true, name: "discount", error: err.discount }, h(Amount, { label: "الخصم", unit: "د.ل", value: discount, onChange: (v) => { (setDiscount(v), clear("discount")); } }))) },
+            { key: "more", label: "التاريخ والرقم", icon: "calendar", body: h("div", { className: "fk-grid" },
             h(When, { label: "تاريخ الفاتورة", name: "date", error: err.date, value: date, onChange: (v) => { (setDate(v), clear("date")); } }),
             h(Field, { label: "رقم الفاتورة", optional: true }, h(Input, { value: no, "aria-label": "رقم الفاتورة", onChange: (e) => setNo(e.target.value) })),
-            h(Field, { label: "وصف", optional: true }, h(Input, { value: desc, "aria-label": "وصف الفاتورة", onChange: (e) => setDesc(e.target.value) })))));
+            h(Field, { label: "وصف", optional: true }, h(Input, { value: desc, "aria-label": "وصف الفاتورة", onChange: (e) => setDesc(e.target.value) }))) },
+          ],
+      });
     }
 
-    function ExpenseForm({ onAdd, initialExpense: a = null }) {
-      const [type, setType] = useState((a && a.type) || lists.expenses[0]), [amount, setAmount] = useState(a && a.amount ? String(a.amount) : ""), [date, setDate] = useState(toLocal(a && a.date)), [desc, setDesc] = useState((a && a.description) || "");
+    function ExpenseForm({ types, onAddType, onAdd, initialExpense: a = null }) {
+      const [type, setType] = useState((a && a.type) || types[0]), [amount, setAmount] = useState(a && a.amount ? String(a.amount) : ""), [date, setDate] = useState(toLocal(a && a.date)), [desc, setDesc] = useState((a && a.description) || "");
       const { box, err, fail, clear } = useErrors();
       useDraft(amount !== (a && a.amount ? String(a.amount) : "") || desc !== ((a && a.description) || "") || (!!a && (type !== a.type || date !== toLocal(a.date))));
       const submit = () => {
@@ -161,10 +180,9 @@
         if (!date) return fail("date", "اختر تاريخ المصروف.");
         return onAdd({ id: (a && a.id) || newId(), type, amount: Number(amount), date, description: desc.trim() });
       };
-      const options = a && a.type && !lists.expenses.includes(a.type) ? [...EXPENSE, { value: a.type, label: a.type }] : EXPENSE;
       return h(Sheet, { boxRef: box, enter: "expense", button: a ? "حفظ تعديل المصروف" : "حفظ المصروف", onSubmit: submit },
         h(Field, { name: "amount", error: err.amount }, h(Amount, { big: true, autoFocus: !a, label: "مبلغ المصروف", value: amount, onChange: (v) => { (setAmount(v), clear("amount")); } })),
-        h(Field, { label: "نوع المصروف" }, h(Tiles, { options, value: type, onChange: setType, label: "نوع المصروف" })),
+        h(Field, { label: "نوع المصروف" }, h(TypeTiles, { types, icons: EXPENSE_ICONS, onAdd: onAddType, value: type, onChange: setType, label: "نوع المصروف" })),
         h(When, { time: true, label: "التاريخ والساعة", name: "date", error: err.date, value: date, onChange: (v) => { (setDate(v), clear("date")); } }),
         h(Field, { label: "وصف", optional: true }, h(Input, { value: desc, "aria-label": "وصف المصروف", placeholder: "مثال: وقود المولّد", onChange: (e) => setDesc(e.target.value) })));
     }

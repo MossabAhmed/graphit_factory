@@ -6,13 +6,9 @@
 
   /* قراءة الأرقام المكتوبة (عربية، فاصلة عشرية أو آلاف) في src/domain/money.js */
   const { cleanNumber } = window.FactoryDomain.money;
-  const shiftDay = (day, n) => {
-    const [y, m, d] = day.split("-").map(Number);
-    return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
-  };
   const initials = (name) => String(name || "؟").trim().replace(/^(شركة|مؤسسة|محل|مصنع)\s+/, "").replace(/^ال(?=.{2})/, "").slice(0, 1);
 
-  window.FactoryUI.formKit = ({ React, D, N, words, today, store, submitOnEnter, newId, nameTaken, normalize }) => {
+  window.FactoryUI.formKit = ({ React, D, N, words, store, submitOnEnter, newId, nameTaken, normalize, DateInput, DayButtons, Tabs }) => {
     const { useState, useEffect, useRef } = React, h = React.createElement;
 
     /** نموذج فيه ما كُتب ولم يُحفظ: النافذة تسأل قبل الإغلاق، والصفحة تحذّر قبل المغادرة. */
@@ -33,6 +29,8 @@
           setErr({ [key]: text });
           const el = box.current && box.current.querySelector('[data-f="' + key + '"]');
           if (!el) return;
+          /* الحقل في تبويب مغلق: يُفتح تبويبه أولًا (Sheet يستمع لهذا الحدث) */
+          el.dispatchEvent(new CustomEvent("fk-reveal", { bubbles: true }));
           el.scrollIntoView({ block: "center", behavior: "smooth" });
           const input = el.matches("input,textarea,button") ? el : el.querySelector("input,textarea,button");
           if (input) input.focus({ preventScroll: true });
@@ -87,10 +85,9 @@
 
     /** تاريخ (أو تاريخ وساعة) مع اختصار «اليوم» و«أمس». تغيير اليوم يُبقي الساعة كما هي. */
     function When({ value, onChange, time, label = "التاريخ", error, name }) {
-      const t = today(), day = String(value || "").slice(0, 10);
       const set = (d) => onChange(time ? d + "T" + (String(value || "").slice(11, 16) || "12:00") : d);
-      return h(Field, { label, error, name, aside: h("span", { className: "fk-days" }, [[t, "اليوم"], [shiftDay(t, -1), "أمس"]].map(([d, lb]) => h("button", { key: lb, type: "button", "aria-pressed": day === d, onClick: () => set(d) }, lb))) },
-        h("input", { type: time ? "datetime-local" : "date", value: value || "", "aria-label": label, onChange: (e) => onChange(e.target.value), className: "fk-in text-sm" }));
+      return h(Field, { label, error, name, aside: h(DayButtons, { value, set }) },
+        h(DateInput, { type: time ? "datetime-local" : "date", value, "aria-label": label, onChange: (e) => onChange(e.target.value) }));
     }
 
     const Avatar = ({ name, icon }) => h("span", { className: "fk-avatar", "aria-hidden": "true" }, icon ? h(D, { name: icon, size: 17 }) : initials(name));
@@ -178,13 +175,32 @@
 
     const Section = ({ title, children, aside }) => h("section", { className: "fk-sec" }, h("header", null, h("h4", null, title), aside), children);
 
-    /** غلاف النموذج: المحتوى يُمرَّر، والتذييل (الإجمالي وزر الحفظ) ظاهر دائمًا. side = ورقة المعاينة على الشاشات الواسعة. */
-    const Sheet = ({ boxRef, enter, side, total, totalLabel, button, icon = "check", busy, onSubmit, children }) =>
-      h("div", { className: "fk-form", ref: boxRef, onKeyDown: (ev) => submitOnEnter(ev, enter) },
-        h("div", { className: "fk-cols" + (side ? " has-side" : "") }, h("div", { className: "fk-main" }, children), side && h("aside", { className: "fk-aside" }, side)),
+    /** غلاف النموذج: المحتوى يُمرَّر، والتذييل (الإجمالي وزر الحفظ) ظاهر دائمًا. side = ورقة المعاينة على الشاشات الواسعة.
+        steps: يقسّم النموذج إلى تبويبات [{ key, label, icon, body }]. كلها تبقى مركّبة فلا يضيع المكتوب، والحقل الناقص يفتح تبويبه. */
+    function Sheet({ boxRef, enter, side, total, totalLabel, button, icon = "check", busy, onSubmit, steps, children }) {
+      const [step, setStep] = useState(steps ? steps[0].key : ""), own = useRef(null), root = boxRef || own;
+      useEffect(() => {
+        const el = root.current;
+        if (!steps || !el) return undefined;
+        const reveal = (ev) => {
+          const panel = ev.target.closest("[data-step]");
+          /* فورًا وقبل إكمال fail: المؤشر لا يدخل حقلًا مخفيًا */
+          if (panel) { panel.hidden = false; setStep(panel.getAttribute("data-step")); }
+        };
+        el.addEventListener("fk-reveal", reveal);
+        return () => el.removeEventListener("fk-reveal", reveal);
+      }, []);
+      const at = steps ? steps.findIndex((s) => s.key === step) : -1, next = steps && steps[at + 1];
+      return h("div", { className: "fk-form", ref: root, onKeyDown: (ev) => submitOnEnter(ev, enter) },
+        steps && h("div", { className: "fk-steps" }, h(Tabs, { tabs: steps, value: step, onChange: setStep, label: "أقسام النموذج" })),
+        h("div", { className: "fk-cols" + (side ? " has-side" : "") },
+          h("div", { className: "fk-main" }, steps ? steps.map((s) => h("div", { key: s.key, className: "fk-step", role: "tabpanel", "data-step": s.key, hidden: s.key !== step }, s.body)) : children),
+          side && h("aside", { className: "fk-aside" }, side)),
         h("div", { className: "fk-foot" },
           total != null && h("div", { className: "fk-total" }, h("small", null, totalLabel), h("b", null, total)),
+          next && h("button", { type: "button", className: "fk-btn fk-next", onClick: () => setStep(next.key) }, "التالي: ", next.label),
           h("button", { type: "button", "data-enter": enter, className: "fk-btn is-main is-save", disabled: busy, "aria-busy": !!busy, onClick: onSubmit }, busy ? h("i", { className: "fk-spin", "aria-hidden": "true" }) : h(D, { name: icon, size: 17 }), busy ? "جارٍ الحفظ…" : button)));
+    }
 
     /** شريط «تعديلات غير محفوظة»: يظهر فقط حين يختلف المكتوب عن المحفوظ. الحفظ مرة واحدة لكل الحقول. */
     function DraftBar({ fields, onSave, onReset, busy, error }) {

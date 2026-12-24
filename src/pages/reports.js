@@ -13,6 +13,7 @@
     PrimaryButton,
     SecondaryButton,
     StatCard,
+    Tabs,
     TextInput,
     TypeBars,
     downloadBlob,
@@ -24,11 +25,10 @@
     const { useState } = React;
     const h = React.createElement;
     const { round3, monthKey } = FD.money;
-    const { today, monthLabel, shiftMonth } = FD.dates;
+    const { today, monthLabel, shiftMonth, excelDate } = FD.dates;
     const { formatNumber } = FD.text;
     const { customerOutstanding, projectPayments, projectCost, countedIncome } = FD.projects;
     const { paidInvoicesForMonth, supplierStatement } = FD.suppliers;
-    const { EXPENSE_TYPES, INVOICE_TYPES } = FD.lists;
 
     function ReportsPage({
       month,
@@ -42,6 +42,7 @@
       customers,
       suppliers,
       downloadsNs,
+      typeRecord,
     }) {
       const [mode, setMode] = useState("month"),
         inMonth = (list, dateField) => list.filter((item) => monthKey(item[dateField || "date"]) === month),
@@ -90,14 +91,8 @@
         },
         completedProjects = projects.filter((project) => project.completedAt && monthKey(project.completedAt) === month),
         newProjects = projects.filter((project) => monthKey(project.dateCreated) === month),
-        expensesByType = EXPENSE_TYPES.map((item) => ({
-          label: item,
-          total: monthExpenses.filter((other) => other.type === item).reduce((sum, item) => round3(sum + Number(item.amount || 0)), 0),
-        })).filter((item) => item.total > 0),
-        invoicesByType = INVOICE_TYPES.map((item) => ({
-          label: item,
-          total: monthInvoices.filter((other) => other.type === item).reduce((sum, item) => round3(sum + Number(item.amount || 0)), 0),
-        })).filter((item) => item.total > 0),
+        expensesByType = FD.types.totals("expenses", typeRecord, monthExpenses),
+        invoicesByType = FD.types.totals("invoices", typeRecord, monthInvoices),
         monthAttendance = attendance.filter((mark) => monthKey(mark.date) === month),
         attendanceSummary = workers
           .map((worker) => ({
@@ -132,20 +127,18 @@
         customersTotal = customerDebts.reduce((sum, item) => round3(sum + item.total), 0),
         suppliersTotal = supplierDebts.reduce((sum, item) => round3(sum + item.total), 0),
         creditFromSuppliers = suppliers.reduce((sum, supplier) => round3(sum + supplierStatement(supplier, invoices).credit), 0);
-      const modeTabs = h(
-        "div",
-        { className: "seg", role: "tablist" },
-        [
-          ["month", "تقرير شهر"],
-          ["period", "تقرير فترة"],
-        ].map(([key, label]) =>
-          h(
-            "button",
-            { key: key, type: "button", className: "seg-btn" + (mode === key ? " is-active" : ""), onClick: () => setMode(key) },
-            label,
-          ),
-        ),
-      );
+      const modeTabs = h(Tabs, {
+        label: "أقسام التقارير",
+        value: mode,
+        onChange: setMode,
+        tabs: [
+          { key: "month", label: "الخلاصة", icon: "barChart" },
+          { key: "types", label: "المصاريف والفواتير", icon: "receipt" },
+          { key: "debts", label: "المستحقات", icon: "users" },
+          { key: "work", label: "المشاريع والعمال", icon: "factory" },
+          { key: "period", label: "فترة محددة", icon: "calendar" },
+        ],
+      });
       if (mode === "period")
         return h(
           "div",
@@ -157,7 +150,6 @@
       return h(
         "div",
         { className: "flex flex-col gap-5" },
-        modeTabs,
         h(
           "div",
           { className: "flex items-center justify-between flex-wrap gap-3" },
@@ -172,13 +164,18 @@
             h(
               "p",
               { className: "text-sm mt-0.5", style: { color: "var(--text-muted)" } },
-              "ملخص شامل لأي شهر تختاره — صافي الحركة النقدية = الواردات − المصاريف − الفواتير المدفوعة (النقدية + سداد الموردين)",
+              "الصافي = الواردات − المصاريف − الفواتير المدفوعة (النقدية وسداد الموردين)",
             ),
           ),
           h(
             "div",
             { className: "reports-actions flex items-center gap-2 flex-wrap w-full sm:w-auto" },
-            h(TextInput, { type: "month", value: month, onChange: (ev) => ev.target.value && setMonth(ev.target.value), className: "max-w-[170px]" }),
+            h(TextInput, {
+              type: "month",
+              value: month,
+              onChange: (ev) => ev.target.value && setMonth(ev.target.value),
+              className: "max-w-[170px]",
+            }),
             h(
               PrimaryButton,
               {
@@ -213,7 +210,7 @@
                           المشروع: projects.find((project) => project.id === item.projectId)?.customerName || "",
                           "معرف المشروع": item.projectId || "",
                           المبلغ: item.amount,
-                          التاريخ: item.date,
+                          التاريخ: excelDate(item.date),
                           الوصف: item.description,
                         };
                       }),
@@ -222,7 +219,9 @@
                   );
                   XLSX.utils.book_append_sheet(
                     workbook,
-                    XLSX.utils.json_to_sheet(monthExpenses.map((item) => ({ النوع: item.type, المبلغ: item.amount, التاريخ: item.date }))),
+                    XLSX.utils.json_to_sheet(
+                      monthExpenses.map((item) => ({ النوع: item.type, المبلغ: item.amount, التاريخ: excelDate(item.date) })),
+                    ),
                     "المصاريف",
                   );
                   XLSX.utils.book_append_sheet(
@@ -232,7 +231,7 @@
                         النوع: item.type,
                         المورد: item.supplierName,
                         المبلغ: item.amount,
-                        التاريخ: item.date,
+                        التاريخ: excelDate(item.date),
                       })),
                     ),
                     "الفواتير",
@@ -244,8 +243,8 @@
                         الزبون: item.customerName,
                         الموقع: item.location,
                         الحالة: item.status,
-                        "تاريخ المشروع": item.dateCreated,
-                        "تاريخ الإكمال": item.completedAt,
+                        "تاريخ المشروع": excelDate(item.dateCreated),
+                        "تاريخ الإكمال": excelDate(item.completedAt),
                         الإجمالي: projectCost(item),
                       })),
                     ),
@@ -264,7 +263,7 @@
                                 {
                                   الزبون: project.customerName,
                                   "معرف المشروع": project.id,
-                                  "تاريخ الدفعة": item.date,
+                                  "تاريخ الدفعة": excelDate(item.date),
                                   المبلغ: item.amount,
                                   "وصف الدفعة": item.description || "",
                                 },
@@ -314,7 +313,7 @@
                       XLSX.utils.json_to_sheet(
                         movements.length
                           ? movements.map((item) => ({
-                              التاريخ: String(item.date || "").slice(0, 10),
+                              التاريخ: excelDate(String(item.date || "").slice(0, 10)),
                               العامل: item.worker,
                               النوع: FD.workers.isOpening(item)
                                 ? "رصيد افتتاحي " + (item.type === FD.workers.ADD ? "(له)" : "(عليه)")
@@ -387,228 +386,235 @@
             ),
           ),
         ),
-        h(
-          "div",
-          { className: "reports-summary-grid grid grid-cols-2 lg:grid-cols-4 gap-3" },
-          h(StatCard, {
-            icon: "trendUp",
-            label: "واردات الشهر",
-            value: formatNumber(incomeTotal),
-            sub: delta(incomeTotal, previousIncome, true),
-            accent: "var(--success)",
-          }),
-          h(StatCard, {
-            icon: "trendDown",
-            label: "مصاريف الشهر",
-            value: formatNumber(expensesTotal),
-            sub: delta(expensesTotal, previousExpenses, false),
-            accent: "var(--danger)",
-          }),
-          h(StatCard, {
-            icon: "receipt",
-            label: "فواتير الشهر",
-            value: formatNumber(invoicesTotal),
-            sub: delta(invoicesTotal, previousInvoices, false, "المدفوع فعليًا: " + formatNumber(paidInvoices)),
-            accent: "var(--warning)",
-          }),
-          h(StatCard, {
-            icon: net >= 0 ? "trendUp" : "trendDown",
-            label: "صافي الحركة النقدية",
-            value: formatNumber(net),
-            sub: delta(net, previousNet, true),
-            accent: net >= 0 ? "var(--success)" : "var(--danger)",
-          }),
-        ),
-        h(
-          "div",
-          null,
-          h(
-            "h2",
-            { className: "text-sm font-semibold mb-3", style: { color: "var(--text-body)" } },
-            "المستحقات حتى اليوم — عملاء وموردون وعمال (لا تتغير بتغيير الشهر المختار)",
-          ),
+        modeTabs,
+        mode === "month" &&
           h(
             "div",
-            { className: "reports-debt-grid grid grid-cols-2 lg:grid-cols-3 gap-3 mb-3" },
+            { className: "reports-summary-grid grid grid-cols-2 lg:grid-cols-4 gap-3" },
             h(StatCard, {
-              icon: "users",
-              label: "إجمالي مستحق على العملاء (لنا)",
-              value: formatNumber(customersTotal),
-              sub: customerDebts.length + " عميل مدين",
-              accent: "var(--accent)",
-            }),
-            h(StatCard, {
-              icon: "briefcase",
-              label: "إجمالي مستحق للموردين (علينا)",
-              value: formatNumber(suppliersTotal),
-              sub: supplierDebts.length + " مورّد له مستحقات",
-              accent: "var(--complete-fg)",
-            }),
-            h(StatCard, {
-              icon: "wallet",
-              label: "إجمالي مستحق لنا من الموردين",
-              value: formatNumber(creditFromSuppliers),
-              sub: "دفعات زائدة أو أرصدة دائنة",
+              icon: "trendUp",
+              label: "واردات الشهر",
+              value: formatNumber(incomeTotal),
+              sub: delta(incomeTotal, previousIncome, true),
               accent: "var(--success)",
             }),
-            (() => {
-              const workersTotals = FD.workers.workersTotals(workers);
-              return h(
-                React.Fragment,
-                null,
-                h(StatCard, {
-                  icon: "user",
-                  label: "مستحقات العمال (لهم)",
-                  value: formatNumber(workersTotals.owedToWorkers),
-                  sub: workers.filter((worker) => FD.workers.workerBalance(worker) > 0).length + " عامل له رصيد",
-                  accent: "var(--progress-fg)",
-                }),
-                h(StatCard, {
-                  icon: "user",
-                  label: "مستحقاتنا من العمال (عليهم)",
-                  value: formatNumber(workersTotals.owedByWorkers),
-                  sub: workers.filter((worker) => FD.workers.workerBalance(worker) < 0).length + " عامل عليه رصيد",
-                  accent: "var(--danger)",
-                }),
-              );
-            })(),
+            h(StatCard, {
+              icon: "trendDown",
+              label: "مصاريف الشهر",
+              value: formatNumber(expensesTotal),
+              sub: delta(expensesTotal, previousExpenses, false),
+              accent: "var(--danger)",
+            }),
+            h(StatCard, {
+              icon: "receipt",
+              label: "فواتير الشهر",
+              value: formatNumber(invoicesTotal),
+              sub: delta(invoicesTotal, previousInvoices, false, "المدفوع فعليًا: " + formatNumber(paidInvoices)),
+              accent: "var(--warning)",
+            }),
+            h(StatCard, {
+              icon: net >= 0 ? "trendUp" : "trendDown",
+              label: "صافي الحركة النقدية",
+              value: formatNumber(net),
+              sub: delta(net, previousNet, true),
+              accent: net >= 0 ? "var(--success)" : "var(--danger)",
+            }),
           ),
+        mode === "debts" &&
+          h(
+            "div",
+            null,
+            h(
+              "h2",
+              { className: "text-sm font-semibold mb-3", style: { color: "var(--text-body)" } },
+              "المستحقات حتى اليوم، ولا تتغير بتغيير الشهر",
+            ),
+            h(
+              "div",
+              { className: "reports-debt-grid grid grid-cols-2 lg:grid-cols-3 gap-3 mb-3" },
+              h(StatCard, {
+                icon: "users",
+                label: "إجمالي مستحق على العملاء (لنا)",
+                value: formatNumber(customersTotal),
+                sub: customerDebts.length + " عميل مدين",
+                accent: "var(--accent)",
+              }),
+              h(StatCard, {
+                icon: "briefcase",
+                label: "إجمالي مستحق للموردين (علينا)",
+                value: formatNumber(suppliersTotal),
+                sub: supplierDebts.length + " مورّد له مستحقات",
+                accent: "var(--complete-fg)",
+              }),
+              h(StatCard, {
+                icon: "wallet",
+                label: "إجمالي مستحق لنا من الموردين",
+                value: formatNumber(creditFromSuppliers),
+                sub: "دفعات زائدة أو أرصدة دائنة",
+                accent: "var(--success)",
+              }),
+              (() => {
+                const workersTotals = FD.workers.workersTotals(workers);
+                return h(
+                  React.Fragment,
+                  null,
+                  h(StatCard, {
+                    icon: "user",
+                    label: "مستحقات العمال (لهم)",
+                    value: formatNumber(workersTotals.owedToWorkers),
+                    sub: workers.filter((worker) => FD.workers.workerBalance(worker) > 0).length + " عامل له رصيد",
+                    accent: "var(--progress-fg)",
+                  }),
+                  h(StatCard, {
+                    icon: "user",
+                    label: "مستحقاتنا من العمال (عليهم)",
+                    value: formatNumber(workersTotals.owedByWorkers),
+                    sub: workers.filter((worker) => FD.workers.workerBalance(worker) < 0).length + " عامل عليه رصيد",
+                    accent: "var(--danger)",
+                  }),
+                );
+              })(),
+            ),
+            h(
+              "div",
+              { className: "grid lg:grid-cols-2 gap-4" },
+              h(
+                "div",
+                { className: "rounded-2xl border p-4", style: { background: "var(--card-bg)", borderColor: "var(--card-border)" } },
+                h(
+                  "h3",
+                  { className: "font-semibold text-sm mb-3", style: { color: "var(--text-body)" } },
+                  "تفصيل مستحقات العملاء (حتى اليوم)",
+                ),
+                customerDebts.length === 0
+                  ? h(EmptyState, { icon: "users", title: "لا توجد مستحقات على العملاء حاليًا" })
+                  : h(
+                      "div",
+                      { className: "flex flex-col divide-y", style: { borderColor: "var(--divider)" } },
+                      customerDebts.map((item) =>
+                        h(
+                          "div",
+                          {
+                            key: item.name,
+                            className: "flex items-center justify-between py-2 text-sm",
+                            style: { borderColor: "var(--divider)" },
+                          },
+                          h(
+                            "div",
+                            null,
+                            h("div", { style: { color: "var(--text-body)" } }, item.name),
+                            item.phone && h("div", { className: "text-xs", style: { color: "var(--text-muted)" } }, item.phone),
+                          ),
+                          h("span", { className: "font-semibold", style: { color: "var(--danger)" } }, formatNumber(item.total)),
+                        ),
+                      ),
+                    ),
+              ),
+              h(
+                "div",
+                { className: "rounded-2xl border p-4", style: { background: "var(--card-bg)", borderColor: "var(--card-border)" } },
+                h(
+                  "h3",
+                  { className: "font-semibold text-sm mb-3", style: { color: "var(--text-body)" } },
+                  "تفصيل مستحقات الموردين (حتى اليوم)",
+                ),
+                supplierDebts.length === 0
+                  ? h(EmptyState, { icon: "briefcase", title: "لا توجد مستحقات للموردين حاليًا" })
+                  : h(
+                      "div",
+                      { className: "flex flex-col divide-y", style: { borderColor: "var(--divider)" } },
+                      supplierDebts.map((item) =>
+                        h(
+                          "div",
+                          {
+                            key: item.name,
+                            className: "flex items-center justify-between py-2 text-sm",
+                            style: { borderColor: "var(--divider)" },
+                          },
+                          h(
+                            "div",
+                            null,
+                            h("div", { style: { color: "var(--text-body)" } }, item.name),
+                            item.phone && h("div", { className: "text-xs", style: { color: "var(--text-muted)" } }, item.phone),
+                          ),
+                          h("span", { className: "font-semibold", style: { color: "var(--danger)" } }, formatNumber(item.total)),
+                        ),
+                      ),
+                    ),
+              ),
+            ),
+            h(
+              "div",
+              { className: "text-xs mt-2", style: { color: "var(--text-muted)" } },
+              "مستحقات العملاء تشمل الرصيد اليدوي + باقي كل مشاريعهم غير المسددة بالكامل. هذه الأرقام لحظية (حتى اليوم) وليست خاصة بالشهر المختار فقط.",
+            ),
+          ),
+        mode === "month" &&
+          h(Period.MonthlyChart, { endMonth: month, income: allIncome, expenses, invoices, suppliers, onMonth: setMonth }),
+        mode === "types" &&
           h(
             "div",
             { className: "grid lg:grid-cols-2 gap-4" },
             h(
               "div",
               { className: "rounded-2xl border p-4", style: { background: "var(--card-bg)", borderColor: "var(--card-border)" } },
-              h(
-                "h3",
-                { className: "font-semibold text-sm mb-3", style: { color: "var(--text-body)" } },
-                "تفصيل مستحقات العملاء (حتى اليوم)",
-              ),
-              customerDebts.length === 0
-                ? h(EmptyState, { icon: "users", title: "لا توجد مستحقات على العملاء حاليًا" })
-                : h(
-                    "div",
-                    { className: "flex flex-col divide-y", style: { borderColor: "var(--divider)" } },
-                    customerDebts.map((item) =>
-                      h(
-                        "div",
-                        {
-                          key: item.name,
-                          className: "flex items-center justify-between py-2 text-sm",
-                          style: { borderColor: "var(--divider)" },
-                        },
-                        h(
-                          "div",
-                          null,
-                          h("div", { style: { color: "var(--text-body)" } }, item.name),
-                          item.phone && h("div", { className: "text-xs", style: { color: "var(--text-muted)" } }, item.phone),
-                        ),
-                        h("span", { className: "font-semibold", style: { color: "var(--danger)" } }, formatNumber(item.total)),
-                      ),
-                    ),
-                  ),
+              h("h3", { className: "font-semibold text-sm mb-3", style: { color: "var(--text-body)" } }, "المصاريف حسب النوع"),
+              expensesByType.length === 0
+                ? h(EmptyState, { icon: "wallet", title: "لا توجد مصاريف هذا الشهر" })
+                : h(TypeBars, { rows: expensesByType }),
             ),
             h(
               "div",
               { className: "rounded-2xl border p-4", style: { background: "var(--card-bg)", borderColor: "var(--card-border)" } },
-              h(
-                "h3",
-                { className: "font-semibold text-sm mb-3", style: { color: "var(--text-body)" } },
-                "تفصيل مستحقات الموردين (حتى اليوم)",
-              ),
-              supplierDebts.length === 0
-                ? h(EmptyState, { icon: "briefcase", title: "لا توجد مستحقات للموردين حاليًا" })
-                : h(
-                    "div",
-                    { className: "flex flex-col divide-y", style: { borderColor: "var(--divider)" } },
-                    supplierDebts.map((item) =>
+              h("h3", { className: "font-semibold text-sm mb-3", style: { color: "var(--text-body)" } }, "الفواتير حسب النوع"),
+              invoicesByType.length === 0
+                ? h(EmptyState, { icon: "receipt", title: "لا توجد فواتير هذا الشهر" })
+                : h(TypeBars, { rows: invoicesByType }),
+            ),
+          ),
+        mode === "work" &&
+          h(
+            "div",
+            { className: "rounded-2xl border p-4", style: { background: "var(--card-bg)", borderColor: "var(--card-border)" } },
+            h(
+              "h3",
+              { className: "font-semibold text-sm mb-3", style: { color: "var(--text-body)" } },
+              "مشاريع اكتملت هذا الشهر (",
+              completedProjects.length,
+              ")",
+            ),
+            completedProjects.length === 0
+              ? h(EmptyState, { icon: "factory", title: "لا توجد مشاريع مكتملة هذا الشهر" })
+              : h(
+                  "div",
+                  { className: "flex flex-col divide-y", style: { borderColor: "var(--divider)" } },
+                  completedProjects.map((item) =>
+                    h(
+                      "div",
+                      { key: item.id, className: "flex items-center justify-between py-2.5", style: { borderColor: "var(--divider)" } },
                       h(
                         "div",
-                        {
-                          key: item.name,
-                          className: "flex items-center justify-between py-2 text-sm",
-                          style: { borderColor: "var(--divider)" },
-                        },
-                        h(
-                          "div",
-                          null,
-                          h("div", { style: { color: "var(--text-body)" } }, item.name),
-                          item.phone && h("div", { className: "text-xs", style: { color: "var(--text-muted)" } }, item.phone),
-                        ),
-                        h("span", { className: "font-semibold", style: { color: "var(--danger)" } }, formatNumber(item.total)),
+                        null,
+                        h("div", { className: "text-sm", style: { color: "var(--text-body)" } }, item.customerName),
+                        h("div", { className: "text-xs", style: { color: "var(--text-muted)" } }, item.location),
+                      ),
+                      h(
+                        "span",
+                        { className: "font-semibold", style: { color: "var(--text-strong)" } },
+                        formatNumber((item.measurements || []).reduce((sum, measure) => round3(sum + Number(measure.totalAmount || 0)), 0)),
                       ),
                     ),
                   ),
+                ),
+            h(
+              "div",
+              { className: "text-xs mt-3", style: { color: "var(--text-muted)" } },
+              "مشاريع جديدة بدأت هذا الشهر: ",
+              newProjects.length,
             ),
           ),
-          h(
-            "div",
-            { className: "text-xs mt-2", style: { color: "var(--text-muted)" } },
-            "مستحقات العملاء تشمل الرصيد اليدوي + باقي كل مشاريعهم غير المسددة بالكامل. هذه الأرقام لحظية (حتى اليوم) وليست خاصة بالشهر المختار فقط.",
-          ),
-        ),
-        h(Period.MonthlyChart, { endMonth: month, income: allIncome, expenses, invoices, suppliers, onMonth: setMonth }),
-        h(
-          "div",
-          { className: "grid lg:grid-cols-2 gap-4" },
-          h(
-            "div",
-            { className: "rounded-2xl border p-4", style: { background: "var(--card-bg)", borderColor: "var(--card-border)" } },
-            h("h3", { className: "font-semibold text-sm mb-3", style: { color: "var(--text-body)" } }, "المصاريف حسب النوع"),
-            expensesByType.length === 0
-              ? h(EmptyState, { icon: "wallet", title: "لا توجد مصاريف هذا الشهر" })
-              : h(TypeBars, { rows: expensesByType }),
-          ),
-          h(
-            "div",
-            { className: "rounded-2xl border p-4", style: { background: "var(--card-bg)", borderColor: "var(--card-border)" } },
-            h("h3", { className: "font-semibold text-sm mb-3", style: { color: "var(--text-body)" } }, "الفواتير حسب النوع"),
-            invoicesByType.length === 0
-              ? h(EmptyState, { icon: "receipt", title: "لا توجد فواتير هذا الشهر" })
-              : h(TypeBars, { rows: invoicesByType }),
-          ),
-        ),
-        h(
-          "div",
-          { className: "rounded-2xl border p-4", style: { background: "var(--card-bg)", borderColor: "var(--card-border)" } },
-          h(
-            "h3",
-            { className: "font-semibold text-sm mb-3", style: { color: "var(--text-body)" } },
-            "مشاريع اكتملت هذا الشهر (",
-            completedProjects.length,
-            ")",
-          ),
-          completedProjects.length === 0
-            ? h(EmptyState, { icon: "factory", title: "لا توجد مشاريع مكتملة هذا الشهر" })
-            : h(
-                "div",
-                { className: "flex flex-col divide-y", style: { borderColor: "var(--divider)" } },
-                completedProjects.map((item) =>
-                  h(
-                    "div",
-                    { key: item.id, className: "flex items-center justify-between py-2.5", style: { borderColor: "var(--divider)" } },
-                    h(
-                      "div",
-                      null,
-                      h("div", { className: "text-sm", style: { color: "var(--text-body)" } }, item.customerName),
-                      h("div", { className: "text-xs", style: { color: "var(--text-muted)" } }, item.location),
-                    ),
-                    h(
-                      "span",
-                      { className: "font-semibold", style: { color: "var(--text-strong)" } },
-                      formatNumber((item.measurements || []).reduce((sum, measure) => round3(sum + Number(measure.totalAmount || 0)), 0)),
-                    ),
-                  ),
-                ),
-              ),
-          h(
-            "div",
-            { className: "text-xs mt-3", style: { color: "var(--text-muted)" } },
-            "مشاريع جديدة بدأت هذا الشهر: ",
-            newProjects.length,
-          ),
-        ),
-        attendanceSummary.length > 0 &&
+        mode === "work" &&
+          attendanceSummary.length > 0 &&
           h(
             "div",
             { className: "rounded-2xl border p-4", style: { background: "var(--card-bg)", borderColor: "var(--card-border)" } },

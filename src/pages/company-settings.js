@@ -11,6 +11,7 @@
     Modal,
     PrimaryButton,
     SecondaryButton,
+    Tabs,
     TextInput,
     submitOnEnter,
     toast,
@@ -59,9 +60,77 @@
       });
     }
 
-    function CompanySettings({ record, onClose, onSave }) {
+    /** الأنواع المضافة: إضافة وحذف. النوع المستعمل في سجل لا يُحذف. types: { record, rows: { expenses, invoices } }. */
+    function TypesEditor({ types, onSave }) {
+      const T = FD.types,
+        [names, setNames] = useState({}),
+        [add, busy] = useLock(async (kind) => {
+          const result = T.add(kind, types.record, names[kind] || "", types.rows[kind]);
+          if (result.error) return toast(result.error);
+          if (await onSave(result.record)) setNames({ ...names, [kind]: "" });
+        });
+      return h(
+        React.Fragment,
+        null,
+        Object.entries(T.KINDS).map(([kind, info]) =>
+          h(
+            "section",
+            { key: kind },
+            h(FieldLabel, null, info.label),
+            T.added(kind, types.record).map((name) => {
+              const used = T.usage(name, types.rows[kind]);
+              return h(
+                "div",
+                { key: name, className: "type-row" },
+                h("span", null, name),
+                used
+                  ? h("small", null, "مستعمل في " + used + " سجل")
+                  : h(
+                      "button",
+                      {
+                        type: "button",
+                        className: "fk-x",
+                        "aria-label": "حذف النوع " + name,
+                        disabled: busy,
+                        onClick: () => onSave(T.remove(kind, types.record, name)),
+                      },
+                      h(Icon, { name: "trash", size: 15 }),
+                    ),
+              );
+            }),
+            h(
+              "div",
+              {
+                className: "type-add",
+                onKeyDown: (ev) => {
+                  if (ev.key !== "Enter") return;
+                  ev.preventDefault();
+                  add(kind);
+                },
+              },
+              h(TextInput, {
+                value: names[kind] || "",
+                maxLength: T.MAX_NAME,
+                placeholder: "نوع جديد",
+                "aria-label": "إضافة إلى " + info.label,
+                onChange: (ev) => setNames({ ...names, [kind]: ev.target.value }),
+              }),
+              h(
+                "button",
+                { type: "button", className: "fk-btn", disabled: busy || !(names[kind] || "").trim(), onClick: () => add(kind) },
+                "إضافة",
+              ),
+            ),
+          ),
+        ),
+        h("div", { className: "fk-hint" }, "الأنواع الأصلية ثابتة. ما تضيفه يظهر في النماذج والتقارير فورًا."),
+      );
+    }
+
+    function CompanySettings({ record, types, onSaveTypes, onClose, onSave }) {
       const company = FD.company,
         init = company.profileOf(record),
+        [tab, setTab] = useState("id"),
         [name, setName] = useState(init.name),
         [desc, setDesc] = useState(init.desc),
         [logo, setLogo] = useState(init.logo),
@@ -87,6 +156,7 @@
         [save, busy] = useLock(async () => {
           if (!name.trim()) return toast("أدخل اسم الشركة.");
           const bad = contacts.findIndex((item) => item.name.trim() && !item.phone.trim());
+          if (bad >= 0) setTab("contact");
           if (bad >= 0) return toast("اكتب رقم هاتف «" + contacts[bad].name.trim() + "» أو احذف سطره.");
           if (!(await onSave(company.companyRecord({ name, desc, logo, address, contacts })))) return;
           toast("تم حفظ بيانات الشركة وتطبيقها على كل الصفحات والمطبوعات.", "success");
@@ -94,121 +164,149 @@
         });
       return h(
         Modal,
-        { title: "بيانات الشركة", onClose },
+        { title: "بيانات الشركة", icon: "settings", onClose },
         h(
           "div",
           { className: "flex flex-col gap-4", onKeyDown: (ev) => submitOnEnter(ev, "company") },
+          h(Tabs, {
+            label: "أقسام بيانات الشركة",
+            value: tab,
+            onChange: setTab,
+            tabs: [
+              { key: "id", label: "الاسم والشعار", icon: "factory" },
+              { key: "contact", label: "العنوان والهواتف", icon: "phone" },
+              { key: "types", label: "الأنواع", icon: "settings" },
+            ],
+          }),
           h(
             "div",
-            { className: "company-preview" },
-            h(BrandLogo, { logo, size: 64 }),
-            h("div", { className: "min-w-0" }, h("b", null, name.trim() || "اسم الشركة"), h("span", null, desc.trim() || "وصف الشركة")),
-          ),
-          h(
-            "div",
-            { className: "flex gap-2 flex-wrap" },
+            { hidden: tab !== "id" },
             h(
-              SecondaryButton,
-              { onClick: () => file.current && file.current.click() },
-              h(Icon, { name: "upload", size: 15 }),
-              reading ? " جارٍ التجهيز…" : " تغيير الشعار",
-            ),
-            logo && h(SecondaryButton, { onClick: () => setLogo("") }, h(Icon, { name: "rotate", size: 15 }), " الشعار الأصلي"),
-            h("input", {
-              ref: file,
-              type: "file",
-              accept: "image/png,image/jpeg,image/webp",
-              onChange: pick,
-              className: "hidden",
-              "aria-label": "ملف الشعار",
-            }),
-          ),
-          h(
-            "div",
-            null,
-            h(FieldLabel, null, "اسم الشركة"),
-            h(TextInput, {
-              value: name,
-              maxLength: company.MAX_NAME,
-              onChange: (ev) => setName(ev.target.value),
-              "aria-label": "اسم الشركة",
-            }),
-          ),
-          h(
-            "div",
-            null,
-            h(FieldLabel, null, "وصف الشركة (اختياري)"),
-            h(TextInput, {
-              value: desc,
-              maxLength: company.MAX_DESC,
-              onChange: (ev) => setDesc(ev.target.value),
-              placeholder: "مثال: للطلاء الخارجي والديكور",
-              "aria-label": "وصف الشركة",
-            }),
-          ),
-          h(
-            "div",
-            null,
-            h(FieldLabel, null, "عنوان الشركة (يُطبع في فاتورة المشروع وكشف الحساب)"),
-            h(TextInput, {
-              value: address,
-              maxLength: company.MAX_ADDRESS,
-              onChange: (ev) => setAddress(ev.target.value),
-              placeholder: "المدينة - المنطقة - أقرب نقطة دالة",
-              "aria-label": "عنوان الشركة",
-            }),
-          ),
-          h(
-            "div",
-            { className: "company-phones", role: "group", "aria-label": "هواتف الشركة" },
-            h(FieldLabel, null, "هواتف الشركة (تُطبع في فاتورة المشروع)"),
-            contacts.map((item, i) =>
+              "div",
+              { className: "flex flex-col gap-4" },
               h(
                 "div",
-                { key: i, className: "company-phone" },
-                h(TextInput, {
-                  value: item.name,
-                  maxLength: company.MAX_CONTACT_NAME,
-                  placeholder: "الاسم",
-                  "aria-label": "اسم صاحب الهاتف " + (i + 1),
-                  onChange: (ev) => setContact(i, { name: ev.target.value }),
-                }),
-                h(TextInput, {
-                  type: "tel",
-                  inputMode: "tel",
-                  dir: "ltr",
-                  value: item.phone,
-                  maxLength: company.MAX_PHONE,
-                  placeholder: "رقم الهاتف",
-                  "aria-label": "رقم الهاتف " + (i + 1),
-                  onChange: (ev) => setContact(i, { phone: ev.target.value }),
-                }),
+                { className: "company-preview" },
+                h(BrandLogo, { logo, size: 64 }),
+                h("div", { className: "min-w-0" }, h("b", null, name.trim() || "اسم الشركة"), h("span", null, desc.trim() || "وصف الشركة")),
+              ),
+              h(
+                "div",
+                { className: "flex gap-2 flex-wrap" },
                 h(
-                  "button",
-                  {
-                    type: "button",
-                    className: "fk-x",
-                    "aria-label": "حذف الهاتف " + (i + 1),
-                    onClick: () => setContacts(contacts.filter((item, index) => index !== i)),
-                  },
-                  h(Icon, { name: "x", size: 15 }),
+                  SecondaryButton,
+                  { onClick: () => file.current && file.current.click() },
+                  h(Icon, { name: "upload", size: 15 }),
+                  reading ? " جارٍ التجهيز…" : " تغيير الشعار",
                 ),
+                logo && h(SecondaryButton, { onClick: () => setLogo("") }, h(Icon, { name: "rotate", size: 15 }), " الشعار الأصلي"),
+                h("input", {
+                  ref: file,
+                  type: "file",
+                  accept: "image/png,image/jpeg,image/webp",
+                  onChange: pick,
+                  className: "hidden",
+                  "aria-label": "ملف الشعار",
+                }),
+              ),
+              h(
+                "div",
+                null,
+                h(FieldLabel, null, "اسم الشركة"),
+                h(TextInput, {
+                  value: name,
+                  maxLength: company.MAX_NAME,
+                  onChange: (ev) => setName(ev.target.value),
+                  "aria-label": "اسم الشركة",
+                }),
+              ),
+              h(
+                "div",
+                null,
+                h(FieldLabel, null, "وصف الشركة (اختياري)"),
+                h(TextInput, {
+                  value: desc,
+                  maxLength: company.MAX_DESC,
+                  onChange: (ev) => setDesc(ev.target.value),
+                  placeholder: "مثال: للطلاء الخارجي والديكور",
+                  "aria-label": "وصف الشركة",
+                }),
               ),
             ),
-            contacts.length < company.MAX_CONTACTS &&
-              h(
-                "button",
-                { type: "button", className: "fk-add", onClick: () => setContacts([...contacts, { name: "", phone: "" }]) },
-                h(Icon, { name: "plus", size: 15 }),
-                "إضافة هاتف",
-              ),
           ),
           h(
-            PrimaryButton,
-            { onClick: save, full: true, enter: "company", disabled: busy || reading || !name.trim() },
-            h(Icon, { name: "check", size: 16 }),
-            busy ? " جارٍ الحفظ…" : " حفظ بيانات الشركة",
+            "div",
+            { hidden: tab !== "contact" },
+            h(
+              "div",
+              { className: "flex flex-col gap-4" },
+              h(
+                "div",
+                null,
+                h(FieldLabel, null, "عنوان الشركة (يُطبع في فاتورة المشروع وكشف الحساب)"),
+                h(TextInput, {
+                  value: address,
+                  maxLength: company.MAX_ADDRESS,
+                  onChange: (ev) => setAddress(ev.target.value),
+                  placeholder: "المدينة - المنطقة - أقرب نقطة دالة",
+                  "aria-label": "عنوان الشركة",
+                }),
+              ),
+              h(
+                "div",
+                { className: "company-phones", role: "group", "aria-label": "هواتف الشركة" },
+                h(FieldLabel, null, "هواتف الشركة (تُطبع في فاتورة المشروع)"),
+                contacts.map((item, i) =>
+                  h(
+                    "div",
+                    { key: i, className: "company-phone" },
+                    h(TextInput, {
+                      value: item.name,
+                      maxLength: company.MAX_CONTACT_NAME,
+                      placeholder: "الاسم",
+                      "aria-label": "اسم صاحب الهاتف " + (i + 1),
+                      onChange: (ev) => setContact(i, { name: ev.target.value }),
+                    }),
+                    h(TextInput, {
+                      type: "tel",
+                      inputMode: "tel",
+                      dir: "ltr",
+                      value: item.phone,
+                      maxLength: company.MAX_PHONE,
+                      placeholder: "رقم الهاتف",
+                      "aria-label": "رقم الهاتف " + (i + 1),
+                      onChange: (ev) => setContact(i, { phone: ev.target.value }),
+                    }),
+                    h(
+                      "button",
+                      {
+                        type: "button",
+                        className: "fk-x",
+                        "aria-label": "حذف الهاتف " + (i + 1),
+                        onClick: () => setContacts(contacts.filter((item, index) => index !== i)),
+                      },
+                      h(Icon, { name: "x", size: 15 }),
+                    ),
+                  ),
+                ),
+                contacts.length < company.MAX_CONTACTS &&
+                  h(
+                    "button",
+                    { type: "button", className: "fk-add", onClick: () => setContacts([...contacts, { name: "", phone: "" }]) },
+                    h(Icon, { name: "plus", size: 15 }),
+                    "إضافة هاتف",
+                  ),
+              ),
+            ),
           ),
+          tab === "types" && h(TypesEditor, { types, onSave: onSaveTypes }),
+          tab !== "types" &&
+            h(
+              PrimaryButton,
+              { onClick: save, full: true, enter: "company", disabled: busy || reading || !name.trim() },
+              h(Icon, { name: "check", size: 16 }),
+              busy ? " جارٍ الحفظ…" : " حفظ بيانات الشركة",
+            ),
         ),
       );
     }

@@ -28,6 +28,9 @@
       useBackNavigation,
       useInvoiceSerials,
       useWindowEvent,
+      useInstall,
+      InstallHelp,
+      toast,
     } = app;
     const { useStore, exportSummaryExcel, downloadBackup, importBackupFile } = app;
     const { useState, useEffect, useMemo, useRef } = React,
@@ -105,12 +108,21 @@
       const loaded = dataLoaded || usingLocal;
 
       const [theme, toggleTheme] = useTheme();
-      const { section, setSection, subSection, setSubSection } = useSection();
+      const { section, setSection: showSection, subSection, setSubSection } = useSection();
+      /* مكتوب في صفحة ولم يُحفظ (كمية المخزون): سؤال قبل مغادرتها. يرجع هل تمت المغادرة. */
+      const setSection = (key) => {
+        if (key !== section && SAVE.get().dirty > 0 && !window.confirm("عدّلت كمية ولم تحفظها. إن غادرت القسم ستعود كما كانت. هل تغادر؟"))
+          return false;
+        showSection(key);
+        return true;
+      };
       const [openProjectId, setOpenProjectId] = useState(null),
         [creatingProject, setCreatingProject] = useState(false);
       const [moreOpen, setMoreOpen] = useState(false),
         [searchOpen, setSearchOpen] = useState(false),
-        [companyOpen, setCompanyOpen] = useState(false);
+        [companyOpen, setCompanyOpen] = useState(false),
+        [installHelp, setInstallHelp] = useState(false);
+      const app = useInstall();
       const [reportMonth, setReportMonth] = useState(monthKey(today()));
       /* يتغير عند تجاهل تعديل فشل حفظه، فتُفتح النوافذ من جديد بآخر ما حُفظ فعلًا */
       const [revision, setRevision] = useState(0);
@@ -171,6 +183,21 @@
       if (!ready) return h(Loading);
       if (!dataLoaded && error && !usingLocal) return h(LoadError, { error, onRetry: store.reload, onSignOut });
 
+      /* أنواع المصاريف والفواتير: الأصلية والمضافة. onAddType يحفظ النوع الجديد ويرجع اسمه، أو false. */
+      const typeRecord = FD.types.findRecord(data.meta),
+        typesOf = (kind) => ({
+          types: FD.types.all(kind, typeRecord, data[kind]),
+          typeRecord,
+          onAddType: async (name) => {
+            const result = FD.types.add(kind, typeRecord, name, data[kind]);
+            if (result.error) {
+              toast(result.error);
+              return false;
+            }
+            return (await upsert("meta", result.record, { retry: false })) ? result.name : false;
+          },
+        });
+
       const tools = [
         /* keepOpen: قائمة الهاتف تبقى مفتوحة بعد تبديل الوضع */
         {
@@ -197,11 +224,17 @@
         {
           icon: "settings",
           label: "بيانات الشركة",
-          hint: "تغيير شعار الشركة واسمها ووصفها",
+          hint: "الشعار والاسم والهواتف، وأنواع المصاريف والفواتير",
           disabled: !dataLoaded,
           run: () => setCompanyOpen(true),
         },
-      ];
+        !app.installed && {
+          icon: "download",
+          label: "تثبيت التطبيق",
+          hint: "أيقونة على شاشة الهاتف أو الحاسوب",
+          run: () => app.install() || setInstallHelp(true),
+        },
+      ].filter(Boolean);
 
       const renderDashboard = () =>
         h(DashboardPage, {
@@ -217,6 +250,7 @@
           goWorkers: () => setSection("workers"),
           goCustomers: () => openAccounts("customers"),
           goSuppliers: () => openAccounts("suppliers"),
+          attentionCount: attention ? attention.count : 0,
           attention: h(AttentionPanel, {
             data: attention,
             days: overdueDays,
@@ -231,8 +265,9 @@
 
       const renderPage = {
         projects: () => h(ProjectsPage, { projects, income, onOpen: setOpenProjectId, onNew: () => setCreatingProject(true) }),
-        invoices: () => h(InvoicesPage, { invoices, projects, suppliers, transact, remove, ...opening }),
-        finance: () => h(FinancePage, { expenses, income, projects, invoices, suppliers, customers, upsert, transact, remove }),
+        invoices: () => h(InvoicesPage, { ...typesOf("invoices"), invoices, projects, suppliers, transact, remove, ...opening }),
+        finance: () =>
+          h(FinancePage, { ...typesOf("expenses"), expenses, income, projects, invoices, suppliers, customers, upsert, transact, remove }),
         accounts: () =>
           h(AccountsPage, {
             sub: subSection,
@@ -265,9 +300,11 @@
             customers,
             suppliers,
             downloadsNs: store.downloadsNs,
+            typeRecord,
           }),
         personal: () => h(PersonalPage, { data: personalLog, upsert, remove }),
-        changes: () => h(Changes.ChangesPage, { fetchChanges, fetchUsers: store.fetchChangeUsers }),
+        changes: () =>
+          h(Changes.ChangesPage, { fetchChanges, fetchUsers: store.fetchChangeUsers, clearChanges: store.clearChanges, canClear: !viewer }),
       };
 
       const openedProject = projects.find((project) => project.id === openProjectId);
@@ -349,8 +386,7 @@
           moreOpen,
           onMore: () => setMoreOpen((current) => !current),
           onPick: (key) => {
-            setSection(key);
-            setMoreOpen(false);
+            if (setSection(key)) setMoreOpen(false);
           },
         }),
         moreOpen && h(MobileTools, { tools, onClose: () => setMoreOpen(false) }),
@@ -380,9 +416,12 @@
         companyOpen &&
           h(CompanySettings, {
             record: brandRecord,
+            types: { record: typeRecord, rows: { expenses, invoices } },
+            onSaveTypes: (record) => upsert("meta", record, { retry: false }),
             onClose: () => setCompanyOpen(false),
             onSave: (record) => upsert("meta", record, { retry: false }),
           }),
+        installHelp && h(InstallHelp, { onClose: () => setInstallHelp(false) }),
         creatingProject && h(ProjectForm, { customers, projects, onClose: () => setCreatingProject(false), onCreate: createProject }),
         searchOpen && h(QuickSearch, { data, pages: PAGES, onOpen: openRecord, onClose: () => setSearchOpen(false) }),
         h(feedback.SaveBar, {

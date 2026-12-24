@@ -7,7 +7,7 @@
   }
 })(typeof globalThis !== "undefined" ? globalThis : window, function (money) {
   "use strict";
-  const { normalizeName, isNonNegative } = money;
+  const { searchKey, isNonNegative } = money;
 
   /* بادئة الوقت تُبقي المعرّفات مرتبة زمنيًا (يعتمد عليها ترتيب التعادل في الحسابات)، والجزء العشوائي من crypto. */
   const newId = () => {
@@ -23,7 +23,7 @@
   };
 
   const nameTaken = (list, name, exceptId = null) =>
-    (list || []).some((item) => item.id !== exceptId && normalizeName(item.name) === normalizeName(name));
+    (list || []).some((item) => item.id !== exceptId && searchKey(item.name) === searchKey(name));
 
   const recalcLine = (line, patch) => {
     const next = { ...line, ...patch };

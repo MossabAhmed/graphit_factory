@@ -21,9 +21,9 @@
   const ATTENDANCE_STATUSES = ["حاضر", "نصف يوم", "غائب"];
 
   const ATTENDANCE_COLORS = {
-    حاضر: { bg: "#EEF3EC", fg: "var(--success)" },
+    حاضر: { bg: "var(--good-bg)", fg: "var(--success)" },
     "نصف يوم": { bg: "var(--new-bg)", fg: "var(--warning)" },
-    غائب: { bg: "#FBF2ED", fg: "var(--danger)" },
+    غائب: { bg: "var(--warn-bg)", fg: "var(--danger)" },
   };
 
   const COLLECTIONS = [

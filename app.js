@@ -3,7 +3,7 @@
 (() => {
   "use strict";
   const DOMAIN =
-    "money projects suppliers invoiceNumber backup workers company links merge period attention search importer changes dates text lists records".split(
+    "money projects suppliers invoiceNumber backup workers company links merge period attention search importer changes dates text lists records types".split(
       " ",
     );
   const loaded =
@@ -52,9 +52,9 @@
 
   /* 3) النماذج والبطاقات في src/ui. أسماؤها المختصرة: D الأيقونة، E حقل النص، K الزر الرئيسي، N عرض الرقم */
   const { formatNumber, amountToWords } = FD.text,
-    { today, now, toLocalDateTime, monthLabel, TIME_ZONE } = FD.dates,
+    { today, now, toLocalDateTime, monthLabel } = FD.dates,
     { newId, nameTaken, recalcLine } = FD.records;
-  const { PRODUCT_TYPES, EXPENSE_TYPES, INVOICE_TYPES, MATERIALS } = FD.lists;
+  const { PRODUCT_TYPES, MATERIALS } = FD.lists;
   const base = {
     React,
     FD,
@@ -75,13 +75,16 @@
     nameTaken,
     submitOnEnter: app.submitOnEnter,
     useLock: app.useLock,
+    DateInput: app.DateInput,
+    DayButtons: app.DayButtons,
+    Tabs: app.Tabs,
   };
-  const kit = (app.formKit = UI.formKit({ ...base, normalize: FD.money.normalizeName }));
+  const kit = (app.formKit = UI.formKit({ ...base, normalize: FD.money.searchKey }));
   const { PRODUCT, ...forms } = UI.entryForms({
     ...base,
     kit,
     recalcLine,
-    lists: { products: PRODUCT_TYPES, expenses: EXPENSE_TYPES, invoices: INVOICE_TYPES, materials: MATERIALS },
+    lists: { products: PRODUCT_TYPES, materials: MATERIALS },
   });
   Object.assign(app, forms, {
     PRODUCT_TILES: PRODUCT,
@@ -99,7 +102,7 @@
     AttentionPanel: UI.attentionPanel(base),
     Period: UI.periodReport({ ...base, Stat: app.StatCard, Bars: app.TypeBars, monthLabel }),
     ImportDialog: UI.importDialog({ ...base, loadXlsx: app.loadXlsx }),
-    Changes: UI.changes({ ...base, PageHead: app.PageHead, Pager: app.Pager, timeZone: TIME_ZONE }),
+    Changes: UI.changes({ ...base, PageHead: app.PageHead, Pager: app.Pager, Tiles: kit.Tiles }),
     SideNav: UI.sideNav(base),
   });
 
@@ -109,7 +112,7 @@
   use(Pages.reports, Pages.personal, Pages.inventory, Pages.companySettings);
 
   /* 5) الهيكل العام */
-  use(Shell.hooks, Shell.sidebar, Shell.mobile, Shell.screens, Shell.companyApp, Shell.root);
+  use(Shell.install, Shell.hooks, Shell.sidebar, Shell.mobile, Shell.screens, Shell.companyApp, Shell.root);
 
   ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(app.Root));
 })();

@@ -6,7 +6,7 @@
     const { useState } = React;
     const h = React.createElement;
     const { round3 } = FD.money;
-    const { formatNumber } = FD.text;
+    const { formatNumber, signedNumber } = FD.text;
 
     function PersonalPage({ data, upsert, remove }) {
       const [creating, setCreating] = useState(false),
@@ -65,7 +65,7 @@
                       h(
                         "div",
                         { className: "text-xs mt-0.5", style: { color: "var(--text-muted)" } },
-                        item.date,
+                        FD.dates.dayMonthYear(item.date),
                         " ",
                         item.description ? "· " + item.description : "",
                       ),
@@ -76,8 +76,7 @@
                       h(
                         "span",
                         { className: "font-semibold", style: { color: item.type === "واصل" ? "var(--success)" : "var(--danger)" } },
-                        item.type === "واصل" ? "+" : "−",
-                        formatNumber(item.amount),
+                        signedNumber(item.type === "واصل", item.amount),
                       ),
                       entryToDelete === item.id
                         ? h(ConfirmInline, {

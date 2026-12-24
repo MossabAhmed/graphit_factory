@@ -13,6 +13,12 @@
     # إن غيّرت مشروع Supabase في src/data/cloud.js فغيّر رابطه هنا أيضًا (مرتين) وإلا توقف الدخول.
     Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://vztrttetazdswwtroude.supabase.co wss://vztrttetazdswwtroude.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 
+# عامل التطبيق المثبّت: يُفحص من جديد عند كل فتح، فلا يبقى الهاتف على نسخة قديمة.
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+
 # ملفات المشروع التي ليست جزءًا من الموقع: لا تُعرض للعامة بعد النشر.
 [[redirects]]
   from = "/supabase-schema.sql"
@@ -64,6 +70,12 @@
 
 [[redirects]]
   from = "/supabase-migration-2026-12-links.sql"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/supabase-migration-2026-12-clear-log.sql"
   to = "/404.html"
   status = 404
   force = true

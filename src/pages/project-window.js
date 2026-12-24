@@ -15,6 +15,7 @@
     PRODUCT_TILES,
     PrimaryButton,
     SecondaryButton,
+    Tabs,
     TextInput,
     formKit,
     printProjectInvoice,
@@ -26,14 +27,18 @@
     const { formatNumber } = FD.text;
     const { isPositive } = FD.money;
     const { newId } = FD.records;
-    const { now, today } = FD.dates;
+    const { now, today, formatDateTime } = FD.dates;
     const { projectPayments, projectSummary } = FD.projects;
     const { PROJECT_STATUSES, statusKey } = FD.lists;
 
     function WaiveForm({ remaining, waived, onApply, onReset }) {
       const [amount, setAmount] = useState(""),
-        [reason, setReason] = useState("");
+        [reason, setReason] = useState(""),
+        [open, setOpen] = useState(false);
+      formKit.useDraft(open && !!amount);
       if (remaining <= 0 && waived <= 0) return null;
+      if (!open && waived <= 0)
+        return h("button", { type: "button", className: "fk-link", onClick: () => setOpen(true) }, "التغاضي عن جزء من الباقي");
       const submit = () => {
         if (!isPositive(amount) || Number(amount) > remaining) {
           toast("أدخل مبلغًا موجبًا لا يتجاوز الباقي.");
@@ -42,6 +47,7 @@
         onApply(Number(amount), reason.trim());
         setAmount("");
         setReason("");
+        setOpen(false);
       };
       return h(
         "div",
@@ -153,7 +159,7 @@
     }
 
     function ProjectWindow({ project, onClose, onSave, onDelete, onDeletePayment, onAddPayment, customers, income = [], fetchChanges }) {
-      const [tab, setTab] = useState("info"),
+      const [tab, setTab] = useState("pay"),
         [current, setCurrent] = useState(project),
         [confirmDelete, setConfirmDelete] = useState(false),
         [paymentToDelete, setPaymentToDelete] = useState(null),
@@ -255,9 +261,7 @@
                 ? formatNumber(summary.advance)
                 : summary.settled
                   ? "خالص"
-                  : "بانتظار الكيل",
-        balanceColor = summary.remaining > 0 ? "var(--danger)" : "var(--success)",
-        balanceBackground = summary.remaining > 0 ? "var(--warn-bg)" : "var(--good-bg)";
+                  : "بانتظار الكيل";
       formKit.useDraft(changedFields.length > 0);
       return h(
         Modal,
@@ -271,22 +275,130 @@
           status: true,
         },
         h(
-          "div",
-          { className: "fk-tabs", role: "tablist" },
-          [
-            ["info", "المعلومات", "user"],
-            ["items", "البضاعة", "truck"],
-            ["measure", "المكاييل", "ruler"],
-            ["log", "السجل", "rotate"],
-          ].map(([key, label, icon]) =>
+          "section",
+          {
+            className:
+              "cc-hero " +
+              (summary.remaining > 0 ? "is-bad" : summary.settled || summary.surplus > 0 || summary.advance > 0 ? "is-good" : "is-zero"),
+          },
+          h(
+            "div",
+            { className: "cc-net" },
+            h("span", null, summary.remaining > 0 ? "الباقي على الزبون" : /\d/.test(balanceText) ? balanceLabel : balanceText),
+            /\d/.test(balanceText) && h("strong", null, balanceText, h("small", null, " د.ل")),
+          ),
+          h(
+            "dl",
+            null,
+            [["التكلفة", summary.cost], ["الواصل", summary.paid], summary.waived > 0 && ["متغاضى عنه", summary.waived]]
+              .filter(Boolean)
+              .map(([label, value]) => h("div", { key: label }, h("dt", null, label), h("dd", null, formatNumber(value)))),
             h(
-              "button",
-              { key, type: "button", role: "tab", "aria-selected": tab === key, onClick: () => setTab(key) },
-              h(Icon, { name: icon, size: 15 }),
-              label,
+              "div",
+              null,
+              h("dt", null, "رقم الفاتورة"),
+              h("dd", null, FD.invoiceNumber.formatInvoiceNumber(current.invoiceSerial) || "—"),
             ),
           ),
         ),
+        h(
+          "div",
+          { className: "cc-actions" },
+          h(
+            SecondaryButton,
+            { onClick: () => printProjectInvoice(current, income), tone: "invoice" },
+            h(Icon, { name: "printer", size: 14 }),
+            " طباعة فاتورة القياس",
+          ),
+          current.status !== "مكتمل" &&
+            h(
+              SecondaryButton,
+              { onClick: () => saveNow({ status: "مكتمل", completedAt: today() }, {}) },
+              h(Icon, { name: "check", size: 15 }),
+              " إنهاء المشروع يدويًا",
+            ),
+        ),
+        h(Tabs, {
+          label: "أقسام المشروع",
+          value: tab,
+          onChange: setTab,
+          tabs: [
+            { key: "pay", label: "الدفعات", icon: "wallet", count: payments.length },
+            { key: "measure", label: "المكاييل", icon: "ruler", count: (current.measurements || []).length },
+            { key: "items", label: "البضاعة", icon: "truck", count: (current.items || []).length },
+            { key: "info", label: "البيانات", icon: "user" },
+            { key: "log", label: "السجل", icon: "rotate" },
+          ],
+        }),
+        /* الدفعات والبضاعة والمكاييل تبقى مركّبة فلا يضيع ما كُتب نصفه عند الانتقال بينها */
+        h(
+          "div",
+          { hidden: tab !== "pay" },
+          h(
+            "div",
+            { className: "flex flex-col gap-3" },
+            h(PaymentForm, { remaining: summary.remaining, onAdd: addPayment }),
+            h(
+              "div",
+              { className: "rounded-xl border p-3 flex flex-col gap-2", style: { borderColor: "var(--card-border)" } },
+              payments.length === 0
+                ? h("div", { className: "text-xs", style: { color: "var(--text-muted)" } }, "لا توجد دفعات مسجّلة لهذا المشروع.")
+                : payments.map((item) => {
+                    const paymentId = item.paymentId || item.id;
+                    return h(
+                      "div",
+                      {
+                        key: paymentId,
+                        className: "flex items-center justify-between gap-2 py-2 border-b last:border-b-0",
+                        style: { borderColor: "var(--divider)" },
+                      },
+                      h(
+                        "div",
+                        { className: "min-w-0" },
+                        h("div", { className: "text-sm font-medium", style: { color: "var(--text-body)" } }, formatNumber(item.amount)),
+                        h(
+                          "div",
+                          { className: "text-xs", style: { color: "var(--text-muted)" } },
+                          formatDateTime(item.date) || "بدون تاريخ",
+                          item.description ? " · " + item.description : "",
+                        ),
+                      ),
+                      h(
+                        "div",
+                        { className: "flex items-center gap-2 shrink-0" },
+                        item.includeInIncome === false
+                          ? h(Badge, { bg: "var(--divider)", fg: "var(--text-muted)" }, "غير محتسب كـوارد")
+                          : h(Badge, { bg: "var(--good-bg)", fg: "var(--success)" }, "محتسب كـوارد"),
+                        paymentToDelete === paymentId
+                          ? h(ConfirmInline, {
+                              label: "حذف الدفعة؟",
+                              onConfirm: () => removePayment(item),
+                              onCancel: () => setPaymentToDelete(null),
+                            })
+                          : h(
+                              "button",
+                              {
+                                onClick: () => setPaymentToDelete(paymentId),
+                                className: "text-xs flex items-center gap-1",
+                                style: { color: "var(--danger)" },
+                              },
+                              h(Icon, { name: "trash", size: 13 }),
+                              " حذف",
+                            ),
+                      ),
+                    );
+                  }),
+            ),
+            h(WaiveForm, {
+              remaining: summary.remaining,
+              waived: summary.waived,
+              onApply: applyWaive,
+              onReset: () => saveNow({ waivedAmount: 0, waiveNote: "" }, { undo: "أُلغي التغاضي" }),
+            }),
+          ),
+        ),
+        h("div", { hidden: tab !== "measure" }, h(MeasureTab, { project: current, update: saveNow })),
+        h("div", { hidden: tab !== "items" }, h(GoodsTab, { project: current, update: saveNow })),
         tab === "info" &&
           h(
             "div",
@@ -389,117 +501,6 @@
             ),
             h(
               "div",
-              { className: "grid grid-cols-2 sm:grid-cols-4 gap-2 text-sm mt-1" },
-              h(
-                "div",
-                { className: "rounded-xl p-3", style: { background: "var(--divider)" } },
-                h("div", { className: "text-xs", style: { color: "var(--text-muted)" } }, "التكلفة الإجمالية"),
-                h("div", { className: "font-bold mt-1", style: { color: "var(--text-strong)" } }, formatNumber(summary.cost)),
-              ),
-              h(
-                "div",
-                { className: "rounded-xl p-3", style: { background: "var(--good-bg)" } },
-                h("div", { className: "text-xs", style: { color: "var(--text-muted)" } }, "الواصل"),
-                h("div", { className: "font-bold mt-1", style: { color: "var(--success)" } }, formatNumber(summary.paid)),
-              ),
-              summary.waived > 0 &&
-                h(
-                  "div",
-                  { className: "rounded-xl p-3", style: { background: "var(--divider)" } },
-                  h("div", { className: "text-xs", style: { color: "var(--text-muted)" } }, "متغاضى عنه"),
-                  h("div", { className: "font-bold mt-1", style: { color: "var(--text-strong)" } }, formatNumber(summary.waived)),
-                ),
-              h(
-                "div",
-                { className: "rounded-xl p-3", style: { background: balanceBackground } },
-                h("div", { className: "text-xs", style: { color: "var(--text-muted)" } }, balanceLabel),
-                h("div", { className: "font-bold mt-1", style: { color: balanceColor } }, balanceText),
-              ),
-            ),
-            h(
-              "div",
-              { className: "rounded-xl border p-3 flex flex-col gap-2", style: { borderColor: "var(--card-border)" } },
-              h("div", { className: "text-sm font-medium", style: { color: "var(--text-body)" } }, "دفعات المشروع"),
-              payments.length === 0
-                ? h("div", { className: "text-xs", style: { color: "var(--text-muted)" } }, "لا توجد دفعات مسجّلة لهذا المشروع.")
-                : payments.map((item) => {
-                    const paymentId = item.paymentId || item.id;
-                    return h(
-                      "div",
-                      {
-                        key: paymentId,
-                        className: "flex items-center justify-between gap-2 py-2 border-b last:border-b-0",
-                        style: { borderColor: "var(--divider)" },
-                      },
-                      h(
-                        "div",
-                        { className: "min-w-0" },
-                        h("div", { className: "text-sm font-medium", style: { color: "var(--text-body)" } }, formatNumber(item.amount)),
-                        h(
-                          "div",
-                          { className: "text-xs", style: { color: "var(--text-muted)" } },
-                          String(item.date || "بدون تاريخ").replace("T", " "),
-                          item.description ? " · " + item.description : "",
-                        ),
-                      ),
-                      h(
-                        "div",
-                        { className: "flex items-center gap-2 shrink-0" },
-                        item.includeInIncome === false
-                          ? h(Badge, { bg: "var(--divider)", fg: "var(--text-muted)" }, "غير محتسب كـوارد")
-                          : h(Badge, { bg: "var(--good-bg)", fg: "var(--success)" }, "محتسب كـوارد"),
-                        paymentToDelete === paymentId
-                          ? h(ConfirmInline, {
-                              label: "حذف الدفعة؟",
-                              onConfirm: () => removePayment(item),
-                              onCancel: () => setPaymentToDelete(null),
-                            })
-                          : h(
-                              "button",
-                              {
-                                onClick: () => setPaymentToDelete(paymentId),
-                                className: "text-xs flex items-center gap-1",
-                                style: { color: "var(--danger)" },
-                              },
-                              h(Icon, { name: "trash", size: 13 }),
-                              " حذف",
-                            ),
-                      ),
-                    );
-                  }),
-            ),
-            h(
-              "div",
-              { className: "flex gap-2 items-center flex-wrap" },
-              FD.invoiceNumber.formatInvoiceNumber(current.invoiceSerial) &&
-                h(
-                  "span",
-                  { className: "text-xs", style: { color: "var(--text-muted)" } },
-                  "رقم الفاتورة: " + FD.invoiceNumber.formatInvoiceNumber(current.invoiceSerial),
-                ),
-              h(
-                SecondaryButton,
-                { onClick: () => printProjectInvoice(current, income), tone: "invoice" },
-                h(Icon, { name: "printer", size: 14 }),
-                " طباعة فاتورة القياس",
-              ),
-            ),
-            current.status !== "مكتمل" &&
-              h(
-                PrimaryButton,
-                { full: true, onClick: () => saveNow({ status: "مكتمل", completedAt: today() }, {}) },
-                h(Icon, { name: "check", size: 16 }),
-                " إنهاء المشروع يدويًا",
-              ),
-            h(PaymentForm, { remaining: summary.remaining, onAdd: addPayment }),
-            h(WaiveForm, {
-              remaining: summary.remaining,
-              waived: summary.waived,
-              onApply: applyWaive,
-              onReset: () => saveNow({ waivedAmount: 0, waiveNote: "" }, { undo: "أُلغي التغاضي" }),
-            }),
-            h(
-              "div",
               { className: "pt-3 border-t flex justify-end", style: { borderColor: "var(--card-border)" } },
               deleteBlockers.length
                 ? h(
@@ -522,9 +523,7 @@
                       " حذف المشروع",
                     ),
             ),
-          ) /* التبويبان يبقيان مركّبين فلا يضيع كيل كُتب نصفه عند الانتقال بينهما */,
-        h("div", { hidden: tab !== "items" }, h(GoodsTab, { project: current, update: saveNow })),
-        h("div", { hidden: tab !== "measure" }, h(MeasureTab, { project: current, update: saveNow })),
+          ),
         tab === "log" && h(Changes.RecordChanges, { fetchChanges, collection: "projects", recordId: current.id }),
         h(formKit.DraftBar, { fields: changedFields.map((item) => labels[item]), busy: saving, onSave: saveDraft, onReset: resetDraft }),
       );

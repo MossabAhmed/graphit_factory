@@ -83,7 +83,7 @@ assert.ok(I.parse({ kind: "customers", newId, rows: I.template("customers") }).r
 const row = (o) => ({ id: 1, tx: 5, changed_at: "t", user_email: "a@b", label: "زبون", before: null, after: null, ...o });
 let d = C.describe(row({ action: "edit", collection: "projects", record_id: "p", before: { measurements: [], status: "جديد" }, after: { measurements: [{ id: "m", workerName: "سعيد", totalAmount: 70, date: "2026-12-05" }], status: "مكتمل" } }));
 assert.equal(d.title, "تعديل مشروع: زبون");
-assert.deepEqual(d.lines.map((l) => l.text), ["أُضيف كيل سعيد: 70 بتاريخ 2026-12-05", "الحالة: من «جديد» إلى «مكتمل»"]);
+assert.deepEqual(d.lines.map((l) => l.text), ["أُضيف كيل سعيد: 70 بتاريخ 05/12/2026", "الحالة: من «جديد» إلى «مكتمل»"]);
 d = C.describe(row({ action: "edit", collection: "workers", record_id: "w", before: { transactions: [{ id: "1", type: "debit", amount: 50 }] }, after: { transactions: [{ id: "1", type: "debit", amount: 80 }] } }));
 assert.deepEqual(d.lines.map((l) => l.text), ["عُدّل من «صرف للعامل 50» إلى «صرف للعامل 80»"]);
 d = C.describe(row({ action: "delete", collection: "invoices", record_id: "i", before: { amount: 1500, supplierName: "النور", items: [{ name: "اسمنت", quantity: 2, unit: "كيس", total: 10 }] } }));

@@ -71,5 +71,14 @@
       .replace(/\s+/g, " ")
       .toLocaleLowerCase("ar");
 
-  return { round3, amountOf, positiveAmount, isPositive, isNonNegative, itemsTotal, applyDiscount, decimalText, cleanNumber, monthKey, normalizeName };
+  /** مفتاح البحث وفحص تكرار الاسم: يوحّد الهمزات والتاء المربوطة والألف المقصورة والأرقام، فيطابق «احمد» «أحمد» و«١٢» «12».
+   * ليس للحسابات: مطابقة السجلات القديمة بالاسم تبقى على normalizeName حتى لا يختلط عميلان متشابهان. */
+  const searchKey = (value) =>
+    String(value == null ? "" : value)
+      .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660))
+      .replace(/[\u064B-\u0652\u0640]/g, "")
+      .replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي")
+      .toLowerCase().replace(/\s+/g, " ").trim();
+
+  return { searchKey, round3, amountOf, positiveAmount, isPositive, isNonNegative, itemsTotal, applyDiscount, decimalText, cleanNumber, monthKey, normalizeName };
 });

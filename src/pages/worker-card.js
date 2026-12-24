@@ -11,6 +11,7 @@
     Modal,
     MoreBar,
     PrimaryButton,
+    Tabs,
     TextInput,
     brandStore,
     focusIn,
@@ -24,7 +25,7 @@
   }) => {
     const { useState, useEffect, useMemo, useRef } = React;
     const h = React.createElement;
-    const { formatNumber, amountToWords } = FD.text;
+    const { formatNumber, signedNumber, amountToWords } = FD.text;
     const { today, dayMonthYear } = FD.dates;
     const { newId, nameTaken } = FD.records;
     const { isPositive } = FD.money;
@@ -103,18 +104,8 @@
             h(
               "div",
               { className: "grid grid-cols-2 gap-2" },
-              h(
-                "div",
-                null,
-                h(FieldLabel, null, "من تاريخ"),
-                h(TextInput, { type: "date", value: from, onChange: (ev) => setFrom(ev.target.value), "aria-label": "من تاريخ" }),
-              ),
-              h(
-                "div",
-                null,
-                h(FieldLabel, null, "إلى تاريخ"),
-                h(TextInput, { type: "date", value: to, onChange: (ev) => setTo(ev.target.value), "aria-label": "إلى تاريخ" }),
-              ),
+              h(formKit.When, { label: "من تاريخ", value: from, onChange: (day) => setFrom(day) }),
+              h(formKit.When, { label: "إلى تاريخ", value: to, onChange: (day) => setTo(day) }),
             ),
           bad
             ? h("div", { className: "text-sm", style: { color: "var(--danger)" } }, "تاريخ البداية بعد تاريخ النهاية.")
@@ -188,13 +179,23 @@
         [note, setNote] = useState(""),
         [editId, setEditId] = useState(null),
         [delTx, setDelTx] = useState(null),
-        [info, setInfo] = useState(false),
+        [tab, setTab] = useState("new"),
         [name, setName] = useState(worker.name || ""),
         [phone, setPhone] = useState(worker.phone || ""),
         [notes, setNotes] = useState(worker.notes || ""),
         [confirmDelete, setConfirmDelete] = useState(false),
         [statementOpen, setStatementOpen] = useState(false),
         opening = domain.openingOf(worker),
+        moveName = (item) => {
+          const add = item.type === domain.ADD;
+          return domain.isOpening(item) ? "رصيد افتتاحي " + (add ? "(له)" : "(عليه)") : add ? "إضافة لرصيده" : "صرف للعامل";
+        },
+        moveAmount = (item) =>
+          h(
+            "span",
+            { className: "font-semibold text-sm", style: { color: item.type === domain.ADD ? "var(--success)" : "var(--danger)" } },
+            signedNumber(item.type === domain.ADD, item.amount),
+          ),
         [pending, setPending] = useState(0),
         box = useRef(null),
         /* كل تعديل دالة تُطبَّق على أحدث سجل للعامل عند وصول دورها في الحفظ */
@@ -276,15 +277,12 @@
           setAmount(String(transaction.amount || ""));
           setDate(String(transaction.date || today()).slice(0, 10));
           setNote(transaction.note || "");
-          if (box.current && box.current.scrollIntoView) {
-            box.current.scrollIntoView({ block: "center", behavior: "smooth" });
-          }
+          setTab("new");
         },
         saveInfo = () => {
           if (!name.trim()) return toast("أدخل اسم العامل.");
-          if (nameTaken(existing, name)) return toast("هذا الاسم مسجل مسبقًا.");
+          if (name.trim() !== worker.name && nameTaken(existing, name)) return toast("هذا الاسم مسجل مسبقًا.");
           save((cur) => ({ ...cur, name: name.trim(), phone: phone.trim(), notes: notes.trim() }));
-          setInfo(false);
         },
         kindBtn = (value, label, icon, color, cur = kind, set = setKind) =>
           h(
@@ -302,6 +300,13 @@
             h(Icon, { name: icon, size: 15 }),
             label,
           );
+      /* أي مكتوب في البطاقة ولم يُحفظ: تسأل النافذة قبل إغلاقها */
+      formKit.useDraft(
+        !!(amount || note.trim() || openingForm) ||
+          name.trim() !== (worker.name || "") ||
+          phone.trim() !== (worker.phone || "") ||
+          notes.trim() !== (worker.notes || ""),
+      );
       useEffect(() => {
         if (!saved) return undefined;
         const timer = window.setTimeout(() => setSaved(0), 1800);
@@ -309,77 +314,62 @@
       }, [saved]);
       return h(
         Modal,
-        { title: worker.name, onClose, status: true },
+        { title: worker.name, sub: "عامل", icon: "user", onClose, wide: true, status: true },
         h(
-          "div",
-          { className: "flex flex-col gap-4" },
+          "section",
+          { className: "cc-hero " + (balance > 0 ? "is-good" : balance < 0 ? "is-bad" : "is-zero") },
           h(
             "div",
-            {
-              className: "item-card " + (balance > 0 ? "edge-good" : balance < 0 ? "edge-bad" : "edge-neutral"),
-              style: { boxShadow: "none" },
-            },
-            h(
-              "div",
-              { className: "item-card-top" },
-              h("span", { className: "text-sm", style: { color: "var(--text-muted)" } }, "الرصيد الحالي"),
-              balancePill(balance),
-            ),
-            h(
-              "div",
-              {
-                className: "item-card-amount",
-                style: { color: balance > 0 ? "var(--success)" : balance < 0 ? "var(--danger)" : "var(--text-muted)" },
-              },
-              formatNumber(Math.abs(balance)),
-            ),
-            h(
-              "div",
-              { className: "item-card-foot" },
-              h("span", null, worker.phone ? "هاتف: " + worker.phone : "بدون هاتف"),
-              h(
-                "button",
-                { type: "button", className: "text-xs", style: { color: "var(--accent)" }, onClick: () => setInfo((open) => !open) },
-                info ? "إلغاء" : "تعديل البيانات",
-              ),
-            ),
+            { className: "cc-net" },
+            h("span", null, balance > 0 ? "له على الشركة" : balance < 0 ? "عليه للشركة" : "لا يوجد رصيد"),
+            balance !== 0 && h("strong", null, formatNumber(Math.abs(balance)), h("small", null, " د.ل")),
           ),
+          opening &&
+            h("dl", null, h("div", null, h("dt", null, "الرصيد الافتتاحي"), h("dd", null, balancePill(domain.signedAmount(opening))))),
+        ),
+        h(
+          "div",
+          { className: "cc-actions" },
           h(
             "button",
-            {
-              type: "button",
-              className:
-                "print-button print-button-statement w-full rounded-lg border px-4 py-2.5 text-sm font-medium flex items-center justify-center gap-2",
-              onClick: () => setStatementOpen(true),
-            },
+            { type: "button", className: "fk-btn", onClick: () => setStatementOpen(true) },
             h(Icon, { name: "printer", size: 16 }),
-            " كشف حساب العامل",
+            "كشف حساب العامل",
           ),
-          statementOpen && h(WorkerStatementDialog, { worker, onClose: () => setStatementOpen(false) }),
-          !openingForm &&
+          worker.phone &&
             h(
-              "button",
-              { type: "button", className: "opening-btn", onClick: openOp },
-              h(Icon, { name: "wallet", size: 17 }),
-              h("span", null, "الرصيد الافتتاحي"),
-              opening
-                ? h(React.Fragment, null, balancePill(domain.signedAmount(opening)), h("small", null, "تعديل"))
-                : h("small", null, "إضافة"),
+              "a",
+              { className: "fk-btn", href: "tel:" + worker.phone.replace(/[^\d+]/g, "") },
+              h(Icon, { name: "phone", size: 16 }),
+              h("bdi", { dir: "ltr" }, worker.phone),
             ),
-          openingForm &&
+        ),
+        statementOpen && h(WorkerStatementDialog, { worker, onClose: () => setStatementOpen(false) }),
+        h(Tabs, {
+          label: "أقسام بطاقة العامل",
+          value: tab,
+          onChange: setTab,
+          tabs: [
+            { key: "new", label: editId ? "تعديل حركة" : "حركة جديدة", icon: "plus" },
+            { key: "moves", label: "الحركات", icon: "wallet", count: txs.length },
+            { key: "info", label: "البيانات", icon: "user" },
+          ],
+        }),
+        h(
+          "div",
+          { hidden: tab !== "new" },
+          h(
+            "div",
+            { className: "flex flex-col gap-3" },
             h(
               "div",
-              { className: "gp-block", onKeyDown: (ev) => submitOnEnter(ev, "حفظ الرصيد الافتتاحي") },
-              h("div", { className: "gp-title" }, "الرصيد الافتتاحي"),
+              { className: "gp-block", ref: box, onKeyDown: (ev) => submitOnEnter(ev, "worker-tx") },
+              h("div", { className: "gp-title" }, editId ? "تعديل حركة" : "حركة جديدة"),
               h(
                 "div",
                 { className: "flex gap-2" },
-                kindBtn(domain.ADD, "له", "trendUp", "var(--success)", openingForm.type, (type) =>
-                  setOpeningForm({ ...openingForm, type: type }),
-                ),
-                kindBtn(domain.PAY, "عليه", "trendDown", "var(--danger)", openingForm.type, (type) =>
-                  setOpeningForm({ ...openingForm, type: type }),
-                ),
+                kindBtn(domain.ADD, "إضافة لرصيده", "plus", "var(--success)"),
+                kindBtn(domain.PAY, "صرف للعامل", "minus", "var(--danger)"),
               ),
               h(
                 "div",
@@ -388,158 +378,70 @@
                   "div",
                   null,
                   h(FieldLabel, null, "المبلغ"),
-                  h(formKit.Amount, {
-                    label: "مبلغ الرصيد الافتتاحي",
-                    autoFocus: true,
-                    value: openingForm.amount,
-                    onChange: (amount) => setOpeningForm({ ...openingForm, amount: amount }),
-                  }),
+                  h(formKit.Amount, { name: "amount", label: "مبلغ الحركة", value: amount, onChange: setAmount }),
                 ),
-                h(
-                  "div",
-                  null,
-                  h(FieldLabel, null, "التاريخ"),
-                  h(TextInput, {
-                    type: "date",
-                    value: openingForm.date,
-                    onChange: (ev) => setOpeningForm({ ...openingForm, date: ev.target.value }),
-                  }),
-                ),
+                h(formKit.When, { label: "التاريخ", value: date, onChange: (day) => setDate(day) }),
               ),
               h(
                 "div",
                 null,
                 h(FieldLabel, null, "ملاحظة (اختياري)"),
-                h(TextInput, { value: openingForm.note, onChange: (ev) => setOpeningForm({ ...openingForm, note: ev.target.value }) }),
+                h(TextInput, {
+                  value: note,
+                  onChange: (ev) => setNote(ev.target.value),
+                  placeholder: kind === domain.ADD ? "مثال: أجرة الأسبوع" : "مثال: دفعة نقدًا",
+                }),
               ),
-              h("div", { className: "gp-empty" }, "يظهر في الكشوفات ضمن «الرصيد السابق» ابتداءً من هذا التاريخ."),
               h(
                 "div",
-                { className: "flex gap-2 items-center" },
-                h(PrimaryButton, { onClick: saveOp, full: true, disabled: !isPositive(openingForm.amount) }, "حفظ الرصيد الافتتاحي"),
+                { className: "flex gap-2" },
                 h(
-                  "button",
-                  {
-                    type: "button",
-                    onClick: () => setOpeningForm(null),
-                    className: "text-sm px-3 py-2 rounded-lg border",
-                    style: { borderColor: "var(--card-border)", color: "var(--text-body)" },
-                  },
-                  "إلغاء",
+                  PrimaryButton,
+                  { onClick: submit, full: true, disabled: !isPositive(amount), enter: "worker-tx", done: saved > 0 && amount === "" },
+                  saved > 0 && amount === ""
+                    ? "✓ تم حفظ الحركة"
+                    : editId
+                      ? "حفظ التعديل"
+                      : kind === domain.ADD
+                        ? "إضافة لرصيده"
+                        : "صرف للعامل",
                 ),
+                editId &&
+                  h(
+                    "button",
+                    {
+                      type: "button",
+                      onClick: reset,
+                      className: "text-sm px-3 rounded-lg border",
+                      style: { borderColor: "var(--card-border)", color: "var(--text-body)" },
+                    },
+                    "إلغاء",
+                  ),
               ),
-              opening &&
-                (delOp
-                  ? h(ConfirmInline, {
-                      label: "حذف الرصيد الافتتاحي؟",
-                      onConfirm: () => {
-                        save((cur) => ({ ...cur, transactions: domain.withOpening(cur.transactions, null) }), {
-                          undo: "حُذف الرصيد الافتتاحي",
-                        });
-                        setOpeningForm(null);
-                      },
-                      onCancel: () => setDelOp(false),
-                    })
-                  : h(
-                      "button",
-                      {
-                        type: "button",
-                        className: "text-xs flex items-center gap-1 self-start",
-                        style: { color: "var(--danger)" },
-                        onClick: () => setDelOp(true),
-                      },
-                      h(Icon, { name: "trash", size: 13 }),
-                      " حذف الرصيد الافتتاحي",
-                    )),
             ),
-          info &&
-            h(
-              "div",
-              { className: "gp-block", onKeyDown: (ev) => submitOnEnter(ev, "worker-info") },
-              h("div", null, h(FieldLabel, null, "الاسم"), h(TextInput, { value: name, onChange: (ev) => setName(ev.target.value) })),
+            !editId &&
+              txs.length > 0 &&
               h(
                 "div",
                 null,
-                h(FieldLabel, null, "رقم الهاتف"),
-                h(TextInput, { value: phone, onChange: (ev) => setPhone(ev.target.value) }),
+                h("div", { className: "text-xs font-semibold mb-1", style: { color: "var(--text-muted)" } }, "آخر الحركات"),
+                txs
+                  .slice(0, 3)
+                  .map((item) =>
+                    h(
+                      "div",
+                      { key: item.id, className: "type-row" },
+                      h("span", null, moveName(item), " ", h("small", null, dayMonthYear(item.date))),
+                      moveAmount(item),
+                    ),
+                  ),
               ),
-              h("div", null, h(FieldLabel, null, "ملاحظات"), h(TextInput, { value: notes, onChange: (ev) => setNotes(ev.target.value) })),
-              h(PrimaryButton, { onClick: saveInfo, full: true, enter: "worker-info" }, "حفظ البيانات"),
-            ),
-          h(
-            "div",
-            { className: "gp-block", ref: box, onKeyDown: (ev) => submitOnEnter(ev, "worker-tx") },
-            h("div", { className: "gp-title" }, editId ? "تعديل حركة" : "حركة جديدة"),
-            h(
-              "div",
-              { className: "flex gap-2" },
-              kindBtn(domain.ADD, "إضافة لرصيده", "plus", "var(--success)"),
-              kindBtn(domain.PAY, "صرف للعامل", "minus", "var(--danger)"),
-            ),
-            h(
-              "div",
-              { className: "grid grid-cols-2 gap-2" },
-              h(
-                "div",
-                null,
-                h(FieldLabel, null, "المبلغ"),
-                h(formKit.Amount, { name: "amount", label: "مبلغ الحركة", value: amount, onChange: setAmount }),
-              ),
-              h(
-                "div",
-                null,
-                h(FieldLabel, null, "التاريخ"),
-                h(TextInput, { type: "date", value: date, onChange: (ev) => setDate(ev.target.value) }),
-              ),
-            ),
-            h(
-              "div",
-              null,
-              h(FieldLabel, null, "ملاحظة (اختياري)"),
-              h(TextInput, {
-                value: note,
-                onChange: (ev) => setNote(ev.target.value),
-                placeholder: kind === domain.ADD ? "مثال: أجرة الأسبوع" : "مثال: دفعة نقدًا",
-              }),
-            ),
-            h(
-              "div",
-              { className: "flex gap-2" },
-              h(
-                PrimaryButton,
-                { onClick: submit, full: true, disabled: !isPositive(amount), enter: "worker-tx", done: saved > 0 && amount === "" },
-                saved > 0 && amount === ""
-                  ? "✓ تم حفظ الحركة"
-                  : editId
-                    ? "حفظ التعديل"
-                    : kind === domain.ADD
-                      ? "إضافة لرصيده"
-                      : "صرف للعامل",
-              ),
-              editId &&
-                h(
-                  "button",
-                  {
-                    type: "button",
-                    onClick: reset,
-                    className: "text-sm px-3 rounded-lg border",
-                    style: { borderColor: "var(--card-border)", color: "var(--text-body)" },
-                  },
-                  "إلغاء",
-                ),
-            ),
           ),
+        ),
+        tab === "moves" &&
           h(
             "div",
             null,
-            h(
-              "div",
-              { className: "text-sm font-semibold mb-2", style: { color: "var(--text-body)" } },
-              "الحركات (",
-              txs.length,
-              ")",
-              pending > 0 && h("small", { style: { color: "var(--text-muted)", fontWeight: 400 } }, " · جارٍ الحفظ…"),
-            ),
             txs.length === 0
               ? h("div", { className: "text-xs py-3 text-center", style: { color: "var(--text-muted)" } }, "لا توجد حركات بعد")
               : h(
@@ -561,11 +463,7 @@
                       h(
                         "div",
                         { className: "min-w-0" },
-                        h(
-                          "div",
-                          { className: "text-sm font-medium", style: { color: "var(--text-strong)" } },
-                          domain.isOpening(item) ? "رصيد افتتاحي " + (add ? "(له)" : "(عليه)") : add ? "إضافة لرصيده" : "صرف للعامل",
-                        ),
+                        h("div", { className: "text-sm font-medium", style: { color: "var(--text-strong)" } }, moveName(item)),
                         h(
                           "div",
                           { className: "text-xs truncate", style: { color: "var(--text-muted)" } },
@@ -576,12 +474,7 @@
                       h(
                         "div",
                         { className: "flex items-center gap-2 shrink-0" },
-                        h(
-                          "span",
-                          { className: "font-semibold text-sm", style: { color: add ? "var(--success)" : "var(--danger)" } },
-                          add ? "+" : "−",
-                          formatNumber(item.amount),
-                        ),
+                        moveAmount(item),
                         delTx === item.id
                           ? h(ConfirmInline, {
                               onConfirm: () => {
@@ -604,7 +497,7 @@
                                   type: "button",
                                   className: "text-xs",
                                   style: { color: "var(--accent)" },
-                                  onClick: () => (domain.isOpening(item) ? openOp() : startEdit(item)),
+                                  onClick: () => (domain.isOpening(item) ? (setTab("info"), openOp()) : startEdit(item)),
                                 },
                                 "تعديل",
                               ),
@@ -625,26 +518,134 @@
                   h(MoreBar, { m: txMore }),
                 ),
           ),
+        tab === "info" &&
           h(
             "div",
-            { className: "flex justify-end pt-1" },
-            balance !== 0
-              ? h("span", { className: "text-xs", style: { color: "var(--text-muted)" } }, "لا يمكن حذف عامل رصيده غير صفر")
-              : confirmDelete
-                ? h(ConfirmInline, { label: "حذف العامل؟", onConfirm: onDelete, onCancel: () => setConfirmDelete(false) })
-                : h(
+            { className: "flex flex-col gap-4" },
+            h(
+              "div",
+              { className: "gp-block", onKeyDown: (ev) => submitOnEnter(ev, "worker-info") },
+              h("div", null, h(FieldLabel, null, "الاسم"), h(TextInput, { value: name, onChange: (ev) => setName(ev.target.value) })),
+              h(
+                "div",
+                null,
+                h(FieldLabel, null, "رقم الهاتف"),
+                h(TextInput, { value: phone, onChange: (ev) => setPhone(ev.target.value) }),
+              ),
+              h("div", null, h(FieldLabel, null, "ملاحظات"), h(TextInput, { value: notes, onChange: (ev) => setNotes(ev.target.value) })),
+              h(PrimaryButton, { onClick: saveInfo, full: true, enter: "worker-info" }, "حفظ البيانات"),
+            ),
+            !openingForm &&
+              h(
+                "button",
+                { type: "button", className: "opening-btn", onClick: openOp },
+                h(Icon, { name: "wallet", size: 17 }),
+                h("span", null, "الرصيد الافتتاحي"),
+                opening
+                  ? h(React.Fragment, null, balancePill(domain.signedAmount(opening)), h("small", null, "تعديل"))
+                  : h("small", null, "إضافة"),
+              ),
+            openingForm &&
+              h(
+                "div",
+                { className: "gp-block", onKeyDown: (ev) => submitOnEnter(ev, "حفظ الرصيد الافتتاحي") },
+                h("div", { className: "gp-title" }, "الرصيد الافتتاحي"),
+                h(
+                  "div",
+                  { className: "flex gap-2" },
+                  kindBtn(domain.ADD, "له", "trendUp", "var(--success)", openingForm.type, (type) =>
+                    setOpeningForm({ ...openingForm, type: type }),
+                  ),
+                  kindBtn(domain.PAY, "عليه", "trendDown", "var(--danger)", openingForm.type, (type) =>
+                    setOpeningForm({ ...openingForm, type: type }),
+                  ),
+                ),
+                h(
+                  "div",
+                  { className: "grid grid-cols-2 gap-2" },
+                  h(
+                    "div",
+                    null,
+                    h(FieldLabel, null, "المبلغ"),
+                    h(formKit.Amount, {
+                      label: "مبلغ الرصيد الافتتاحي",
+                      autoFocus: true,
+                      value: openingForm.amount,
+                      onChange: (amount) => setOpeningForm({ ...openingForm, amount: amount }),
+                    }),
+                  ),
+                  h(formKit.When, {
+                    label: "التاريخ",
+                    value: openingForm.date,
+                    onChange: (day) => setOpeningForm({ ...openingForm, date: day }),
+                  }),
+                ),
+                h(
+                  "div",
+                  null,
+                  h(FieldLabel, null, "ملاحظة (اختياري)"),
+                  h(TextInput, { value: openingForm.note, onChange: (ev) => setOpeningForm({ ...openingForm, note: ev.target.value }) }),
+                ),
+                h("div", { className: "gp-empty" }, "يظهر في الكشوفات ضمن «الرصيد السابق» ابتداءً من هذا التاريخ."),
+                h(
+                  "div",
+                  { className: "flex gap-2 items-center" },
+                  h(PrimaryButton, { onClick: saveOp, full: true, disabled: !isPositive(openingForm.amount) }, "حفظ الرصيد الافتتاحي"),
+                  h(
                     "button",
                     {
                       type: "button",
-                      className: "text-xs flex items-center gap-1",
-                      style: { color: "var(--danger)" },
-                      onClick: () => setConfirmDelete(true),
+                      onClick: () => setOpeningForm(null),
+                      className: "text-sm px-3 py-2 rounded-lg border",
+                      style: { borderColor: "var(--card-border)", color: "var(--text-body)" },
                     },
-                    h(Icon, { name: "trash", size: 13 }),
-                    " حذف العامل",
+                    "إلغاء",
                   ),
+                ),
+                opening &&
+                  (delOp
+                    ? h(ConfirmInline, {
+                        label: "حذف الرصيد الافتتاحي؟",
+                        onConfirm: () => {
+                          save((cur) => ({ ...cur, transactions: domain.withOpening(cur.transactions, null) }), {
+                            undo: "حُذف الرصيد الافتتاحي",
+                          });
+                          setOpeningForm(null);
+                        },
+                        onCancel: () => setDelOp(false),
+                      })
+                    : h(
+                        "button",
+                        {
+                          type: "button",
+                          className: "text-xs flex items-center gap-1 self-start",
+                          style: { color: "var(--danger)" },
+                          onClick: () => setDelOp(true),
+                        },
+                        h(Icon, { name: "trash", size: 13 }),
+                        " حذف الرصيد الافتتاحي",
+                      )),
+              ),
+            h(
+              "div",
+              { className: "flex justify-end pt-1" },
+              balance !== 0
+                ? h("span", { className: "text-xs", style: { color: "var(--text-muted)" } }, "لا يمكن حذف عامل رصيده غير صفر")
+                : confirmDelete
+                  ? h(ConfirmInline, { label: "حذف العامل؟", onConfirm: onDelete, onCancel: () => setConfirmDelete(false) })
+                  : h(
+                      "button",
+                      {
+                        type: "button",
+                        className: "text-xs flex items-center gap-1",
+                        style: { color: "var(--danger)" },
+                        onClick: () => setConfirmDelete(true),
+                      },
+                      h(Icon, { name: "trash", size: 13 }),
+                      " حذف العامل",
+                    ),
+            ),
           ),
-        ),
       );
     }
 

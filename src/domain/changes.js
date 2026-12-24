@@ -1,11 +1,11 @@
 /* سجل التغييرات: يحوّل صفوف جدول record_changes إلى جمل عربية مفهومة. نقية بلا واجهة. */
 (function (root, factory) {
-  if (typeof module === "object" && module.exports) module.exports = factory(require("./merge.js"), require("./invoice-number.js"));
+  if (typeof module === "object" && module.exports) module.exports = factory(require("./merge.js"), require("./invoice-number.js"), require("./dates.js"));
   else {
     root.FactoryDomain = root.FactoryDomain || {};
-    root.FactoryDomain.changes = factory(root.FactoryDomain.merge, root.FactoryDomain.invoiceNumber);
+    root.FactoryDomain.changes = factory(root.FactoryDomain.merge, root.FactoryDomain.invoiceNumber, root.FactoryDomain.dates);
   }
-})(typeof globalThis !== "undefined" ? globalThis : window, function (merge, invoiceNumber) {
+})(typeof globalThis !== "undefined" ? globalThis : window, function (merge, invoiceNumber, dates) {
   "use strict";
 
   const ACTIONS = { add: "إضافة", edit: "تعديل", delete: "حذف" };
@@ -28,7 +28,7 @@
     dateCreated: "تاريخ الإنشاء", completedAt: "تاريخ الإكمال", amount: "المبلغ", grossAmount: "المبلغ قبل الخصم", discountAmount: "الخصم",
     waivedAmount: "المبلغ المتغاضى عنه", waiveNote: "سبب التغاضي", includeInIncome: "محتسب كوارد", invoiceNumber: "رقم الفاتورة",
     invoiceSerial: "رقم الفاتورة", quantity: "الكمية", unit: "الوحدة", address: "عنوان الشركة", minThreshold: "الحد الأدنى", desc: "وصف الشركة",
-    overdueDays: "مدة التأخير بالأيام", note: "الملاحظة", total: "المجموع", unitPrice: "سعر الوحدة", direction: "الاتجاه",
+    overdueDays: "مدة التأخير بالأيام", expenseTypes: "أنواع المصاريف", invoiceTypes: "أنواع الفواتير", note: "الملاحظة", total: "المجموع", unitPrice: "سعر الوحدة", direction: "الاتجاه",
   };
   /* معرّفات داخلية لا معنى لها للقارئ */
   const HIDDEN = new Set(["id", "customerId", "supplierId", "projectId", "workerId", "paymentId", "batchId", "debtTransactionId", "paymentScope", "logoChanged"]);
@@ -40,9 +40,11 @@
     if (typeof v === "boolean") return v ? "نعم" : "لا";
     if (k === "invoiceSerial") return invoiceNumber.formatInvoiceNumber(v) || "فارغ";
     if (MONEY.has(k)) return num(v);
-    return String(v).replace("T", " ").slice(0, 160);
+    if (Array.isArray(v)) return v.join("، ") || "فارغ";
+    if (/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?/.test(String(v))) return dates.formatDateTime(v);
+    return String(v).slice(0, 160);
   };
-  const dateOf = (x) => (x && x.date ? " بتاريخ " + String(x.date).replace("T", " ") : "");
+  const dateOf = (x) => (x && x.date ? " بتاريخ " + dates.formatDateTime(x.date) : "");
   const noteOf = (x) => (x && (x.note || x.description) ? " — " + (x.note || x.description) : "");
   const sumOf = (m) => (m.totalAmount != null ? m.totalAmount : (m.entries || []).reduce((s, e) => s + Number(e.total || 0), 0));
 
@@ -94,7 +96,7 @@
 
   const summaryOf = (collection, p) => {
     const bits = [];
-    ["type", "invoiceNumber", "date", "status", "phone", "location", "quantity", "unit", "description", "notes", "overdueDays"].forEach((k) => {
+    ["type", "invoiceNumber", "date", "status", "phone", "location", "quantity", "unit", "description", "notes", "overdueDays", "expenseTypes", "invoiceTypes"].forEach((k) => {
       if (p[k] !== undefined && p[k] !== null && p[k] !== "") bits.push({ kind: "info", text: FIELDS[k] + ": " + value(k, p[k]) });
     });
     if (p.amount !== undefined) bits.unshift({ kind: "info", text: "المبلغ: " + num(p.amount) });
@@ -102,7 +104,7 @@
     return bits;
   };
 
-  const metaName = (id) => (id === "company-profile" ? "بيانات الشركة" : id === "app-settings" ? "إعدادات التنبيهات" : "إعداد");
+  const metaName = (id) => (id === "company-profile" ? "بيانات الشركة" : id === "app-settings" ? "إعدادات التنبيهات" : id === "custom-types" ? "الأنواع المضافة" : id === "changes-log" ? "سجل التغييرات القديم" : "إعداد");
 
   /** صف واحد من الجدول → { id, at, user, action, section, title, lines }. */
   const describe = (row) => {

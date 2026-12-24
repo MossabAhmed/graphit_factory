@@ -72,7 +72,9 @@
     /** زر الرجوع: النافذة العليا، ثم قائمة «المزيد»، ثم التبويب السابق (src/ui/back-button.js). */
     function useBackNavigation({ section, setSection, moreOpen, setMoreOpen }) {
       const navigation = useRef({ list: [], cur: section, back: false }),
-        moreOpenRef = useRef(false);
+        moreOpenRef = useRef(false),
+        goRef = useRef(setSection);
+      goRef.current = setSection;
       moreOpenRef.current = moreOpen;
       useEffect(() => {
         const backButton = window.FactoryBack.create(window, {
@@ -80,8 +82,11 @@
           goBack: () => {
             if (modalStack.length) return modalStack[modalStack.length - 1].close();
             if (moreOpenRef.current) return setMoreOpen(false);
+            const { list } = navigation.current;
             navigation.current.back = true;
-            setSection(navigation.current.list.pop());
+            /* رفض المغادرة (كمية لم تُحفظ): يبقى التاريخ كما هو */
+            if (goRef.current(list[list.length - 1]) === false) navigation.current.back = false;
+            else list.pop();
           },
         });
         backGuard.arm = backButton.arm;

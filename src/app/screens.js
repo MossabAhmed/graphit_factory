@@ -40,12 +40,12 @@
   }) => {
     const h = React.createElement;
 
-    const Notice = ({ color, padded, children }) =>
+    const Notice = ({ color, children }) =>
       h(
         "div",
         {
           dir: "rtl",
-          className: "min-h-screen flex items-center justify-center " + (padded ? "p-4 " : "") + "text-sm",
+          className: "min-h-screen flex items-center justify-center text-sm",
           style: { background: "var(--bg)", color, fontFamily: "'Cairo', sans-serif" },
         },
         children,
@@ -69,8 +69,7 @@
       if (!cloudReady) return h(CompanyApp);
       if (auth.loading) return h(Notice, { color: "var(--text-muted)" }, "جارٍ التحقق من الحساب...");
       if (!auth.session) return h(LoginPage, { auth });
-      if (auth.error || !auth.organization)
-        return h(Notice, { color: "var(--danger)", padded: true }, "تعذر تجهيز مساحة الشركة: ", auth.error || "لم يتم العثور على المنظمة");
+      if (!auth.organization) return h(OrganizationError, { auth });
       return h(CompanyApp, {
         organizationId: auth.organization.organization_id || auth.organization.id,
         organizationCode: auth.organization.invite_code,
@@ -78,6 +77,20 @@
         onSignOut: auth.signOut,
       });
     };
+
+    /** أول دخول بلا اتصال: يعيد المحاولة وحده عند عودة الإنترنت. */
+    function OrganizationError({ auth }) {
+      React.useEffect(() => {
+        window.addEventListener("online", auth.retry);
+        return () => window.removeEventListener("online", auth.retry);
+      }, [auth.session]);
+      return h(
+        CenteredCard,
+        { title: "تعذر فتح بيانات الشركة" },
+        h("p", { className: "text-sm", style: { color: "var(--text-body)" } }, "السبب: ", auth.error || "لم يتم العثور على المنظمة", "."),
+        h("div", { className: "flex gap-2" }, h(PrimaryButton, { onClick: auth.retry }, "إعادة المحاولة")),
+      );
+    }
 
     function Root() {
       const auth = useAuth();
