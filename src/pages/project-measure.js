@@ -252,7 +252,7 @@
                   h(
                     "div",
                     { className: "flex flex-col gap-1" },
-                    item.entries.map((entry, i) =>
+                    (item.entries || []).map((entry, i) =>
                       h(
                         "div",
                         { key: i, className: "flex items-center justify-between text-xs", style: { color: "var(--text-muted)" } },

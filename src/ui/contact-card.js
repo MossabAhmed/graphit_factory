@@ -147,8 +147,11 @@
         { key: "info", label: "البيانات", icon: "user" },
       ];
 
-      return h(Modal, { title: contact.name, sub: supplier ? "مورّد" : "عميل", icon, onClose, onSaveClose: fields.length ? saveInfo : undefined, wide: true, status: true },
-        h("section", { className: "cc-hero " + tone },
+      return h(Modal, { title: contact.name, sub: supplier ? "مورّد" : "عميل", icon, onClose, onSaveClose: fields.length ? saveInfo : undefined, wide: true, size: "lg", status: true },
+        h(
+          "div",
+          { className: "cc-side" },
+          h("section", { className: "cc-hero " + tone },
           h("div", { className: "cc-net" }, h("span", null, side), net !== 0 && h("strong", null, N(Math.abs(net)), h("small", null, " د.ل"))),
           stats.length > 0 && h("dl", null, stats.map(([k, v]) => h("div", { key: k }, h("dt", null, k), h("dd", null, typeof v === "number" ? N(v) : v)))),
         ),
@@ -157,6 +160,7 @@
           h(Btn, { icon: "plus", "aria-expanded": form === "move", onClick: () => setForm(form === "move" ? "" : "move") }, "حركة يدوية"),
           h(Btn, { icon: "printer", onClick: () => printStatement(supplier ? "supplier" : "customer", contact, { invoices, projects, income }) }, "كشف حساب"),
           contact.phone && h("a", { className: "fk-btn", href: "tel:" + contact.phone.replace(/[^\d+]/g, "") }, h(D, { name: "phone", size: 16 }), h("bdi", { dir: "ltr" }, contact.phone))),
+        ),
         form === "pay" && (supplier ? h(SupplierPay, { contact, invoices, owed: st.owed, addTx, onDone: () => setForm("") }) : h(CustomerPay, { contact, projects, income, onApplyBatch, onDone: () => setForm("") })),
         form === "move" && h(MoveForm, { supplier, addTx, onDone: () => setForm("") }),
         h(Tabs, { label: "أقسام البطاقة", value: tab, onChange: setTab, tabs }),

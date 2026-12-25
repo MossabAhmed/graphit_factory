@@ -25,7 +25,8 @@
     usePaged,
   }) => {
     const { useState, useMemo } = React,
-      useLayoutEffect = React.useLayoutEffect || React.useEffect;
+      useLayoutEffect = React.useLayoutEffect || React.useEffect,
+      useDeferredValue = React.useDeferredValue || ((value) => value);
     const h = React.createElement;
     const { today, formatLongDate, dayMonthYear } = FD.dates;
     const { formatNumber } = FD.text;
@@ -53,11 +54,16 @@
         totals = useMemo(() => domain.workersTotals(workers), [workers]),
         todayAtt = new Map(attendance.filter((mark) => mark.date === todayDate).map((mark) => [mark.workerId, mark.status])),
         presentToday = [...todayAtt.values()].filter((item) => item === "حاضر" || item === "نصف يوم").length,
-        needle = searchKey(query),
-        list = workers
-          .filter((worker) => !needle || searchKey(worker.name).includes(needle))
-          .sort((left, right) => String(left.name || "").localeCompare(String(right.name || ""), "ar")),
-        pager = usePaged(list, 12, query),
+        deferredQuery = useDeferredValue(query),
+        needle = searchKey(deferredQuery),
+        list = useMemo(
+          () =>
+            workers
+              .filter((worker) => !needle || searchKey(worker.name).includes(needle))
+              .sort((left, right) => String(left.name || "").localeCompare(String(right.name || ""), "ar")),
+          [workers, needle],
+        ),
+        pager = usePaged(list, 12, deferredQuery),
         open = workers.find((worker) => worker.id === openId);
       useOpenRequest(openReq, ["worker"], (id) => (setSec("list"), setOpenId(id)), onOpened);
       useLayoutEffect(() => {
@@ -77,7 +83,7 @@
           PageHead,
           { title: "العمال", sub: "أرصدة العمال (له / عليه) والحضور اليومي والكشوفات" },
           sec === "list" && h(ImportButton, { kind: "workers", existing: workers, transact }),
-          sec === "list" && h(PrimaryButton, { onClick: () => setAdding(true) }, h(Icon, { name: "plus", size: 16 }), " إضافة عامل"),
+          sec === "list" && h(PrimaryButton, { fab: true, onClick: () => setAdding(true) }, h(Icon, { name: "plus", size: 16 }), " إضافة عامل"),
         ),
         h(Tabs, {
           label: "أقسام العمال",

@@ -13,6 +13,7 @@ function collectStrings(node, out = []) {
   if (Array.isArray(node)) { node.forEach((n) => collectStrings(n, out)); return out; }
   if (typeof node === "object") {
     // يُشغَّل مكوّن React الوظيفي لنرى ما يرسمه فعلًا
+    if (typeof node.type === "function" && node.type.prototype && node.type.prototype.render) { collectStrings(new node.type(node.props || {}).render(), out); return out; }
     if (typeof node.type === "function") { collectStrings(node.type(node.props || {}), out); return out; }
     collectStrings(node.props && node.props.children, out);
   }
@@ -42,6 +43,7 @@ function boot({ withSupabase }) {
   ctx.React = {
     createElement: el,
     Fragment: "Fragment",
+    Component: class { constructor(props) { this.props = props; } setState() {} },
     useState: (init) => [typeof init === "function" ? init() : init, () => {}],
     useEffect: () => {},
     useMemo: (fn) => fn(),

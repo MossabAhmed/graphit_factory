@@ -28,7 +28,7 @@ const ctx = {
 };
 ctx.window = ctx.globalThis = ctx;
 let rendered = 0;
-ctx.React = { createElement: (type, props, ...children) => ({ type, props, children }), Fragment: "F", useState: (x) => [typeof x === "function" ? x() : x, () => {}], useEffect() {}, useMemo: (f) => f(), useRef: (x) => ({ current: x }) };
+ctx.React = { createElement: (type, props, ...children) => ({ type, props, children }), Fragment: "F", Component: class { constructor(props) { this.props = props; } setState() {} }, useState: (x) => [typeof x === "function" ? x() : x, () => {}], useEffect() {}, useMemo: (f) => f(), useRef: (x) => ({ current: x }) };
 ctx.ReactDOM = { createRoot: () => ({ render: () => rendered++ }) };
 vm.createContext(ctx);
 scripts.filter((f) => !f.startsWith("vendor/") && f !== "app.js").forEach((f) => new vm.Script(read(f), { filename: f }).runInContext(ctx));

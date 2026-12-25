@@ -464,7 +464,7 @@
       return h("select", { ...rest, className: "fk-in w-full border px-3 py-2 text-sm " + (className || "") }, children);
     }
 
-    function PrimaryButton({ children, onClick, type = "button", full, disabled, enter, done }) {
+    function PrimaryButton({ children, onClick, type = "button", full, disabled, enter, done, fab }) {
       return h(
         "button",
         {
@@ -475,7 +475,9 @@
           className:
             "app-btn inline-flex items-center justify-center gap-1.5 rounded-lg px-4 py-2 text-sm font-medium text-white transition active:scale-[0.98] disabled:opacity-40 " +
             (full ? "w-full" : "") +
-            (done ? " is-done" : ""),
+            (done ? " is-done" : "") +
+            /* زر الإضافة الرئيسي للقسم: على الهاتف يطفو فوق الشريط السفلي فيبقى في متناول الإبهام */
+            (fab ? " fab-action" : ""),
           style: { background: "var(--accent)" },
         },
         children,
@@ -549,8 +551,52 @@
       );
     }
 
+
+    /* حاجز الأخطاء: لو تعطّل عرض قسم أو نافذة (سجل قديم ينقصه حقل مثلًا) يظهر تنبيه مكانه فقط،
+       ويبقى باقي الموقع يعمل بدل أن تصبح الصفحة كلها بيضاء. البيانات لا تتأثر: العطل في العرض فقط. */
+    class ErrorBoundary extends React.Component {
+      constructor(props) {
+        super(props);
+        this.state = { error: null };
+        this.reset = () => this.setState({ error: null });
+      }
+      static getDerivedStateFromError(error) {
+        return { error };
+      }
+      componentDidCatch(error, info) {
+        console.warn("تعطل عرض جزء من الموقع:", error, info && info.componentStack);
+      }
+      render() {
+        const { error } = this.state;
+        if (!error) return this.props.children;
+        const { onClose, window: asWindow } = this.props;
+        const close = () => {
+          this.reset();
+          if (onClose) onClose();
+        };
+        const card = h(
+          "div",
+          { className: "crash-card", role: "alert" },
+          h("div", { className: "crash-icon" }, h(Icon, { name: "alert", size: 22 })),
+          h("div", { className: "crash-title" }, asWindow ? "تعذر عرض هذه النافذة" : "تعذر عرض هذا القسم"),
+          h("p", { className: "crash-text" }, "بياناتك محفوظة ولم يتغير منها شيء. جرّب مرة أخرى، وإن تكرر فحدّث الصفحة."),
+          h("code", { className: "crash-detail", dir: "ltr" }, String((error && error.message) || error).slice(0, 160)),
+          h(
+            "div",
+            { className: "crash-actions" },
+            h("button", { type: "button", className: "fk-btn is-main", onClick: this.reset }, "إعادة المحاولة"),
+            asWindow
+              ? h("button", { type: "button", className: "fk-btn", onClick: close }, "إغلاق")
+              : h("button", { type: "button", className: "fk-btn", onClick: () => location.reload() }, "تحديث الصفحة"),
+          ),
+        );
+        return asWindow ? h("div", { className: "crash-overlay", onClick: (ev) => ev.target === ev.currentTarget && close() }, card) : card;
+      }
+    }
+
     return {
       toast,
+      ErrorBoundary,
       Badge,
       StatusPill,
       SettleMark,

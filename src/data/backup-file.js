@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   window.FactoryParts = window.FactoryParts || {};
-  window.FactoryParts.backupFile = ({ React, FD, Icon, PrimaryButton, downloadBlob, toast }) => {
+  window.FactoryParts.backupFile = ({ React, FD, Icon, PrimaryButton, downloadBlob, toast, progress }) => {
     const { useState, useEffect } = React;
     const h = React.createElement;
     const { COLLECTIONS } = FD.lists;
@@ -105,11 +105,18 @@
             (plan.warnings.length ? "\n\nتنبيهات للمراجعة (لا تمنع الاستيراد):\n- " + plan.warnings.join("\n- ") : "") +
             "\n\nستُنزَّل نسخة احتياطية من بياناتك الحالية أولًا. هل تريد المتابعة؟",
         );
-      const onProgress = (part, parts) => {
-        if (part === 1 && parts > 1) toast("جارٍ الاستيراد على " + parts + " دفعات، لا تغلق الصفحة حتى تظهر رسالة النجاح.", "success");
-      };
+      /* شريط تقدم أعلى الشاشة بعدد الدفعات المحفوظة، ويختفي عند الانتهاء أو الفشل */
+      const onProgress = (part, parts) => progress(part, parts, "جارٍ الاستيراد، لا تغلق الصفحة: دفعة " + part + " من " + parts);
       try {
-        const result = await importBackup(JSON.parse(await file.text()), { confirm, onProgress });
+        const result = await importBackup(JSON.parse(await file.text()), {
+          confirm: async (plan) => {
+            const ok = await confirm(plan);
+            if (ok) progress(0.3, 10, "جارٍ تجهيز الاستيراد");
+            return ok;
+          },
+          onProgress,
+        });
+        progress(0, 0);
         if (result.cancelled) return toast("أُلغي الاستيراد ولم يتغير شيء.", "success");
         if (!(result.added + result.updated)) return toast("النسخة مطابقة لبياناتك الحالية؛ لم يتغير شيء.", "success");
         toast(
@@ -117,6 +124,7 @@
           "success",
         );
       } catch (error) {
+        progress(0, 0);
         toast(
           "لم يكتمل الاستيراد وقد تكون بعض السجلات حُفظت. أعد استيراد الملف نفسه بعد معالجة السبب؛ الاستيراد يضيف أو يحدّث حسب المعرّف ولا ينشئ نسخًا مكررة." +
             (error?.message ? " التفاصيل: " + error.message : ""),

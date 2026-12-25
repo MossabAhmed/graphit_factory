@@ -314,8 +314,11 @@
       }, [saved]);
       return h(
         Modal,
-        { title: worker.name, sub: "عامل", icon: "user", onClose, wide: true, status: true },
+        { title: worker.name, sub: "عامل", icon: "user", onClose, wide: true, size: "lg", status: true },
         h(
+          "div",
+          { className: "cc-side" },
+          h(
           "section",
           { className: "cc-hero " + (balance > 0 ? "is-good" : balance < 0 ? "is-bad" : "is-zero") },
           h(
@@ -343,6 +346,7 @@
               h(Icon, { name: "phone", size: 16 }),
               h("bdi", { dir: "ltr" }, worker.phone),
             ),
+        ),
         ),
         statementOpen && h(WorkerStatementDialog, { worker, onClose: () => setStatementOpen(false) }),
         h(Tabs, {

@@ -163,7 +163,7 @@
           { title: "المصاريف والواردات", sub: "مصاريف تشغيل المصنع، وواردات المشاريع" },
           h(
             PrimaryButton,
-            { onClick: () => setCreating(true) },
+            { fab: true, onClick: () => setCreating(true) },
             h(Icon, { name: "plus", size: 16 }),
             " ",
             tab === "expenses" ? "مصروف جديد" : "وارد جديد",

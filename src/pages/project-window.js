@@ -272,9 +272,13 @@
           onClose,
           onSaveClose: changedFields.length ? saveDraft : undefined,
           wide: true,
+          size: "lg",
           status: true,
         },
         h(
+          "div",
+          { className: "cc-side" },
+          h(
           "section",
           {
             className:
@@ -317,6 +321,7 @@
               h(Icon, { name: "check", size: 15 }),
               " إنهاء المشروع يدويًا",
             ),
+        ),
         ),
         h(Tabs, {
           label: "أقسام المشروع",

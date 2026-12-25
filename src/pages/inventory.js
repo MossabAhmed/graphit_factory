@@ -66,7 +66,7 @@
           PageHead,
           { title: "المخزون", sub: "بضاعة مخزّنة في المكتب ومتابعة نقصها" },
           h(ImportButton, { kind: "inventory", existing: inventory, transact }),
-          h(PrimaryButton, { onClick: () => setCreating(true) }, h(Icon, { name: "plus", size: 16 }), " مادة جديدة"),
+          h(PrimaryButton, { fab: true, onClick: () => setCreating(true) }, h(Icon, { name: "plus", size: 16 }), " مادة جديدة"),
         ),
         inventory.length === 0
           ? h(EmptyState, { icon: "package", title: "لا توجد مواد مسجّلة في المخزون" })

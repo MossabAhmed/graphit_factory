@@ -3,7 +3,8 @@
   "use strict";
   window.FactoryPages = window.FactoryPages || {};
   window.FactoryPages.projects = ({ React, FD, EmptyState, Icon, Pager, PrimaryButton, SettleMark, StatusPill, usePaged }) => {
-    const { useState } = React;
+    const { useState, useMemo } = React,
+      useDeferredValue = React.useDeferredValue || ((value) => value);
     const h = React.createElement;
     const { PROJECT_STATUSES, statusKey, PROJECTS_FILTER_KEY } = FD.lists;
     const { formatNumber } = FD.text;
@@ -23,11 +24,22 @@
           } catch {}
           return "الكل";
         }),
-        needle = searchKey(query),
-        visible = projects
+        /* البحث يُطبَّق بعد رسم الحرف المكتوب، والمفاتيح تُحسب مرة لكل مشروع */
+        deferredQuery = useDeferredValue(query),
+        needle = searchKey(deferredQuery),
+        keys = useMemo(
+          () =>
+            new Map(
+              projects.map((project) => [
+                project.id,
+                [project.customerName, project.location, ...(project.measurements || []).map((measure) => (measure && measure.workerName) || "")].map(searchKey),
+              ]),
+            ),
+          [projects],
+        ),
+        visible = useMemo(() => projects
           .filter((project) => {
-            const workerNames = (project.measurements || []).map((measure) => measure.workerName || ""),
-              haystack = [project.customerName, project.location, ...workerNames].map(searchKey),
+            const haystack = keys.get(project.id) || [],
               matchesText = !needle || haystack.some((item) => item.includes(needle)),
               matchesFilter = FD.projects.matchesProjectFilter(project, filter, income);
             return matchesText && matchesFilter;
@@ -35,8 +47,8 @@
           .sort(
             (left, right) =>
               (right.dateCreated || "").localeCompare(left.dateCreated || "") || String(right.id).localeCompare(String(left.id)),
-          ),
-        pager = usePaged(visible, 12, query + "|" + filter);
+          ), [projects, keys, needle, filter, income]),
+        pager = usePaged(visible, 12, deferredQuery + "|" + filter);
       return h(
         "div",
         { className: "flex flex-col gap-5" },
@@ -53,7 +65,7 @@
             ),
             h("p", { className: "text-sm mt-0.5", style: { color: "var(--text-muted)" } }, "إدارة الزبائن، البضاعة المرسلة، والمكاييل"),
           ),
-          h(PrimaryButton, { onClick: onNew }, h(Icon, { name: "plus", size: 16 }), " مشروع جديد"),
+          h(PrimaryButton, { fab: true, onClick: onNew }, h(Icon, { name: "plus", size: 16 }), " مشروع جديد"),
         ),
         h(
           "div",

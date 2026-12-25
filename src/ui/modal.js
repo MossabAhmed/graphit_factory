@@ -4,6 +4,9 @@
   window.FactoryParts = window.FactoryParts || {};
   window.FactoryParts.modal = ({ React, SAVE, Icon, feedback }) => {
     const { useState, useRef } = React,
+      reduceMotion = () => !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches),
+      isPhone = () => !!(window.matchMedia && window.matchMedia("(max-width: 639px)").matches),
+      FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
       useLayoutEffect = React.useLayoutEffect || React.useEffect;
     const h = React.createElement;
 
@@ -71,48 +74,130 @@
 
     /* icon / sub: أيقونة وسطر توضيح في الرأس. form: النافذة نموذج (src/ui/form-kit.js) يدير تمريره وتذييله بنفسه.
    onSaveClose: يضيف «حفظ وإغلاق» لسؤال الإغلاق، ويرجع نجاح الحفظ. */
-    function Modal({ title, onClose, children, wide, status, icon, sub, form, tone, onSaveClose }) {
+    /* size: "lg" للنوافذ الكبيرة (المشروع، العميل، العامل): على الشاشات العريضة يصير الملخص عمودًا جانبيًا ثابتًا. */
+    function Modal({ title, onClose, children, wide, size, status, icon, sub, form, tone, onSaveClose }) {
       const [asking, setAsking] = useState(false),
         [saving, setSaving] = useState(false),
-        /* كل طرق الإغلاق (الزر، الخلفية، Esc، زر الرجوع) تمر من هنا: لا يضيع ما كُتب بلا سؤال */
-        requestClose = () => (SAVE && SAVE.hasDraft() ? setAsking(true) : onClose()),
+        [leaving, setLeaving] = useState(false),
+        cardRef = useRef(null),
+        leavingRef = useRef(false),
+        drag = useRef(null),
+        /* حركة خروج قصيرة قبل الإغلاق الفعلي، إلا لمن طلب تقليل الحركة */
+        finishClose = () => {
+          if (leavingRef.current) return;
+          if (reduceMotion()) return onClose();
+          leavingRef.current = true;
+          setLeaving(true);
+          setTimeout(onClose, 150);
+        },
+        /* كل طرق الإغلاق (الزر، الخلفية، Esc، زر الرجوع، السحب للأسفل) تمر من هنا: لا يضيع ما كُتب بلا سؤال */
+        requestClose = () => (SAVE && SAVE.hasDraft() ? setAsking(true) : finishClose()),
         closeRef = useRef(requestClose);
       closeRef.current = requestClose;
       useLayoutEffect(() => {
-        const token = { close: () => closeRef.current() };
+        const token = { close: () => closeRef.current() },
+          opener = document.activeElement;
         modalStack.push(token);
         lockScroll();
         backGuard.arm();
         const onKey = (ev) => {
-          if (ev.key === "Escape" && modalStack[modalStack.length - 1] === token) closeRef.current();
+          if (modalStack[modalStack.length - 1] !== token) return;
+          if (ev.key === "Escape") closeRef.current();
+          /* Tab لا يخرج من النافذة إلى الصفحة خلفها */
+          if (ev.key === "Tab" && cardRef.current) {
+            const items = Array.from(cardRef.current.querySelectorAll(FOCUSABLE)).filter((el) => el.offsetParent !== null);
+            if (!items.length) return;
+            const first = items[0],
+              last = items[items.length - 1],
+              inside = cardRef.current.contains(document.activeElement);
+            if (ev.shiftKey && (document.activeElement === first || !inside)) {
+              ev.preventDefault();
+              last.focus();
+            } else if (!ev.shiftKey && (document.activeElement === last || !inside)) {
+              ev.preventDefault();
+              first.focus();
+            }
+          }
         };
         window.addEventListener("keydown", onKey);
+        /* التركيز داخل النافذة عند فتحها إن لم يأخذه حقل بنفسه */
+        const focusTimer = setTimeout(() => {
+          if (cardRef.current && !cardRef.current.contains(document.activeElement)) cardRef.current.focus({ preventScroll: true });
+        }, 0);
         return () => {
+          clearTimeout(focusTimer);
           window.removeEventListener("keydown", onKey);
           const index = modalStack.indexOf(token);
           if (index >= 0) modalStack.splice(index, 1);
           unlockScroll();
+          /* يعود التركيز للزر الذي فتح النافذة */
+          try {
+            if (opener && opener.focus && document.contains(opener)) opener.focus({ preventScroll: true });
+          } catch {}
         };
       }, []);
+      /* الهاتف: سحب الرأس للأسفل يغلق النافذة، وسحب قصير يعيدها مكانها */
+      const dragHandlers = {
+        onPointerDown: (ev) => {
+          if (!isPhone() || ev.button > 0 || (ev.target.closest && ev.target.closest("button, a, input, select, textarea"))) return;
+          drag.current = { y: ev.clientY, t: Date.now(), dy: 0, id: ev.pointerId };
+          try {
+            ev.currentTarget.setPointerCapture(ev.pointerId);
+          } catch {}
+        },
+        onPointerMove: (ev) => {
+          const d = drag.current;
+          if (!d || !cardRef.current) return;
+          d.dy = Math.max(0, ev.clientY - d.y);
+          cardRef.current.style.transition = "none";
+          cardRef.current.style.transform = d.dy ? "translateY(" + d.dy + "px)" : "";
+        },
+        onPointerUp: () => {
+          const d = drag.current;
+          drag.current = null;
+          if (!d || !cardRef.current) return;
+          const fast = d.dy > 40 && d.dy / Math.max(1, Date.now() - d.t) > 0.6,
+            card = cardRef.current;
+          card.style.transition = "transform 180ms cubic-bezier(.2,.8,.3,1)";
+          if (d.dy > 110 || fast) {
+            if (SAVE && SAVE.hasDraft()) {
+              card.style.transform = "";
+              setAsking(true);
+            } else {
+              card.style.transform = "translateY(100%)";
+              leavingRef.current = true;
+              setTimeout(onClose, 170);
+            }
+          } else card.style.transform = "";
+        },
+      };
+      dragHandlers.onPointerCancel = dragHandlers.onPointerUp;
       const choice = (label, run, main) =>
         h("button", { type: "button", className: "fk-btn" + (main ? " is-main" : ""), disabled: saving, onClick: run }, label);
       return portal(
         h(
           "div",
-          { className: "modal-overlay", dir: "rtl", onMouseDown: (ev) => ev.target === ev.currentTarget && requestClose() },
+          {
+            className: "modal-overlay" + (leaving ? " is-leaving" : ""),
+            dir: "rtl",
+            onMouseDown: (ev) => ev.target === ev.currentTarget && requestClose(),
+          },
           h(
             "div",
             {
-              className: "modal-card" + (wide ? " is-wide" : "") + (form ? " is-form" : ""),
+              ref: cardRef,
+              tabIndex: -1,
+              className: "modal-card" + (wide ? " is-wide" : "") + (size === "lg" ? " is-lg" : "") + (form ? " is-form" : ""),
               style: tone ? { "--tone": tone } : undefined,
               role: "dialog",
               "aria-modal": "true",
               "aria-label": title,
               onMouseDown: (ev) => ev.stopPropagation(),
             },
+            h("span", { className: "modal-grip", "aria-hidden": "true", ...dragHandlers }),
             h(
               "div",
-              { className: "modal-head" },
+              { className: "modal-head", ...dragHandlers },
               icon && h("span", { className: "modal-icon", "aria-hidden": "true" }, h(Icon, { name: icon, size: 20 })),
               h("div", { className: "modal-title" }, h("h3", null, title), sub && h("p", null, sub)),
               status && h(feedback.SaveChip, null),

@@ -21,7 +21,8 @@
     useOpenRequest,
     usePaged,
   }) => {
-    const { useState, useMemo } = React;
+    const { useState, useMemo } = React,
+      useDeferredValue = React.useDeferredValue || ((value) => value);
     const h = React.createElement;
     const { formatNumber } = FD.text;
     const { projectCost, ledgerBalance, customerProjects, customerOutstanding } = FD.projects;
@@ -185,11 +186,16 @@
         [creating, setCreating] = useState(false),
         [openId, setOpenId] = useState(null),
         _opened = useOpenRequest(openReq, [kind.slice(0, -1)], setOpenId, onOpened),
-        needle = searchKey(query),
-        visible = data
-          .filter((item) => !needle || searchKey(item.name + " " + (item.phone || "")).includes(needle))
-          .sort((left, right) => String(left.name || "").localeCompare(String(right.name || ""), "ar")),
-        pager = usePaged(visible, 12, query),
+        deferredQuery = useDeferredValue(query),
+        needle = searchKey(deferredQuery),
+        visible = useMemo(
+          () =>
+            data
+              .filter((item) => !needle || searchKey(item.name + " " + (item.phone || "")).includes(needle))
+              .sort((left, right) => String(left.name || "").localeCompare(String(right.name || ""), "ar")),
+          [data, needle],
+        ),
+        pager = usePaged(visible, 12, deferredQuery),
         opened = data.find((item) => item.id === openId),
         openedProjects = kind === "customers" && opened ? customerProjects(opened, projects) : null,
         /* تغيير الاسم أو الهاتف ينتقل إلى السجلات المربوطة في العملية نفسها (src/domain/links.js) */
@@ -229,7 +235,7 @@
             }),
           ),
           h(ImportButton, { kind: collection, existing: data, transact }),
-          h(PrimaryButton, { onClick: () => setCreating(true) }, h(Icon, { name: "plus", size: 16 }), " إضافة ", single),
+          h(PrimaryButton, { fab: true, onClick: () => setCreating(true) }, h(Icon, { name: "plus", size: 16 }), " إضافة ", single),
         ),
         kind === "customers" && h(LinkCheck, { customers: data, projects, income, transact, onOpenProject }),
         visible.length === 0

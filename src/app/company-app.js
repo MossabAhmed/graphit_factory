@@ -31,6 +31,8 @@
       useInstall,
       InstallHelp,
       toast,
+      ErrorBoundary,
+      AppSkeleton,
     } = app;
     const { useStore, exportSummaryExcel, downloadBackup, importBackupFile } = app;
     const { useState, useEffect, useMemo, useRef } = React,
@@ -90,20 +92,11 @@
         ),
       );
 
-    const Loading = () =>
-      h(
-        "div",
-        {
-          dir: "rtl",
-          className: "min-h-[500px] flex items-center justify-center",
-          style: { background: "var(--bg)", fontFamily: "'Cairo', sans-serif" },
-        },
-        h("div", { className: "text-sm", style: { color: "var(--text-muted)" } }, "جارِ تحميل البيانات..."),
-      );
+    const Loading = () => h(AppSkeleton, { label: "جارٍ تحميل بيانات الشركة" });
 
-    function CompanyApp({ organizationId, organizationCode, email, onSignOut }) {
+    function CompanyApp({ organizationId, email, onSignOut }) {
       const store = useStore(organizationId);
-      const { ready, dataLoaded, usingLocal, data, error, viewer, upsert, transact, remove, fetchChanges } = store;
+      const { ready, dataLoaded, usingLocal, data, error, upsert, transact, remove, fetchChanges } = store;
       const { projects, invoices, expenses, income, inventory, customers, suppliers, workers, attendance, personalLog } = data;
       const loaded = dataLoaded || usingLocal;
 
@@ -128,7 +121,7 @@
       const [revision, setRevision] = useState(0);
       const importInput = useRef(null);
       const lastSerial = FD.invoiceNumber.lastIssuedSerial(data.meta || []);
-      useInvoiceSerials({ active: ready && loaded && !error && !viewer, projects, lastSerial, transact });
+      useInvoiceSerials({ active: ready && loaded && !error, projects, lastSerial, transact });
 
       /* الهوية: من السجل المحفوظ متى اكتمل التحميل، وقبله من نسخة هذا المتصفح. */
       const brandRecord = FD.company.findRecord(data.meta);
@@ -304,7 +297,7 @@
           }),
         personal: () => h(PersonalPage, { data: personalLog, upsert, remove }),
         changes: () =>
-          h(Changes.ChangesPage, { fetchChanges, fetchUsers: store.fetchChangeUsers, clearChanges: store.clearChanges, canClear: !viewer }),
+          h(Changes.ChangesPage, { fetchChanges, fetchUsers: store.fetchChangeUsers, clearChanges: store.clearChanges }),
       };
 
       const openedProject = projects.find((project) => project.id === openProjectId);
@@ -367,6 +360,7 @@
             onPick: setSection,
             onSearch: search,
             onSignOut,
+            status: h(feedback.SaveChip),
             badges: {
               projects: { n: activeProjects, tone: "info", title: "مشاريع قيد التنفيذ" },
               inventory: { n: lowStock.length, tone: "warn", title: "مواد عند الحد الأدنى أو تحته" },
@@ -389,11 +383,22 @@
             if (setSection(key)) setMoreOpen(false);
           },
         }),
-        moreOpen && h(MobileTools, { tools, onClose: () => setMoreOpen(false) }),
+        moreOpen &&
+          h(MobileTools, {
+            tools,
+            pages: PAGES,
+            section,
+            email,
+            onSignOut,
+            onClose: () => setMoreOpen(false),
+            onPick: (key) => {
+              if (setSection(key)) setMoreOpen(false);
+            },
+          }),
         h(
           "main",
           { className: "app-main flex-1 min-w-0 overflow-x-hidden p-4 sm:p-6 pb-24 sm:pb-6" },
-          h(MobileHeader, { brand, email, organizationCode, theme, onTheme: toggleTheme, onSearch: search, onSignOut }),
+          h(MobileHeader, { brand, email, theme, onTheme: toggleTheme, onSearch: search, status: h(feedback.SaveChip) }),
           error &&
             h(
               "div",
@@ -401,29 +406,28 @@
               "تعذر مزامنة البيانات: ",
               error,
             ),
-          viewer &&
-            h(
-              "div",
-              { className: "viewer-note", role: "status" },
-              h(Icon, { name: "user", size: 15 }),
-              " حسابك للمشاهدة فقط: يمكنك التصفح والطباعة والتصدير، ولا يُحفظ أي تعديل.",
-            ),
           h(BackupReminder, { onBackup: () => downloadBackup(data), hasData: dataLoaded && hasData }),
           /* لا حركة ظهور للوحة التحكم، وبقية الأقسام داخل tab-view */
-          section === "dashboard" ? renderDashboard() : h("div", { key: section, className: "tab-view" }, renderPage[section]()),
+          h(
+            ErrorBoundary,
+            { key: section },
+            section === "dashboard" ? renderDashboard() : h("div", { className: "tab-view" }, renderPage[section]()),
+          ),
         ),
-        openedProject && renderProjectWindow(),
+        openedProject && h(ErrorBoundary, { key: "project-" + openedProject.id, window: true, onClose: () => setOpenProjectId(null) }, renderProjectWindow()),
         companyOpen &&
-          h(CompanySettings, {
+          h(ErrorBoundary, { window: true, onClose: () => setCompanyOpen(false) }, h(CompanySettings, {
             record: brandRecord,
             types: { record: typeRecord, rows: { expenses, invoices } },
             onSaveTypes: (record) => upsert("meta", record, { retry: false }),
             onClose: () => setCompanyOpen(false),
             onSave: (record) => upsert("meta", record, { retry: false }),
-          }),
+          })),
         installHelp && h(InstallHelp, { onClose: () => setInstallHelp(false) }),
-        creatingProject && h(ProjectForm, { customers, projects, onClose: () => setCreatingProject(false), onCreate: createProject }),
-        searchOpen && h(QuickSearch, { data, pages: PAGES, onOpen: openRecord, onClose: () => setSearchOpen(false) }),
+        creatingProject &&
+          h(ErrorBoundary, { window: true, onClose: () => setCreatingProject(false) }, h(ProjectForm, { customers, projects, onClose: () => setCreatingProject(false), onCreate: createProject })),
+        searchOpen &&
+          h(ErrorBoundary, { window: true, onClose: () => setSearchOpen(false) }, h(QuickSearch, { data, pages: PAGES, onOpen: openRecord, onClose: () => setSearchOpen(false) })),
         h(feedback.SaveBar, {
           onRetry: store.retryFailed,
           onDiscard: () => {

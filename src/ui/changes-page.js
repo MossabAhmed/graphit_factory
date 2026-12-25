@@ -64,8 +64,8 @@
       if (data.missing) return h("div", { className: "ch-setup" },
         h(D, { name: "settings", size: 22 }),
         h("b", null, "سجل التغييرات يحتاج تفعيلًا لمرة واحدة"),
-        h("ol", null, h("li", null, "نزّل نسخة احتياطية من الموقع."), h("li", null, "افتح Supabase ثم SQL Editor ثم New query."), h("li", null, "الصق محتوى الملف ", h("bdi", null, "supabase-migration-2026-12-changes.sql"), " كاملًا واضغط Run."), h("li", null, "ارجع إلى هنا واضغط تحديث.")),
-        h("p", null, "الملف يضيف جدولًا جديدًا فقط ولا يغيّر أي سجل موجود. يبدأ التسجيل من لحظة تشغيله."),
+        h("ol", null, h("li", null, "نزّل نسخة احتياطية من الموقع."), h("li", null, "افتح Supabase ثم SQL Editor ثم New query."), h("li", null, "الصق محتوى الملف ", h("bdi", null, "supabase-all.sql"), " كاملًا واضغط Run."), h("li", null, "ارجع إلى هنا واضغط تحديث.")),
+        h("p", null, "الملف لا يغيّر أي سجل موجود، ويمكن تشغيله أكثر من مرة. يبدأ التسجيل من لحظة تشغيله."),
         h("button", { type: "button", className: "more-btn", onClick: data.reload }, "تحديث"));
       if (data.error) return h("div", { className: "import-fatal", role: "alert" }, "تعذر تحميل السجل: ", data.error, " ", h("button", { type: "button", className: "link-btn", onClick: data.reload }, "إعادة المحاولة"));
       if (!data.total) return data.loading ? h("div", { className: "gp-empty" }, "جارٍ التحميل…") : h(Empty, { icon: "rotate", title: "لا توجد تغييرات مطابقة", sub: "كل إضافة أو تعديل أو حذف سيظهر هنا تلقائيًا" });
@@ -90,7 +90,7 @@
       return h(Modal, { title: "مسح سجل التغييرات", sub: "لتوفير المساحة في قاعدة البيانات", icon: "trash", tone: "var(--st-bad)", onClose: () => !busy && onClose() },
         missing
           ? h("div", { className: "ch-setup" }, h("b", null, "الزر يحتاج تفعيلًا لمرة واحدة"),
-              h("ol", null, h("li", null, "افتح Supabase ثم SQL Editor ثم New query."), h("li", null, "الصق محتوى الملف ", h("bdi", null, "supabase-migration-2026-12-clear-log.sql"), " كاملًا واضغط Run."), h("li", null, "ارجع إلى هنا وحاول مرة أخرى.")))
+              h("ol", null, h("li", null, "افتح Supabase ثم SQL Editor ثم New query."), h("li", null, "الصق محتوى الملف ", h("bdi", null, "supabase-all.sql"), " كاملًا واضغط Run."), h("li", null, "ارجع إلى هنا وحاول مرة أخرى.")))
           : h("div", { className: "ch-clear" },
               h(Tiles, { compact: true, label: "ما الذي يُمسح", options: AGES, value: age, onChange: (v) => { (setAge(v), setSure(false)); } }),
               h("p", { className: "fk-hint" }, before ? "يُمسح ما سُجّل قبل " + T.dayMonthYear(before) + "." : "يُمسح السجل كله.", " المشاريع والحسابات لا تتأثر، ويختفي أيضًا ما يقابله في تبويب «السجل» داخل المشاريع. لا يمكن التراجع."),
@@ -99,7 +99,7 @@
                 : h("button", { type: "button", className: "fk-btn is-danger", onClick: () => setSure(true) }, h(D, { name: "trash", size: 16 }), "مسح ", (AGES.find((a) => a.value === age) || {}).label)));
     }
 
-    function ChangesPage({ fetchChanges, fetchUsers, clearChanges, canClear }) {
+    function ChangesPage({ fetchChanges, fetchUsers, clearChanges }) {
       const [clearing, setClearing] = useState(false), [more, setMore] = useState(false);
       const [user, setUser] = useState(""), [users, setUsers] = useState([]);
       const loadUsers = () => fetchUsers().then((list) => list.length && setUsers(list));
@@ -110,7 +110,7 @@
       return h("div", { className: "flex flex-col gap-4" },
         h(PageHead, { title: "سجل التغييرات", sub: "كل ما أُضيف أو عُدّل أو حُذف في الموقع، ومن فعله ومتى" },
           h("button", { type: "button", className: "dash-chip", onClick: () => { (data.reload(), loadUsers()); } }, h(D, { name: "rotate", size: 14 }), " تحديث"),
-          canClear && !data.missing && h("button", { type: "button", className: "dash-chip is-danger", onClick: () => setClearing(true) }, h(D, { name: "trash", size: 14 }), " مسح السجل")),
+          !data.missing && h("button", { type: "button", className: "dash-chip is-danger", onClick: () => setClearing(true) }, h(D, { name: "trash", size: 14 }), " مسح السجل")),
         clearing && h(ClearDialog, { total: data.total, clearChanges, onClose: () => setClearing(false), onDone: () => { (setClearing(false), data.reload(), loadUsers()); } }),
         !data.missing && h("div", { className: "ch-filters" },
           h("div", { className: "seg", role: "group", "aria-label": "نوع التغيير" }, [["", "الكل"], ["add", "إضافة"], ["edit", "تعديل"], ["delete", "حذف"]].map(([k, l]) => h("button", { key: k, type: "button", "aria-pressed": action === k, className: "seg-btn" + (action === k ? " is-active" : ""), onClick: () => setAction(k) }, l))),

@@ -81,7 +81,7 @@
       );
     }
 
-    function Sidebar({ brand, pages, section, badges, tools, email, usingLocal, onPick, onSearch, onSignOut, children }) {
+    function Sidebar({ brand, pages, section, badges, tools, email, usingLocal, onPick, onSearch, onSignOut, status, children }) {
       /* طي الشريط إلى أيقونات، ويُحفظ الاختيار في هذا المتصفح */
       const [collapsed, setCollapsed] = useStored(
         "factory_side_collapsed",
@@ -101,6 +101,8 @@
           h(BrandLogo, { logo: brand.logo, size: 38 }),
           h("div", { className: "side-brand-text" }, h("b", null, brand.name), h("small", null, brand.desc || "إدارة المحاسبة")),
         ),
+        /* حالة الحفظ العامة تحت الشعار */
+        h("div", { className: "side-status" }, status),
         h(SideNav, {
           active: section,
           collapsed,

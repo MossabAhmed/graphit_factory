@@ -43,7 +43,7 @@
   const use = (...makers) => makers.forEach((make) => Object.assign(app, make(app)));
 
   /* 1) الأساس: الأيقونات والهوية والعناصر المشتركة والنافذة */
-  use(Parts.icons, Parts.brand, Parts.shared);
+  use(Parts.icons, Parts.brand, Parts.shared, Parts.status);
   app.feedback = UI.feedback({ React, D: app.Icon, store: app.SAVE });
   use(Parts.modal);
 
@@ -114,5 +114,6 @@
   /* 5) الهيكل العام */
   use(Shell.install, Shell.hooks, Shell.sidebar, Shell.mobile, Shell.screens, Shell.companyApp, Shell.root);
 
-  ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(app.Root));
+  /* حاجز أخير: لو تعطّل الهيكل نفسه تظهر رسالة بزر تحديث بدل صفحة بيضاء */
+  ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(app.ErrorBoundary, null, React.createElement(app.Root)));
 })();

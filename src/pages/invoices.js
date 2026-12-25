@@ -21,7 +21,8 @@
     useOpenRequest,
     usePaged,
   }) => {
-    const { useState, useMemo } = React;
+    const { useState, useMemo } = React,
+      useDeferredValue = React.useDeferredValue || ((value) => value);
     const h = React.createElement;
     const { round3, monthKey, normalizeName, searchKey } = FD.money;
     const { today, monthLabel, dayMonthYear } = FD.dates;
@@ -41,14 +42,17 @@
         [detailTab, setDetailTab] = useState("info"),
         [invoiceToDelete, setInvoiceToDelete] = useState(null),
         [openId, setOpenId] = useState(null),
-        supplierNeedle = searchKey(supplierQuery),
+        /* البحث يُطبَّق بعد رسم الحرف المكتوب: الحقل يبقى سريعًا والقائمة تلحق به */
+        deferredSupplier = useDeferredValue(supplierQuery),
+        deferredNumber = useDeferredValue(numberQuery),
+        supplierNeedle = searchKey(deferredSupplier),
         _opened = useOpenRequest(openReq, ["invoice"], setOpenId, onOpened),
-        colorMap = FD.suppliers.supplierColorMap(invoices),
+        colorMap = useMemo(() => FD.suppliers.supplierColorMap(invoices), [invoices]),
         supplierColor = (name) => {
           const index = FD.suppliers.supplierColorIndex(name, colorMap);
           return index >= 0 ? "var(--sup-" + index + ")" : "var(--divider)";
         },
-        supplierNames = (() => {
+        supplierNames = useMemo(() => {
           const seen = new Map();
           invoices.forEach((invoice) => {
             const key = normalizeName(invoice.supplierName);
@@ -57,40 +61,72 @@
           return [...seen.values()].sort(
             (left, right) => FD.suppliers.supplierColorIndex(left, colorMap) - FD.suppliers.supplierColorIndex(right, colorMap),
           );
-        })(),
-        numberNeedle = searchKey(numberQuery),
+        }, [invoices, colorMap]),
+        numberNeedle = searchKey(deferredNumber),
+        /* مفاتيح البحث تُحسب مرة لكل فاتورة، لا مع كل حرف */
+        searching = !!(supplierNeedle || numberNeedle),
+        searchIndex = useMemo(() => {
+          /* لا يُبنى إلا عند أول بحث، فلا يتأخر فتح القسم */
+          if (!searching) return null;
+          const index = new Map();
+          invoices.forEach((invoice) => index.set(invoice.id, [searchKey(invoice.supplierName), searchKey(invoice.invoiceNumber)]));
+          return index;
+        }, [invoices, searching]),
         /* المتبقي لكل فاتورة آجلة من كشوف حساب الموردين */
         debtRows = useMemo(() => {
           const byInvoice = new Map();
           suppliers.forEach((supplier) => supplierStatement(supplier, invoices).rows.forEach((row) => byInvoice.set(row.invoice.id, row)));
           return byInvoice;
         }, [suppliers, invoices]),
-        filtered = invoices.filter((invoice) => {
-          const matchesType = type === "الكل" || invoice.type === type,
-            matchesMonth = !month || monthKey(invoice.date) === month,
-            matchesSupplier = !supplierNeedle || searchKey(invoice.supplierName).includes(supplierNeedle),
-            matchesNumber = !numberNeedle || searchKey(invoice.invoiceNumber).includes(numberNeedle);
-          return (
-            (view !== "open" || (debtRows.get(invoice.id) || {}).remaining > 0) &&
-            matchesType &&
-            matchesMonth &&
-            matchesSupplier &&
-            matchesNumber
-          );
-        }),
-        filteredTotal = filtered.reduce((sum, item) => round3(sum + Number(item.amount || 0)), 0),
-        sorted = [...filtered].sort(
-          (left, right) => (right.date || "").localeCompare(left.date || "") || String(right.id).localeCompare(String(left.id)),
+        /* الترتيب بالأحدث لا يتغير مع البحث: يُحسب مرة لكل تغيير في الفواتير */
+        byDate = useMemo(
+          () =>
+            [...invoices].sort(
+              (left, right) => (right.date || "").localeCompare(left.date || "") || String(right.id).localeCompare(String(left.id)),
+            ),
+          [invoices],
         ),
-        pager = usePaged(sorted, 12, [view, type, supplierQuery, numberQuery, month].join("|")),
+        sorted = useMemo(
+          () =>
+            byDate.filter((invoice) => {
+              const keys = (searchIndex && searchIndex.get(invoice.id)) || ["", ""],
+                matchesType = type === "الكل" || invoice.type === type,
+                matchesMonth = !month || monthKey(invoice.date) === month,
+                matchesSupplier = !supplierNeedle || keys[0].includes(supplierNeedle),
+                matchesNumber = !numberNeedle || keys[1].includes(numberNeedle);
+              return (
+                (view !== "open" || (debtRows.get(invoice.id) || {}).remaining > 0) &&
+                matchesType &&
+                matchesMonth &&
+                matchesSupplier &&
+                matchesNumber
+              );
+            }),
+          [byDate, searchIndex, type, month, supplierNeedle, numberNeedle, view, debtRows],
+        ),
+        filtered = sorted,
+        filteredTotal = useMemo(() => filtered.reduce((sum, item) => round3(sum + Number(item.amount || 0)), 0), [filtered]),
+        pager = usePaged(sorted, 12, [view, type, deferredSupplier, deferredNumber, month].join("|")),
         statMonth = sumMonth,
-        monthInvoices = invoices.filter((invoice) => monthKey(invoice.date) === statMonth),
-        monthTotal = monthInvoices.reduce((sum, item) => round3(sum + Number(item.amount || 0)), 0),
-        byType = FD.types.totals("invoices", typeRecord, monthInvoices),
-        monthDebtCount = monthInvoices.filter((item) => item.debtTransactionId).length,
-        debtLeft = [...debtRows.values()].reduce((sum, item) => round3(sum + Number(item.remaining || 0)), 0),
-        debtOpen = [...debtRows.values()].filter((item) => item.remaining > 0).length,
-        paidThisMonth = paidInvoicesForMonth(invoices, suppliers, statMonth),
+        monthStats = useMemo(() => {
+          const monthInvoices = invoices.filter((invoice) => monthKey(invoice.date) === statMonth);
+          return {
+            monthInvoices,
+            monthTotal: monthInvoices.reduce((sum, item) => round3(sum + Number(item.amount || 0)), 0),
+            byType: FD.types.totals("invoices", typeRecord, monthInvoices),
+            monthDebtCount: monthInvoices.filter((item) => item.debtTransactionId).length,
+            paidThisMonth: paidInvoicesForMonth(invoices, suppliers, statMonth),
+          };
+        }, [invoices, suppliers, statMonth, typeRecord]),
+        { monthInvoices, monthTotal, byType, monthDebtCount, paidThisMonth } = monthStats,
+        debtTotals = useMemo(() => {
+          const rows = [...debtRows.values()];
+          return {
+            debtLeft: rows.reduce((sum, item) => round3(sum + Number(item.remaining || 0)), 0),
+            debtOpen: rows.filter((item) => item.remaining > 0).length,
+          };
+        }, [debtRows]),
+        { debtLeft, debtOpen } = debtTotals,
         detail = openId ? invoices.find((invoice) => invoice.id === openId) : null,
         payPill = (invoice) => {
           if (!invoice.debtTransactionId) return { cls: "pill-good", text: "نقدية" };
@@ -184,7 +220,7 @@
         h(
           PageHead,
           { title: "الفواتير", sub: "مواد خام، مواد بناء، كهرباء وغيرها — مع تفاصيل البنود" },
-          h(PrimaryButton, { onClick: () => setCreating(true) }, h(Icon, { name: "plus", size: 16 }), " فاتورة جديدة"),
+          h(PrimaryButton, { fab: true, onClick: () => setCreating(true) }, h(Icon, { name: "plus", size: 16 }), " فاتورة جديدة"),
         ),
         h(Tabs, {
           label: "أقسام الفواتير",

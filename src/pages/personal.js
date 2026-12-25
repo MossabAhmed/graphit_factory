@@ -30,7 +30,7 @@
             ),
             h("p", { className: "text-sm mt-0.5", style: { color: "var(--text-muted)" } }, "ما وصلك من مبالغ وما صرفته — سجل خاص بك"),
           ),
-          h(PrimaryButton, { onClick: () => setCreating(true) }, h(Icon, { name: "plus", size: 16 }), " تسجيل حركة"),
+          h(PrimaryButton, { fab: true, onClick: () => setCreating(true) }, h(Icon, { name: "plus", size: 16 }), " تسجيل حركة"),
         ),
         h(
           "div",

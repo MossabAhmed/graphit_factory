@@ -53,6 +53,14 @@ async function saved(get, msg) {
   assert.fail("لم يُحفظ: " + msg);
 }
 const still = (p) => p.waitForTimeout(350);
+/** قسم على الهاتف: من الشريط السفلي، أو من «المزيد» لبقية الأقسام. */
+async function mnav(p, name) {
+  const short = { "لوحة التحكم": "الرئيسية", "المصاريف والواردات": "المالية" }[name] || name;
+  const direct = p.locator(".mobile-bottom-nav button", { hasText: short });
+  if (await direct.count()) return direct.first().click();
+  await p.locator(".mobile-bottom-nav button", { hasText: "المزيد" }).click();
+  await p.locator(".mobile-more-menu .mm-section", { hasText: name }).click();
+}
 async function openProject(p, place = "جنزور") { await tab(p, "المشاريع"); await p.locator("main button", { hasText: place }).first().click(); await p.getByRole("tab", { name: "المكاييل" }).waitFor(); }
 
 const TESTS = {
@@ -62,7 +70,7 @@ const TESTS = {
     for (const n of names) { await tab(p, n); await p.locator("main h1").first().waitFor(); }
     const m = await open(new Cloud(seed()), { width: 390, height: 844 });
     for (const n of names) {
-      await m.locator(".mobile-bottom-nav button", { hasText: n }).click();
+      await mnav(m, n);
       await m.locator("main h1").first().waitFor();
       assert.ok((await m.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0, n + " أعرض من شاشة الهاتف");
     }
@@ -267,7 +275,7 @@ const TESTS = {
     const first = await dark(); await btn(p, "الوضع").first().click(); assert.notEqual(await dark(), first);
     const m = await open(new Cloud(seed()), { width: 390, height: 844 });
     await m.locator(".mobile-bottom-nav button", { hasText: "المزيد" }).click();
-    assert.equal(await m.locator(".mobile-more-menu button").count(), 6);
+    assert.equal(await m.locator(".mobile-more-menu .mm-tool").count(), 6);
     const [d] = await Promise.all([m.waitForEvent("download"), m.locator(".mobile-more-menu button", { hasText: "نسخة احتياطية" }).click()]);
     assert.equal(JSON.parse(fs.readFileSync(await d.path(), "utf8")).collections.projects.length, 1);
     assert.equal(await m.locator(".mobile-more-menu").count(), 0, "تُغلق بعد الاختيار");
@@ -364,6 +372,19 @@ const TESTS = {
     const missing = await p.evaluate(async () => { const c = await caches.open("factory-shell-v1"), out = []; for (const s of document.querySelectorAll("script[src], link[rel=stylesheet]")) if (!(await c.match(s.src || s.href))) out.push(s.src || s.href); return out; });
     assert.deepEqual(missing.filter((x) => !x.includes("supabase")), [], "كل ملفات الموقع محفوظة");
     await btn(p, "تثبيت التطبيق").first().click(); await p.getByText("آيفون أو آيباد").waitFor();
+    return [p];
+  },
+  "سجل تالف يعطّل نافذته فقط ويبقى الموقع يعمل": async () => {
+    const data = seed();
+    data.projects[0].measurements = [{ id: "bad", date: "2026-12-02", workerName: "حسن", totalAmount: 5, entries: "تالف" }];
+    const p = await open(new Cloud(data));
+    await tab(p, "المشاريع");
+    await p.locator("main button", { hasText: "جنزور" }).first().click();
+    await p.getByRole("alert").filter({ hasText: "تعذر عرض هذه النافذة" }).waitFor();
+    await btn(p, "إغلاق").click();
+    await tab(p, "الفواتير");
+    await p.locator("main h1", { hasText: "الفواتير" }).waitFor();
+    p.problems = p.problems.filter((x) => !/entries|map|ErrorBoundary|above error|React will try/i.test(x));
     return [p];
   },
   "نسخة احتياطية ثم استعادتها في موقع فارغ": async () => {

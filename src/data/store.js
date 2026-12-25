@@ -38,8 +38,6 @@
         ownWrites = useRef(new Map()),
         /* اكتمل تحميل هذه الشركة مرة: فشل المزامنة بعدها يظهر تنبيهًا، ولا يغلق ما هو مفتوح */
         loadedOrg = useRef(null),
-        [viewer, setViewer] = useState(false),
-        viewerRef = useRef(false),
         rememberOwnWrite = (collection, record) => {
           try {
             const writes = ownWrites.current,
@@ -153,6 +151,18 @@
             stopped = true;
           };
         }
+        /* أحداث المزامنة المتتالية (حفظ فيه عدة سجلات من جهاز آخر) تُطبَّق في رسم واحد بدل رسم لكل سجل */
+        const pending = [];
+        let flushTimer = 0;
+        const queueCommit = (change) => {
+          pending.push(change);
+          if (flushTimer) return;
+          flushTimer = setTimeout(() => {
+            flushTimer = 0;
+            const changes = pending.splice(0);
+            if (!stopped && changes.length) commit((cur) => changes.reduce((acc, apply) => apply(acc), cur));
+          }, 50);
+        };
         const onCloudEvent = (ev) => {
           if (stopped) return;
           if (loading) {
@@ -162,7 +172,7 @@
           const eventType = ev && ev.eventType,
             oldRow = (ev && ev.old) || {},
             newRow = (ev && ev.new) || {};
-          const drop = (col, id) => commit((cur) => ({ ...cur, [col]: (cur[col] || []).filter((item) => item.id !== id) }));
+          const drop = (col, id) => queueCommit((cur) => ({ ...cur, [col]: (cur[col] || []).filter((item) => item.id !== id) }));
           if (eventType === "DELETE") {
             if (!oldRow.collection || oldRow.id == null || !SYNCED_COLLECTIONS.includes(oldRow.collection)) return loadCloud();
             if (oldRow.organization_id && oldRow.organization_id !== organizationId) return;
@@ -182,7 +192,7 @@
             mine = ownWrites.current.get(newRow.collection + "\0" + newRow.id),
             recordSignature = signature(rec);
           if (mine && mine.some((item) => item.s === recordSignature)) return;
-          commit((cur) => {
+          queueCommit((cur) => {
             const list = cur[newRow.collection] || [];
             return {
               ...cur,
@@ -219,29 +229,12 @@
         loadCloud();
         return () => {
           stopped = true;
+          clearTimeout(flushTimer);
           document.removeEventListener("visibilitychange", onVisibility);
           window.removeEventListener("online", loadCloud);
           supabase.removeChannel(channel);
         };
       }, [organizationId, reloadCount]);
-      /* دور المستخدم: «viewer» للمشاهدة فقط. المنع الحقيقي في قاعدة البيانات، وهنا للتوضيح فقط. */
-      useEffect(() => {
-        if (!supabase || !organizationId) return undefined;
-        let alive = true;
-        (async () => {
-          try {
-            const { data } = await supabase.from("organization_members").select("role").eq("organization_id", organizationId);
-            const isViewer = !!(data && data[0] && data[0].role === "viewer");
-            if (alive && isViewer) {
-              viewerRef.current = true;
-              setViewer(true);
-            }
-          } catch {}
-        })();
-        return () => {
-          alive = false;
-        };
-      }, [organizationId]);
       const applyLocally = (current, operations) =>
           operations.reduce((sum, { collection, record }) => {
             const list = sum[collection] || [];
@@ -335,19 +328,15 @@
         },
         /* خيارات: undo = نص إشعار التراجع، أو false لمنعه. retry:false = المستدعي يُبقي النموذج مفتوحًا عند الفشل.
        silent = المستدعي يعرض رسالة الفشل بنفسه. throwOnError + skipCheck = الاستيراد. */
-        save = async (operations, isViewer = {}) => {
-          if (viewerRef.current) {
-            toast("حسابك للمشاهدة فقط، ولا يمكنه التعديل.");
-            return false;
-          }
+        save = async (operations, options = {}) => {
           SAVE.begin();
-          const result = await write(operations, isViewer);
+          const result = await write(operations, options);
           SAVE.end(result.ok);
           if (result.ok) {
             const dels = result.snap.filter((item) => !item.after),
               label =
-                isViewer.undo != null
-                  ? isViewer.undo
+                options.undo != null
+                  ? options.undo
                   : dels.length
                     ? "تم حذف " + (FD.changes.SECTIONS[dels[0].collection] || { one: "السجل" }).one
                     : false;
@@ -356,11 +345,11 @@
             }
             return true;
           }
-          if (isViewer.throwOnError) throw new Error(result.error || "السجل لم يعد موجودًا");
+          if (options.throwOnError) throw new Error(result.error || "السجل لم يعد موجودًا");
           /* السبب إن كان مفهومًا، مثل منع قاعدة البيانات */
           if (result.gone) toast("لم يُحفظ التعديل: هذا السجل حُذف من جهاز آخر.");
-          else if (isViewer.retry !== false) SAVE.fail({ ops: operations, opts: isViewer, error: result.error });
-          else if (!isViewer.silent) {
+          else if (options.retry !== false) SAVE.fail({ ops: operations, opts: options, error: result.error });
+          else if (!options.silent) {
             toast(
               /[\u0600-\u06FF]/.test(result.error || "")
                 ? "لم يُحفظ: " + result.error + "."
@@ -384,7 +373,6 @@
         reload = () => setReloadCount((count) => count + 1);
       return {
         ready,
-        viewer,
         retryFailed,
         /* سجل التغييرات: قراءة فقط من جدول record_changes، الأحدث أولًا */
         /* كل من له حركة في السجل. PostgREST لا يدعم distinct، فنقفز من بريد إلى الذي يليه: طلب واحد لكل مستخدم */

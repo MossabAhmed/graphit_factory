@@ -9,7 +9,7 @@ assert.ok(!/setTimeout/.test(app + stock), "لا مؤقت يحفظ أثناء ا
 assert.ok(app.includes("h(formKit.DraftBar") && read("src/ui/contact-card.js").includes("h(DraftBar"), "شريط حفظ للمشروع وآخر للعميل والمورد");
 for (const k of ["location", "phone", "notes"]) assert.ok(app.includes("editDraft({ " + k + ": "), "مسودة: " + k);
 assert.ok(!stock.includes("onBlur"), "كمية المخزون لا تُحفظ عند الخروج من الحقل");
-assert.ok(/SAVE\.hasDraft\(\) \? setAsking\(true\) : onClose\(\)/.test(modal), "كل طرق إغلاق النافذة تسأل عن غير المحفوظ");
+assert.ok(/SAVE\.hasDraft\(\) \? setAsking\(true\) : (onClose|finishClose)\(\)/.test(modal), "كل طرق إغلاق النافذة تسأل عن غير المحفوظ");
 
 // الأرقام العربية والفواصل من لوحة المفاتيح
 const ctx = { FactoryDomain: { money: require("../src/domain/money.js") } };

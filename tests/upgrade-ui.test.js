@@ -29,7 +29,7 @@ const html = read("index.html"), app = read("src/data/cloud.js"), toml = read("n
 assert.ok(!/(src|href)="https?:/.test(html) && !read("src/reports/print-base.js").includes("googleapis"));
 const host = app.match(/https:\/\/([a-z]+\.supabase\.co)/)[1];
 assert.ok(toml.includes("https://" + host) && toml.includes("wss://" + host), "CSP يسمح بقاعدة البيانات نفسها");
-["/plan.md", "/supabase-migration-2026-12.sql", "/supabase-migration-2026-12-changes.sql", "/supabase-migration-2026-12-links.sql"].forEach((f) => assert.ok(toml.includes(`from = "${f}"`), f));
+["/plan.md", "/supabase-all.sql"].forEach((f) => assert.ok(toml.includes(`from = "${f}"`), f));
 
 // التأكيد لا يغطي زر الإغلاق: لا إشعار عائم لحركة العامل، وإشعار النجاح لا يمنع اللمس
 const css = read("styles.css");

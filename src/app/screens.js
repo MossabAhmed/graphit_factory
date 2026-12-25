@@ -34,6 +34,9 @@
     LoginPage,
     PrimaryButton,
     feedback,
+    AppSkeleton,
+    ConnectionBadge,
+    ProgressStrip,
     cloudConfigured,
     cloudReady,
     useAuth,
@@ -67,12 +70,11 @@
       if (cloudConfigured && !cloudReady) return h(LibraryMissing);
       /* لم يُضبط مشروع Supabase: تخزين محلي في هذا المتصفح */
       if (!cloudReady) return h(CompanyApp);
-      if (auth.loading) return h(Notice, { color: "var(--text-muted)" }, "جارٍ التحقق من الحساب...");
+      if (auth.loading) return h(AppSkeleton, { label: "جارٍ التحقق من الحساب" });
       if (!auth.session) return h(LoginPage, { auth });
       if (!auth.organization) return h(OrganizationError, { auth });
       return h(CompanyApp, {
         organizationId: auth.organization.organization_id || auth.organization.id,
-        organizationCode: auth.organization.invite_code,
         email: auth.session.user.email,
         onSignOut: auth.signOut,
       });
@@ -94,7 +96,7 @@
 
     function Root() {
       const auth = useAuth();
-      return h(React.Fragment, null, h(feedback.Toasts), screenOf(auth));
+      return h(React.Fragment, null, h(feedback.Toasts), h(ConnectionBadge), h(ProgressStrip), screenOf(auth));
     }
 
     return { Root };
