@@ -3,7 +3,8 @@
   "use strict";
   window.FactoryParts = window.FactoryParts || {};
   window.FactoryParts.shared = ({ React, FD, Icon }) => {
-    const { useState, useEffect, useRef } = React;
+    const { useState, useEffect, useRef } = React,
+      useLayoutEffect = React.useLayoutEffect || React.useEffect;
     const h = React.createElement;
     const { statusKey } = FD.lists;
     const { formatNumber } = FD.text;
@@ -403,7 +404,28 @@
      * tabs: [{ key, label, icon, count }]. العدد صفر لا يظهر. الأسهم تنقل بين التبويبات.
      */
     function Tabs({ tabs, value, onChange, label }) {
-      const list = useRef(null);
+      const list = useRef(null),
+        index = tabs.findIndex((item) => item.key === value),
+        last = useRef(index);
+      /* قبل الرسم: جهة دخول المحتوى الجديد، وفي النوافذ الطويلة يبدأ التبويب من أوله لا من موضع تمرير السابق */
+      useLayoutEffect(() => {
+        const el = list.current,
+          from = last.current;
+        last.current = index;
+        if (!el || from === index || !el.closest) return;
+        const bar = el.closest(".fk-steps") || el,
+          host = bar.parentElement,
+          body = el.closest(".modal-body"),
+          content = bar.nextElementSibling;
+        if (host) {
+          host.style.setProperty("--tab-dx", index > from ? "-14px" : "14px");
+          host.style.setProperty("--tab-o", "0");
+        }
+        if (body && content) {
+          const hidden = bar.getBoundingClientRect().bottom + (parseFloat(getComputedStyle(bar).marginBottom) || 0) - content.getBoundingClientRect().top;
+          if (hidden > 1) body.scrollTop -= hidden;
+        }
+      }, [index]);
       const onKey = (ev) => {
         const step = ev.key === "ArrowLeft" ? 1 : ev.key === "ArrowRight" ? -1 : 0;
         if (!step) return;
@@ -414,7 +436,7 @@
       };
       return h(
         "div",
-        { className: "tabs", role: "tablist", "aria-label": label, "data-n": tabs.length, ref: list, onKeyDown: onKey },
+        { className: "tabs", role: "tablist", "aria-label": label, "data-n": tabs.length, style: { "--n": tabs.length, "--i": Math.max(0, index) }, ref: list, onKeyDown: onKey },
         tabs.map((item) =>
           h(
             "button",
@@ -431,6 +453,8 @@
             item.count > 0 && h("span", { className: "tabs-count" }, item.count),
           ),
         ),
+        /* خلفية التبويب المفتوح: تنزلق إليه. آخر عنصر حتى يبقى ترتيب children للأزرار */
+        index >= 0 && h("span", { className: "tabs-pill", "aria-hidden": "true" }),
       );
     }
 
@@ -475,7 +499,27 @@
       return h("select", { ...rest, className: "fk-in w-full border px-3 py-2 text-sm " + (className || "") }, children);
     }
 
-    function PrimaryButton({ children, onClick, type = "button", full, disabled, enter, done, fab }) {
+    /**
+     * زر الإضافة الرئيسي للقسم: على الهاتف يطفو فوق الشريط السفلي فيبقى في متناول الإبهام.
+     * يُرسم هناك في body مباشرة: داخل القسم كان ينتظر حركة ظهور الصفحة، ويثبت بالنسبة إلى شريط البحث الضبابي لا إلى الشاشة.
+     */
+    const FAB_QUERY = "(max-width: 479px)";
+    function FabButton(props) {
+      const [phone, setPhone] = useState(() => !!(window.matchMedia && window.matchMedia(FAB_QUERY).matches));
+      useEffect(() => {
+        const media = window.matchMedia && window.matchMedia(FAB_QUERY);
+        if (!media || !media.addEventListener) return undefined;
+        const update = () => setPhone(media.matches);
+        update();
+        media.addEventListener("change", update);
+        return () => media.removeEventListener("change", update);
+      }, []);
+      const button = h(PrimaryButton, { ...props, floating: true });
+      return phone && typeof ReactDOM !== "undefined" && ReactDOM.createPortal ? ReactDOM.createPortal(button, document.body) : button;
+    }
+
+    function PrimaryButton({ children, onClick, type = "button", full, disabled, enter, done, fab, floating }) {
+      if (fab) return h(FabButton, { onClick, type, full, disabled, enter, done }, children);
       return h(
         "button",
         {
@@ -487,8 +531,7 @@
             "app-btn inline-flex items-center justify-center gap-1.5 rounded-lg px-4 py-2 text-sm font-medium text-white transition active:scale-[0.98] disabled:opacity-40 " +
             (full ? "w-full" : "") +
             (done ? " is-done" : "") +
-            /* زر الإضافة الرئيسي للقسم: على الهاتف يطفو فوق الشريط السفلي فيبقى في متناول الإبهام */
-            (fab ? " fab-action" : ""),
+            (floating ? " fab-action" : ""),
           style: { background: "var(--accent)" },
         },
         children,

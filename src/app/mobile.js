@@ -11,19 +11,23 @@
     const SHORT = { dashboard: "الرئيسية", finance: "المالية", accounts: "الحسابات", reports: "التقارير", personal: "سجلي", changes: "السجل" };
     const shortLabel = (page) => SHORT[page.key] || page.label;
 
-    /** الترويسة تثبت أعلى الشاشة وتصغر بعد أول تمرير: يبقى الشعار والبحث، ويختفي الوصف والبريد. */
-    function useScrolled(limit = 40) {
+    /**
+     * هل نزل المستخدم في الصفحة؟ حدّان لا حد واحد: تصغر بعد 32px ولا تعود إلا قرب الأعلى،
+     * فلا تتردد الترويسة بين الحالتين عند التوقف حول الحد.
+     */
+    function useScrolled(down = 32, up = 12) {
       const [scrolled, setScrolled] = useState(false);
       useEffect(() => {
         let frame = 0;
-        const onScroll = () => {
-          if (frame) return;
-          frame = requestAnimationFrame(() => {
-            frame = 0;
-            setScrolled(window.scrollY > limit);
-          });
+        const read = () => {
+          frame = 0;
+          const y = window.scrollY;
+          setScrolled((current) => (current ? y > up : y > down));
         };
-        onScroll();
+        const onScroll = () => {
+          if (!frame) frame = requestAnimationFrame(read);
+        };
+        read();
         window.addEventListener("scroll", onScroll, { passive: true });
         return () => {
           window.removeEventListener("scroll", onScroll);
@@ -33,44 +37,44 @@
       return scrolled;
     }
 
+    /* الإطار الخارجي يحجز ارتفاعًا ثابتًا في الصفحة، والشريط داخله وحده يصغر: لا يتغير طول الصفحة فلا يقفز التمرير. */
     function MobileHeader({ brand, email, theme, onTheme, onSearch, status }) {
-      const compact = useScrolled(),
-        ref = React.useRef(null);
-      /* ارتفاع الترويسة الفعلي: شريط البحث والتصفية يثبت تحتها مباشرة بلا فراغ يظهر منه ما خلفه */
-      useEffect(() => {
-        const el = ref.current;
-        if (!el || typeof ResizeObserver === "undefined") return undefined;
-        const ro = new ResizeObserver(() => document.documentElement.style.setProperty("--mh-h", el.offsetHeight + "px"));
-        ro.observe(el);
-        return () => ro.disconnect();
-      }, []);
+      const compact = useScrolled();
       return h(
         "div",
-        { ref, className: "mobile-header-card sm:hidden" + (compact ? " is-compact" : "") },
-        h(BrandLogo, { logo: brand.logo }),
+        { className: "mobile-header-card sm:hidden" + (brand.desc ? " has-desc" : "") + (compact ? " is-compact" : "") },
         h(
           "div",
-          { className: "min-w-0 flex-1" },
-          h("div", { className: "mh-name" }, brand.name),
-          brand.desc && h("div", { className: "mh-desc" }, brand.desc),
-          h("div", { className: "mh-mail" }, email || "حساب الشركة"),
-        ),
-        /* حالة الحفظ: «جارٍ الحفظ…» ثم «✓ حُفظ» ثم تختفي */
-        status,
-        h(
-          "button",
-          { type: "button", onClick: onSearch, className: "mh-btn header-search", "aria-label": "بحث سريع" },
-          h(Icon, { name: "search", size: 17 }),
-        ),
-        h(
-          "button",
-          {
-            type: "button",
-            onClick: onTheme,
-            className: "mh-btn header-theme",
-            "aria-label": theme === "dark" ? "تفعيل الوضع الفاتح" : "تفعيل الوضع الليلي",
-          },
-          h(Icon, { name: theme === "dark" ? "sun" : "moon", size: 17 }),
+          { className: "mh-bar" },
+          h(BrandLogo, { logo: brand.logo }),
+          h(
+            "div",
+            { className: "min-w-0 flex-1" },
+            h("div", { className: "mh-name" }, brand.name),
+            h(
+              "div",
+              { className: "mh-meta" },
+              brand.desc && h("div", { className: "mh-desc" }, brand.desc),
+              h("div", { className: "mh-mail" }, email || "حساب الشركة"),
+            ),
+          ),
+          /* حالة الحفظ: «جارٍ الحفظ…» ثم «✓ حُفظ» ثم تختفي */
+          status,
+          h(
+            "button",
+            { type: "button", onClick: onSearch, className: "mh-btn header-search", "aria-label": "بحث سريع" },
+            h(Icon, { name: "search", size: 17 }),
+          ),
+          h(
+            "button",
+            {
+              type: "button",
+              onClick: onTheme,
+              className: "mh-btn header-theme",
+              "aria-label": theme === "dark" ? "تفعيل الوضع الفاتح" : "تفعيل الوضع الليلي",
+            },
+            h(Icon, { name: theme === "dark" ? "sun" : "moon", size: 17 }),
+          ),
         ),
       );
     }

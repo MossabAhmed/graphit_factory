@@ -1726,16 +1726,30 @@ select.fk-in { appearance: none; -webkit-appearance: none; height: 44px; padding
 .fk-qty .fk-btn { min-height: 36px; padding: 5px 12px; font-size: 12.5px; }
 
 /* التبويبات (Tabs في src/ui/shared.js): شكل واحد في النوافذ والأقسام. المفتوح: خلفية وحد وخط أثقل ولون معًا. */
-.tabs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 5px; padding: 5px; border-radius: 16px; background: color-mix(in srgb, var(--sidebar-bg) 10%, var(--divider)); }
-:root[data-theme="dark"] .tabs { background: #2b2823; }
-.tabs > button { position: relative; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 8px 12px; border-radius: 12px; border: 1px solid transparent; font-size: 14px; font-weight: 600; line-height: 1.35; color: var(--text-body); cursor: pointer; transition: background 130ms ease, color 130ms ease; }
-.tabs > button:hover:not([aria-selected="true"]) { background: color-mix(in srgb, var(--card-bg) 60%, transparent); }
-.tabs > button[aria-selected="true"] { color: var(--accent); font-weight: 800; background: var(--card-bg); border-color: color-mix(in srgb, var(--accent) 45%, var(--card-border)); box-shadow: 0 2px 8px rgba(8, 16, 22, .1); }
-.tabs > button[aria-selected="true"]::after { content: ""; position: absolute; inset-inline: 22%; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--accent); }
+/* المفتوح تحدده .tabs-pill المنزلقة. الأعمدة متساوية، فموضعها يُحسب من رقم التبويب (--i) وعددها (--n) بلا قياس */
+.tabs { --pad: 5px; --gap: 5px; --trough: color-mix(in srgb, var(--sidebar-bg) 7%, var(--divider)); position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--gap); padding: var(--pad); border-radius: 16px; background: var(--trough); }
+:root[data-theme="dark"] .tabs { --trough: #24211c; box-shadow: inset 0 0 0 1px var(--card-border); }
+.tabs > button { position: relative; z-index: 1; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 8px 12px; border-radius: 12px; font-size: 14px; font-weight: 700; line-height: 1.35; color: var(--text-body); cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; transition: background 140ms ease, color 180ms ease, transform 140ms ease; }
+.tabs > button[aria-selected="true"] { color: var(--accent); }
+.tabs > button:active { transform: scale(.95); }
+@media (hover: hover) { .tabs > button:hover:not([aria-selected="true"]) { color: var(--text-strong); background: color-mix(in srgb, var(--card-bg) 55%, transparent); } }
+.tabs-pill { position: absolute; top: var(--pad); bottom: var(--pad); inset-inline-start: var(--pad); width: calc((100% - 2 * var(--pad) - (var(--n) - 1) * var(--gap)) / var(--n)); border-radius: 12px; background: var(--card-bg); box-shadow: 0 1px 2px rgba(8, 16, 22, .1), 0 4px 12px rgba(8, 16, 22, .09); transform: translateX(calc(var(--i) * -1 * (100% + var(--gap)))); transition: transform 280ms cubic-bezier(.3, .9, .3, 1); pointer-events: none; }
+.tabs-pill::after { content: ""; position: absolute; inset-inline: 0; margin-inline: auto; width: min(44px, 46%); bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--accent); }
+:root[data-theme="dark"] .tabs-pill { background: #3a342b; }
 .tabs > button:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 50%, transparent); outline-offset: 1px; }
+/* محتوى التبويب يدخل من جهة التبويب المختار. Tabs يضبط --tab-dx و--tab-o عند التبديل فقط، فلا حركة عند فتح النافذة */
+@keyframes tab-switch { from { opacity: var(--tab-o, 1); transform: translateX(var(--tab-dx, 0)); } to { opacity: 1; transform: none; } }
+.tabs ~ *, .fk-step { animation: tab-switch 220ms cubic-bezier(.2, .8, .3, 1) backwards; }
+.tab-view { --tab-o: 0; }
+.modal-body { overflow-x: hidden; }
+.dash-tab, .seg-btn, .chip { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.dash-tab:active, .seg-btn:active, .chip:active { transform: scale(.95); }
+.seg-btn { transition: background 180ms ease, color 180ms ease, transform 140ms ease; }
+@media (prefers-reduced-motion: reduce) { .tabs > button, .tabs-pill { transition: none; } .tabs ~ *, .fk-step { animation: none; } }
 .tabs svg { flex: none; }
 .tabs-count { flex: none; min-width: 22px; padding: 0 7px; border-radius: 99px; font-size: 12px; font-weight: 800; line-height: 20px; text-align: center; color: var(--text-body); background: color-mix(in srgb, var(--text-muted) 20%, transparent); }
 .tabs > button[aria-selected="true"] .tabs-count { color: #fff; background: var(--accent); }
+.tabs-count { transition: background 180ms ease, color 180ms ease; }
 :root[data-theme="dark"] .tabs > button[aria-selected="true"] .tabs-count { color: #1b120b; }
 /* داخل النافذة تبقى التبويبات ظاهرة أثناء التمرير */
 .modal-body > .tabs { position: sticky; top: -18px; z-index: 5; margin: 14px 0 16px; box-shadow: 0 0 0 6px var(--bg); }
@@ -1854,7 +1868,7 @@ button.cc-row:hover { background: var(--divider); }
   .modal-body > .tabs { top: -16px; }
   .fk-steps { padding: 10px 12px; }
   /* على الهاتف كل التبويبات ظاهرة معًا: الأيقونة فوق الاسم */
-  .tabs { gap: 3px; padding: 4px; }
+  .tabs { --gap: 3px; --pad: 4px; }
   .tabs > button { flex-direction: column; gap: 2px; min-height: 58px; padding: 6px 2px; font-size: 12px; }
   .tabs-count { position: absolute; top: 3px; inset-inline-end: 3px; min-width: 18px; padding: 0 5px; font-size: 10.5px; line-height: 16px; }
   .fk-next { flex: 0 1 auto; padding-inline: 12px; }
@@ -2172,17 +2186,22 @@ button.is-done, button.is-done:disabled { background: var(--st-complete) !import
 .mm-signout.is-confirm { color: #fff; background: var(--danger); border-color: var(--danger); }
 .mm-signout.is-confirm small { color: rgba(255, 255, 255, 0.8); }
 
-/* الترويسة: ثابتة أعلى الشاشة، وتصغر بعد أول تمرير */
-.mobile-header-card { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 10px; margin: -16px -16px 16px; padding: calc(10px + env(safe-area-inset-top)) 16px 10px; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid transparent; transition: padding 180ms ease, border-color 180ms ease, box-shadow 180ms ease; }
-.mobile-header-card.is-compact { padding-block: calc(6px + env(safe-area-inset-top)) 6px; border-bottom-color: var(--card-border); box-shadow: 0 6px 18px rgba(8, 16, 22, 0.08); }
-.mh-name { font-family: 'El Messiri', sans-serif; font-size: 14px; font-weight: 700; color: var(--text-strong); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.mh-desc, .mh-mail { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; max-height: 20px; transition: max-height 180ms ease, opacity 150ms ease; }
-.mh-desc { font-size: 12px; color: var(--text-body); }
-.mh-mail { font-size: 10.5px; color: var(--text-muted); }
-.mobile-header-card.is-compact .mh-desc, .mobile-header-card.is-compact .mh-mail { max-height: 0; opacity: 0; }
+/* الترويسة: ثابتة أعلى الشاشة، وتصغر بعد أول تمرير.
+   .mobile-header-card يحجز ارتفاعًا ثابتًا في الصفحة، و.mh-bar وحده يصغر داخله. لا تجعل ارتفاع الإطار يتغير مع التمرير:
+   كان ذلك يغيّر طول الصفحة فيرجع التمرير إلى ما قبل الحد، فتفتح الترويسة وتغلق مرات متتالية. */
+.mobile-header-card { --mh-full: 62px; --mh-meta: 17px; position: sticky; top: 0; z-index: 30; height: calc(var(--mh-full) + env(safe-area-inset-top)); margin: -16px -16px 16px; pointer-events: none; }
+.mobile-header-card.has-desc { --mh-full: 78px; --mh-meta: 36px; }
+.mh-bar { position: absolute; inset-inline: 0; top: 0; height: 100%; display: flex; align-items: center; gap: 10px; padding: env(safe-area-inset-top) 16px 0; pointer-events: auto; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: inset 0 -1px 0 transparent; transition: height 220ms cubic-bezier(.2, .8, .3, 1), box-shadow 220ms ease; }
+.is-compact > .mh-bar { height: calc(54px + env(safe-area-inset-top)); box-shadow: inset 0 -1px 0 var(--card-border), 0 6px 18px rgba(8, 16, 22, .08); }
+.mh-name { font-family: 'El Messiri', sans-serif; font-size: 14px; line-height: 24px; font-weight: 700; color: var(--text-strong); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mh-meta { height: var(--mh-meta); overflow: hidden; transition: height 220ms cubic-bezier(.2, .8, .3, 1), opacity 140ms ease; }
+.is-compact .mh-meta { height: 0; opacity: 0; }
+.mh-desc, .mh-mail { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.mh-desc { font-size: 12px; line-height: 19px; color: var(--text-body); }
+.mh-mail { font-size: 10.5px; line-height: 17px; color: var(--text-muted); }
+@media (prefers-reduced-motion: reduce) { .mh-bar, .mh-meta { transition: none; } }
 .mh-btn { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; border: 1px solid var(--card-border); background: var(--card-bg); color: var(--text-body); }
 .mh-btn.header-search { color: var(--accent); }
-.mobile-header-card .brand-logo, .mobile-header-card img { transition: width 180ms ease, height 180ms ease; }
 
 @media (max-width: 479px) {
   /* زر الإضافة الرئيسي يطفو فوق الشريط السفلي */
@@ -2345,7 +2364,7 @@ main h1 { font-family: 'El Messiri', sans-serif; font-size: 22px; line-height: 1
 }
 /* شريط البحث والتصفية يثبت تحت ترويسة الهاتف عند التمرير */
 @media (max-width: 479px) {
-  .list-toolbar { position: sticky; top: var(--mh-h, calc(55px + env(safe-area-inset-top))); z-index: 20; margin-inline: -16px; padding: 8px 16px; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+  .list-toolbar { position: sticky; top: calc(54px + env(safe-area-inset-top)); z-index: 20; margin-inline: -16px; padding: 8px 16px; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
 }
 /* تمييز نص البحث */
 mark.hl { background: color-mix(in srgb, var(--accent) 24%, transparent); color: inherit; border-radius: 3px; padding: 0 1px; }

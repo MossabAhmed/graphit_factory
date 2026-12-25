@@ -123,18 +123,23 @@
         sec === "list" &&
           h(
             "div",
-            { className: "list-toolbar relative" },
+            { className: "list-toolbar" },
+            /* الأيقونة تُقاس من الحقل نفسه، لا من الشريط الذي يمتد إلى حافة الشاشة */
             h(
-              "span",
-              { className: "absolute right-3 top-1/2 -translate-y-1/2", style: { color: "var(--text-muted)" } },
-              h(Icon, { name: "search", size: 15 }),
+              "div",
+              { className: "relative" },
+              h(
+                "span",
+                { className: "absolute right-3 top-1/2 -translate-y-1/2", style: { color: "var(--text-muted)" } },
+                h(Icon, { name: "search", size: 15 }),
+              ),
+              h(TextInput, {
+                value: query,
+                onChange: (ev) => setQuery(ev.target.value),
+                placeholder: "بحث باسم العامل...",
+                className: "pr-9",
+              }),
             ),
-            h(TextInput, {
-              value: query,
-              onChange: (ev) => setQuery(ev.target.value),
-              placeholder: "بحث باسم العامل...",
-              className: "pr-9",
-            }),
           ),
         sec === "list" &&
           (list.length === 0
