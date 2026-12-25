@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   window.FactoryPages = window.FactoryPages || {};
-  window.FactoryPages.projects = ({ React, FD, EmptyState, Icon, Pager, PrimaryButton, SettleMark, StatusPill, usePaged }) => {
+  window.FactoryPages.projects = ({ React, FD, EmptyState, Icon, Pager, PrimaryButton, SettleMark, StatusPill, usePaged, Highlight, FilterChips }) => {
     const { useState, useMemo } = React,
       useDeferredValue = React.useDeferredValue || ((value) => value);
     const h = React.createElement;
@@ -48,6 +48,11 @@
             (left, right) =>
               (right.dateCreated || "").localeCompare(left.dateCreated || "") || String(right.id).localeCompare(String(left.id)),
           ), [projects, keys, needle, filter, income]),
+        /* عدد المشاريع في كل فلتر، بعد البحث المكتوب */
+        counts = useMemo(() => {
+          const matched = needle ? projects.filter((project) => (keys.get(project.id) || []).some((item) => item.includes(needle))) : projects;
+          return Object.fromEntries(PROJECT_FILTERS.map((item) => [item, matched.filter((project) => FD.projects.matchesProjectFilter(project, item, income)).length]));
+        }, [projects, keys, needle, income]),
         pager = usePaged(visible, 12, deferredQuery + "|" + filter);
       return h(
         "div",
@@ -69,7 +74,7 @@
         ),
         h(
           "div",
-          { className: "flex items-center gap-3 flex-wrap" },
+          { className: "list-toolbar flex items-center gap-3 flex-wrap" },
           h(
             "div",
             { className: "relative flex-1 min-w-[180px]" },
@@ -85,28 +90,22 @@
               className: "fk-in pr-9 text-sm",
             }),
           ),
-          h(
-            "div",
-            { className: "flex gap-1.5 flex-wrap" },
-            PROJECT_FILTERS.map((item) =>
-              h(
-                "button",
-                {
-                  key: item,
-                  onClick: () => setFilter(item),
-                  className: "text-xs px-3 py-2 rounded-lg border transition",
-                  style:
-                    filter === item
-                      ? { background: "var(--accent)", borderColor: "var(--accent)", color: "white" }
-                      : { background: "var(--card-bg)", borderColor: "var(--card-border)", color: "var(--text-body)" },
-                },
-                item,
-              ),
-            ),
-          ),
+          h(FilterChips, {
+            label: "تصفية المشاريع",
+            value: filter,
+            onChange: setFilter,
+            options: PROJECT_FILTERS.map((item) => ({ key: item, count: counts[item] })),
+          }),
         ),
         visible.length === 0
-          ? h(EmptyState, { icon: "factory", title: "لا توجد مشاريع مطابقة", sub: "أضف مشروعًا جديدًا للبدء" })
+          ? h(EmptyState, {
+              icon: "factory",
+              title: projects.length ? "لا توجد مشاريع مطابقة" : "لا توجد مشاريع بعد",
+              sub: projects.length ? "جرّب كلمة أخرى أو فلترًا آخر" : "أضف أول مشروع لتبدأ",
+              action: projects.length
+                ? (query || filter !== "الكل") && { label: "مسح البحث والفلتر", run: () => (setQuery(""), setFilter("الكل")) }
+                : { label: "مشروع جديد", icon: "plus", run: onNew },
+            })
           : h(
               React.Fragment,
               null,
@@ -135,13 +134,13 @@
                       h(
                         "div",
                         null,
-                        h("div", { className: "font-semibold", style: { color: "var(--text-strong)" } }, item.customerName),
+                        h("div", { className: "font-semibold", style: { color: "var(--text-strong)" } }, h(Highlight, { text: item.customerName, needle })),
                         h(
                           "div",
                           { className: "text-xs flex items-center gap-1 mt-1", style: { color: "var(--text-muted)" } },
                           h(Icon, { name: "mappin", size: 11 }),
                           " ",
-                          item.location || "بدون موقع",
+                          item.location ? h(Highlight, { text: item.location, needle }) : "بدون موقع",
                         ),
                       ),
                       h(

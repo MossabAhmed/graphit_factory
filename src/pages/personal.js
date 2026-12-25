@@ -40,7 +40,7 @@
           h(StatCard, { icon: "wallet", label: "المتبقي بيدي", value: formatNumber(receivedTotal - spentTotal), accent: "var(--warning)" }),
         ),
         sorted.length === 0
-          ? h(EmptyState, { icon: "wallet", title: "لا توجد حركات مسجّلة بعد" })
+          ? h(EmptyState, { icon: "wallet", title: "لا توجد حركات مسجّلة بعد", action: { label: "تسجيل حركة", icon: "plus", run: () => setCreating(true) } })
           : h(
               "div",
               {

@@ -10,7 +10,7 @@
     const { paidInvoicesForMonth, supplierStatement } = FD.suppliers;
 
     /* فتح نافذة الطباعة: تنتظر الخط والشعار (بحد أقصى) ثم تطبع مرة واحدة. */
-    function openPrint(html, what) {
+    function openPrintNow(html, what) {
       if (!html) return toast("تعذر تجهيز " + what + ".");
       const view = window.open("", "_blank", "width=1000,height=1000");
       if (!view) return toast("يرجى السماح بالنوافذ المنبثقة لطباعة " + what + ".");
@@ -42,6 +42,13 @@
         view.onload = ready;
       }
       window.setTimeout(print, 3000);
+    }
+
+    /* كل المطبوعات تمر من هنا: تظهر معاينة داخل الموقع أولًا (src/ui/app-extras.js)، ومنها تُفتح نافذة الطباعة */
+    function openPrint(html, what) {
+      if (!html) return toast("تعذر تجهيز " + what + ".");
+      if (window.__factoryPreview) window.dispatchEvent(new CustomEvent("factory:print-preview", { detail: { html, what } }));
+      else openPrintNow(html, what);
     }
 
     const reportTemplates = () => window.FactoryReports || {};
@@ -149,6 +156,6 @@
       );
     }
 
-    return { openPrint, reportTemplates, printProjectInvoice, printMonthlyReport, printAnnualReport };
+    return { openPrint, openPrintNow, reportTemplates, printProjectInvoice, printMonthlyReport, printAnnualReport };
   };
 })();

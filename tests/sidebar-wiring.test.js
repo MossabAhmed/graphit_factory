@@ -5,9 +5,10 @@ const css = read("styles.css"), sidebar = read("src/app/sidebar.js"), mobile = r
 
 // الأدوات الخمس قائمة واحدة تُعرض في الشريط، وقائمة النقاط الثلاث، وقائمة الهاتف
 const tools = app.slice(app.indexOf("const tools = ["), app.indexOf("const renderDashboard"));
-assert.equal((tools.match(/label:/g) || []).length, 6, "ست أدوات");
+assert.equal((tools.match(/label:/g) || []).length, 7, "ست أدوات واختصارات لوحة المفاتيح للحاسوب");
+assert.ok(tools.includes("desktopOnly: true") && mobile.includes("!tool.desktopOnly"), "الاختصارات لا تظهر في قائمة الهاتف");
 for (const label of ["الوضع الفاتح", "الوضع الليلي", "تقرير Excel (ملخص)", "نسخة احتياطية كاملة (JSON)", "استيراد نسخة JSON", "بيانات الشركة", "تثبيت التطبيق"]) assert.ok(tools.includes(label), label);
-assert.equal((sidebar.match(/tools\.map\(/g) || []).length + (mobile.match(/tools\.map\(/g) || []).length, 3);
+assert.equal((sidebar.match(/tools\.map\(/g) || []).length + (mobile.match(/tools(\.filter\(\(tool\) => !tool\.desktopOnly\))?\.map\(/g) || []).length, 3);
 assert.ok(sidebar.includes('title: email, className: "side-logout"'), "البريد تلميح للزر لا جزء من نصه");
 // نقطة التحويل: الشريط الجانبي ظاهر من 480px، والشريط السفلي لما دون ذلك فقط
 assert.match(css, /@media \(min-width: 480px\) and \(max-width: 639px\)\s*\{[^}]*\.app-sidebar \{ display: flex !important; \}/);

@@ -116,7 +116,8 @@ const TESTS = {
     await tab(p, "العمال"); await p.locator("main button", { hasText: "حسن" }).first().click();
     const w = field(p, "مبلغ الحركة");
     await w.pressSequentially("1,250"); await w.blur();
-    assert.equal(await w.inputValue(), "1250", "بعد الخروج من الحقل تظهر القيمة الفعلية");
+    assert.equal(await w.inputValue(), "1\u202f250", "بعد الخروج من الحقل تظهر القيمة الفعلية مجمّعة بمسافة رفيعة لا بفاصلة");
+    await w.focus(); assert.equal(await w.inputValue(), "1250", "عند العودة للحقل يرجع الرقم بلا فواصل");
     await w.fill("75,5"); await w.press("Enter");
     await saved(() => (cloud.get("workers", "w1").transactions[0] || {}).amount === 75.5, "حركة العامل");
     await p.keyboard.press("Escape");
@@ -152,9 +153,16 @@ const TESTS = {
     const cloud = new Cloud(seed()), p = await open(cloud);
     const invoice = async () => {
       await openProject(p);
-      const [w] = await Promise.all([p.context().waitForEvent("page"), btn(p, "طباعة فاتورة القياس").click()]);
+      /* المعاينة أولًا داخل الموقع، ثم نافذة الطباعة */
+      await btn(p, "طباعة فاتورة القياس").click();
+      const frame = p.frameLocator(".print-frame iframe");
+      await frame.locator(".company-sub").waitFor();
+      const shown = await frame.locator(".company-sub").innerText();
+      const [w] = await Promise.all([p.context().waitForEvent("page"), btn(p, "طباعة / حفظ PDF").click()]);
       await w.locator(".company-sub").waitFor();
-      const t = await w.locator(".company-sub").innerText(); await w.close(); await p.keyboard.press("Escape"); return t;
+      const t = await w.locator(".company-sub").innerText(); await w.close();
+      assert.equal(shown, t, "المعاينة هي المطبوع نفسه");
+      await p.waitForTimeout(250); await p.keyboard.press("Escape"); return t;
     };
     const old = await invoice();
     assert.ok(old.includes("عين زارة") && old.includes("0913551514"), "الأصلي حتى يُغيَّر");
@@ -385,6 +393,46 @@ const TESTS = {
     await tab(p, "الفواتير");
     await p.locator("main h1", { hasText: "الفواتير" }).waitFor();
     p.problems = p.problems.filter((x) => !/entries|map|ErrorBoundary|above error|React will try/i.test(x));
+    return [p];
+  },
+  "اختصارات لوحة المفاتيح: N و / وCtrl+S و?": async () => {
+    const cloud = new Cloud(seed()), p = await open(cloud);
+    await tab(p, "المصاريف والواردات"); await p.locator("main h1").first().waitFor();
+    await p.keyboard.press("KeyN");
+    await field(p, "مبلغ المصروف").fill("75");
+    await p.keyboard.press("Control+KeyS");
+    await saved(() => cloud.all("expenses").find((e) => Number(e.amount) === 75), "الحفظ بـCtrl+S");
+    await still(p);
+    await tab(p, "المشاريع"); await p.locator("main h1").first().waitFor();
+    await p.keyboard.press("Slash");
+    assert.equal(await p.evaluate(() => document.activeElement && document.activeElement.placeholder), "بحث باسم الزبون أو الموقع أو العامل...");
+    await p.keyboard.type("احمد");
+    await p.locator("mark.hl", { hasText: "أحمد" }).first().waitFor();
+    await p.locator("body").click({ position: { x: 5, y: 5 } });
+    await p.keyboard.press("Shift+Slash");
+    await p.getByRole("dialog", { name: "اختصارات لوحة المفاتيح" }).waitFor();
+    return [p];
+  },
+  "جدول الفواتير: التبديل والترتيب ويُحفظ الاختيار": async () => {
+    const data = seed();
+    data.suppliers.push({ id: "s2", name: "أبو بكر", phone: "", notes: "", transactions: [] });
+    data.invoices = [
+      { id: "i1", supplierId: "s1", supplierName: "مؤسسة البناء", invoiceNumber: "7", type: "مواد", amount: 300, date: "2026-12-02" },
+      { id: "i2", supplierId: "s2", supplierName: "أبو بكر", invoiceNumber: "9", type: "مواد", amount: 900, date: "2026-12-01" },
+    ];
+    const p = await open(new Cloud(data));
+    await tab(p, "الفواتير");
+    await btn(p, "جدول").click();
+    const rows = p.locator(".data-table tbody tr");
+    await rows.first().waitFor();
+    assert.equal(await rows.count(), 2);
+    await p.locator(".th-btn", { hasText: "المبلغ" }).click();
+    assert.ok((await rows.first().innerText()).includes("900"), "الأكبر أولًا");
+    await rows.first().click();
+    await p.getByRole("dialog").waitFor();
+    await p.keyboard.press("Escape"); await still(p);
+    await tab(p, "لوحة التحكم"); await tab(p, "الفواتير");
+    await rows.first().waitFor();
     return [p];
   },
   "نسخة احتياطية ثم استعادتها في موقع فارغ": async () => {

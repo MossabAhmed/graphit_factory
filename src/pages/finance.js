@@ -254,7 +254,11 @@
               ? h(EmptyState, {
                   icon: "wallet",
                   title: tab === "expenses" ? "لا توجد مصاريف مسجّلة" : "لا توجد واردات مسجّلة",
-                  sub: scope === "month" ? "في " + monthLabel(month) + " — جرّب «كل الأشهر»" : undefined,
+                  sub: scope === "month" ? "في " + monthLabel(month) : undefined,
+                  action:
+                    scope === "month"
+                      ? { label: "عرض كل الأشهر", run: () => setScope("all") }
+                      : { label: tab === "expenses" ? "مصروف جديد" : "وارد جديد", icon: "plus", run: () => setCreating(true) },
                 })
               : h(
                   React.Fragment,

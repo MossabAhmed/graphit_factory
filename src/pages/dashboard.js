@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   window.FactoryPages = window.FactoryPages || {};
-  window.FactoryPages.dashboard = ({ React, FD, EmptyState, Icon, SettleMark, StatCard, StatusPill, Tabs }) => {
+  window.FactoryPages.dashboard = ({ React, FD, EmptyState, Icon, SettleMark, StatCard, StatusPill, Tabs, Sparkline }) => {
     const { useState, useMemo } = React;
     const h = React.createElement;
     const { formatLongDate, today } = FD.dates;
@@ -29,6 +29,7 @@
       goWorkers: goWk,
       attention,
       attentionCount = 0,
+      netSeries = [],
     }) {
       const S_NEW = "جديد",
         S_PROG = "قيد التنفيذ",
@@ -174,6 +175,11 @@
                 sub: "واردات − مصاريف − فواتير مدفوعة",
                 accent: monthNet >= 0 ? "var(--success)" : "var(--danger)",
                 onClick: goReports,
+                extra: h(Sparkline, {
+                  values: netSeries,
+                  color: monthNet >= 0 ? "var(--success)" : "var(--danger)",
+                  label: "صافي آخر 6 أشهر",
+                }),
               }),
             ),
             h(

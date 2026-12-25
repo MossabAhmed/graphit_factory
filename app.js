@@ -43,12 +43,12 @@
   const use = (...makers) => makers.forEach((make) => Object.assign(app, make(app)));
 
   /* 1) الأساس: الأيقونات والهوية والعناصر المشتركة والنافذة */
-  use(Parts.icons, Parts.brand, Parts.shared, Parts.status);
+  use(Parts.icons, Parts.brand, Parts.shared, Parts.status, Parts.listKit);
   app.feedback = UI.feedback({ React, D: app.Icon, store: app.SAVE });
   use(Parts.modal);
 
   /* 2) البيانات والمطبوعات */
-  use(Parts.excel, Parts.backupFile, Parts.cloud, Parts.store, Parts.print, Parts.contactStatement);
+  use(Parts.excel, Parts.backupFile, Parts.cloud, Parts.store, Parts.print, Parts.contactStatement, Parts.extras);
 
   /* 3) النماذج والبطاقات في src/ui. أسماؤها المختصرة: D الأيقونة، E حقل النص، K الزر الرئيسي، N عرض الرقم */
   const { formatNumber, amountToWords } = FD.text,

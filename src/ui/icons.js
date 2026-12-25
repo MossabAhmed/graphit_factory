@@ -179,6 +179,18 @@
         h("rect", { x: "10.2", y: "6", width: "3.5", height: "14" }),
         h("rect", { x: "16.5", y: "15", width: "3.5", height: "5" }),
       ),
+      list: h(
+        React.Fragment,
+        null,
+        h("path", { d: "M8 6h13M8 12h13M8 18h13" }),
+        h("path", { d: "M3.5 6h.01M3.5 12h.01M3.5 18h.01", strokeWidth: 3 }),
+      ),
+      keyboard: h(
+        React.Fragment,
+        null,
+        h("rect", { x: "2.5", y: "6", width: "19", height: "12", rx: "2" }),
+        h("path", { d: "M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10" }),
+      ),
       download: h(
         React.Fragment,
         null,

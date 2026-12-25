@@ -20,6 +20,7 @@
     useLock,
     useOpenRequest,
     usePaged,
+    Highlight,
   }) => {
     const { useState, useMemo } = React,
       useDeferredValue = React.useDeferredValue || ((value) => value);
@@ -218,7 +219,7 @@
         { className: "flex flex-col gap-4" },
         h(
           "div",
-          { className: "flex items-center gap-3 flex-wrap" },
+          { className: "list-toolbar flex items-center gap-3 flex-wrap" },
           h(
             "div",
             { className: "relative flex-1 min-w-[180px]" },
@@ -239,7 +240,11 @@
         ),
         kind === "customers" && h(LinkCheck, { customers: data, projects, income, transact, onOpenProject }),
         visible.length === 0
-          ? h(EmptyState, { icon, title: query ? "لا توجد نتائج مطابقة" : `لا يوجد ${label} مسجّلون بعد` })
+          ? h(EmptyState, {
+              icon,
+              title: query ? "لا توجد نتائج مطابقة" : `لا يوجد ${label} مسجّلون بعد`,
+              action: query ? { label: "مسح البحث", run: () => setQuery("") } : { label: "إضافة " + single, icon: "plus", run: () => setCreating(true) },
+            })
           : h(
               React.Fragment,
               null,
@@ -268,7 +273,7 @@
                     h(
                       "div",
                       { className: "flex items-center justify-between" },
-                      h("div", { className: "font-semibold", style: { color: "var(--text-strong)" } }, item.name),
+                      h("div", { className: "font-semibold", style: { color: "var(--text-strong)" } }, h(Highlight, { text: item.name, needle })),
                       h(Icon, { name: icon, size: 16, color: "var(--text-muted)" }),
                     ),
                     item.phone &&

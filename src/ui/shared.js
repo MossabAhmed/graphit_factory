@@ -55,7 +55,8 @@
       );
     }
 
-    function StatCard({ icon, label, value, sub, accent, onClick }) {
+    /* extra: عنصر صغير أسفل البطاقة (خط اتجاه). البطاقة القابلة للضغط تُظهر سهمًا صغيرًا. */
+    function StatCard({ icon, label, value, sub, accent, onClick, extra }) {
       const Tag = onClick ? "button" : "div";
       return h(
         Tag,
@@ -102,6 +103,8 @@
           ),
           sub && h("div", { className: "text-xs mt-1", style: { color: "var(--text-muted)" } }, sub),
         ),
+        extra && h("div", { className: "stat-extra" }, extra),
+        onClick && h("span", { className: "stat-go", "aria-hidden": "true" }, h(Icon, { name: "arrowRight", size: 14 })),
       );
     }
 
@@ -241,13 +244,21 @@
       );
     }
 
-    function EmptyState({ icon, title, sub }) {
+    /* action = { label, icon, run }: زر يقترح الخطوة التالية (إضافة أول سجل، أو مسح البحث) */
+    function EmptyState({ icon, title, sub, action }) {
       return h(
         "div",
-        { className: "flex flex-col items-center justify-center text-center py-14", style: { color: "var(--text-muted)" } },
-        h(Icon, { name: icon, size: 34, style: { marginBottom: 12, opacity: 0.5 } }),
+        { className: "empty-state flex flex-col items-center justify-center text-center py-14", style: { color: "var(--text-muted)" } },
+        h("span", { className: "empty-icon" }, h(Icon, { name: icon, size: 30 })),
         h("div", { className: "font-medium", style: { color: "var(--text-body)" } }, title),
         sub && h("div", { className: "text-sm mt-1" }, sub),
+        action &&
+          h(
+            "button",
+            { type: "button", className: "fk-btn empty-action", onClick: action.run },
+            action.icon && h(Icon, { name: action.icon, size: 15 }),
+            action.label,
+          ),
       );
     }
 

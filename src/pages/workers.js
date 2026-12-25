@@ -23,6 +23,7 @@
     balancePill,
     useOpenRequest,
     usePaged,
+    Highlight,
   }) => {
     const { useState, useMemo } = React,
       useLayoutEffect = React.useLayoutEffect || React.useEffect,
@@ -122,7 +123,7 @@
         sec === "list" &&
           h(
             "div",
-            { className: "relative" },
+            { className: "list-toolbar relative" },
             h(
               "span",
               { className: "absolute right-3 top-1/2 -translate-y-1/2", style: { color: "var(--text-muted)" } },
@@ -140,7 +141,8 @@
             ? h(EmptyState, {
                 icon: "user",
                 title: query ? "لا توجد نتائج مطابقة" : "لا يوجد عمال مسجّلون بعد",
-                sub: query ? undefined : "أضف أول عامل بزر «إضافة عامل»",
+                sub: query ? undefined : "أضف أول عامل لتبدأ",
+                action: query ? { label: "مسح البحث", run: () => setQuery("") } : { label: "إضافة عامل", icon: "plus", run: () => setAdding(true) },
               })
             : h(
                 React.Fragment,
@@ -166,7 +168,7 @@
                         h(
                           "div",
                           { className: "min-w-0" },
-                          h("div", { className: "item-card-title" }, item.name),
+                          h("div", { className: "item-card-title" }, h(Highlight, { text: item.name, needle })),
                           item.phone && h("div", { className: "item-card-sub mt-1" }, h(Icon, { name: "phone", size: 11 }), item.phone),
                         ),
                         attendanceToday &&

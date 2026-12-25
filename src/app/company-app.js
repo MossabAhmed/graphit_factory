@@ -33,6 +33,9 @@
       toast,
       ErrorBoundary,
       AppSkeleton,
+      useShortcuts,
+      ShortcutsHelp,
+      PrintPreview,
     } = app;
     const { useStore, exportSummaryExcel, downloadBackup, importBackupFile } = app;
     const { useState, useEffect, useMemo, useRef } = React,
@@ -71,6 +74,14 @@
         ),
         supplierDebt: useMemo(() => owedTotal(suppliers, (supplier) => supplierStatement(supplier, invoices).owed), [suppliers, invoices]),
         workersTotals: useMemo(() => FD.workers.workersTotals(workers), [workers]),
+        /* صافي آخر 6 أشهر لخط الاتجاه في لوحة التحكم (نفس حساب الرسم الشهري في التقارير) */
+        netSeries: useMemo(
+          () =>
+            FD.period
+              .monthlySeries({ endMonth: month, count: 6, income: countedIncome(projects, income), expenses, invoices, suppliers })
+              .map((row) => round3(row.income - row.spent)),
+          [projects, income, expenses, invoices, suppliers, month],
+        ),
       };
     }
 
@@ -172,6 +183,8 @@
         ev.returnValue = "";
       });
       useBackNavigation({ section, setSection, moreOpen, setMoreOpen });
+      const [shortcutsOpen, setShortcutsOpen] = useState(false);
+      useShortcuts({ onHelp: () => setShortcutsOpen(true) });
 
       if (!ready) return h(Loading);
       if (!dataLoaded && error && !usingLocal) return h(LoadError, { error, onRetry: store.reload, onSignOut });
@@ -220,6 +233,14 @@
           hint: "الشعار والاسم والهواتف، وأنواع المصاريف والفواتير",
           disabled: !dataLoaded,
           run: () => setCompanyOpen(true),
+        },
+        /* الحاسوب فقط: لا يظهر في «المزيد» على الهاتف */
+        {
+          icon: "keyboard",
+          label: "اختصارات لوحة المفاتيح",
+          hint: "اضغط ? في أي وقت",
+          desktopOnly: true,
+          run: () => setShortcutsOpen(true),
         },
         !app.installed && {
           icon: "download",
@@ -424,6 +445,8 @@
             onSave: (record) => upsert("meta", record, { retry: false }),
           })),
         installHelp && h(InstallHelp, { onClose: () => setInstallHelp(false) }),
+        shortcutsOpen && h(ShortcutsHelp, { onClose: () => setShortcutsOpen(false) }),
+        h(ErrorBoundary, { window: true }, h(PrintPreview)),
         creatingProject &&
           h(ErrorBoundary, { window: true, onClose: () => setCreatingProject(false) }, h(ProjectForm, { customers, projects, onClose: () => setCreatingProject(false), onCreate: createProject })),
         searchOpen &&

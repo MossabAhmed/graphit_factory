@@ -34,10 +34,19 @@
     }
 
     function MobileHeader({ brand, email, theme, onTheme, onSearch, status }) {
-      const compact = useScrolled();
+      const compact = useScrolled(),
+        ref = React.useRef(null);
+      /* ارتفاع الترويسة الفعلي: شريط البحث والتصفية يثبت تحتها مباشرة بلا فراغ يظهر منه ما خلفه */
+      useEffect(() => {
+        const el = ref.current;
+        if (!el || typeof ResizeObserver === "undefined") return undefined;
+        const ro = new ResizeObserver(() => document.documentElement.style.setProperty("--mh-h", el.offsetHeight + "px"));
+        ro.observe(el);
+        return () => ro.disconnect();
+      }, []);
       return h(
         "div",
-        { className: "mobile-header-card sm:hidden" + (compact ? " is-compact" : "") },
+        { ref, className: "mobile-header-card sm:hidden" + (compact ? " is-compact" : "") },
         h(BrandLogo, { logo: brand.logo }),
         h(
           "div",
@@ -123,7 +132,7 @@
           h(
             "div",
             { className: "mm-tools" },
-            tools.map((tool, i) =>
+            tools.filter((tool) => !tool.desktopOnly).map((tool, i) =>
               h(
                 "button",
                 {

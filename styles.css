@@ -933,13 +933,13 @@ video {
   --divider: #f0eee9;
   --text-strong: #292524;
   --text-body: #44403c;
-  --text-muted: #79716b;
+  --text-muted: #6f6862;
   --input-bg: #fff;
   --warn-bg: #fbf2ed;
   --warn-border: #e8c9bb;
   --good-bg: #eef3ec;
   --good-border: #cfdecb;
-  --accent: #a6673b;
+  --accent: #9a5e34;
   --danger: #a34632;
   --success: #4b6350;
   --warning: #8a6a32;
@@ -2294,3 +2294,128 @@ button.is-done, button.is-done:disabled { background: var(--st-complete) !import
 /* الشريط السفلي وترويسة الهاتف للهواتف فقط: تعريف display أعلاه لا يتغلب على إخفائهما في الشاشات الأكبر */
 @media (min-width: 640px) { .mobile-bottom-nav, .mobile-header-card, .mobile-more-menu, .mobile-more-backdrop { display: none !important; } }
 @media (min-width: 480px) and (max-width: 639px) { .mobile-more-backdrop { display: none !important; } }
+
+/* ===== إصلاح: تذكير النسخة الاحتياطية على الشاشات الضيقة =====
+   كان زر الإغلاق يخرج عن حافة الشاشة حتى 412px. صفان: الأيقونة والعنوان وزر الإغلاق، ثم زر التنزيل بعرض كامل. */
+@media (max-width: 479px) {
+  .backup-banner { flex-wrap: wrap; row-gap: 8px; }
+  .backup-actions { display: contents; }
+  .backup-icon { order: 1; }
+  .backup-text { order: 2; flex: 1 1 0; min-width: 0; }
+  .backup-later { order: 3; flex: none; }
+  .backup-actions .app-btn { order: 4; flex: 1 1 100%; min-height: 38px; }
+  .backup-actions .app-btn svg { display: inline; }
+}
+
+/* ===== المرحلة 5: نظام تصميم موحّد ===== */
+:root {
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px; --space-6: 32px;
+  --radius-sm: 8px; --radius-md: 12px; --radius-lg: 16px; --radius-xl: 20px;
+  --shadow-1: 0 1px 2px rgba(15, 23, 42, .04), 0 4px 14px rgba(15, 23, 42, .05);
+  --shadow-2: 0 10px 26px rgba(15, 23, 42, .11);
+  --shadow-3: 0 24px 64px rgba(8, 16, 22, .38);
+  --dur-1: 120ms; --dur-2: 160ms; --dur-3: 240ms;
+  --ease: cubic-bezier(.2, .8, .3, 1);
+  --ring: 0 0 0 3px color-mix(in srgb, var(--accent) 38%, transparent);
+}
+/* زر واحد: نفس الارتفاع والحواف والوزن، وحالات واضحة للمرور والضغط والتركيز والتعطيل */
+.app-btn, .fk-btn { min-height: 42px; border-radius: var(--radius-md); font-weight: 700; font-size: 13.5px; transition: filter var(--dur-1) ease, transform var(--dur-1) ease, box-shadow var(--dur-2) ease, background var(--dur-2) ease; }
+.app-btn:hover:not(:disabled), .fk-btn:hover:not(:disabled) { filter: brightness(1.05); }
+.app-btn:active:not(:disabled), .fk-btn:active:not(:disabled) { transform: scale(.98); }
+.app-btn:focus-visible, .fk-btn:focus-visible, .chip:focus-visible, .vt-btn:focus-visible, .th-btn:focus-visible, .data-table tbody tr:focus-visible { outline: none; box-shadow: var(--ring); }
+.app-btn:disabled, .fk-btn:disabled { opacity: .45; cursor: not-allowed; }
+/* الحقول: حدود وتركيز واحد */
+.fk-in:focus, .fk-in:focus-visible { outline: none; border-color: var(--accent); box-shadow: var(--ring); }
+/* سلّم الخطوط: عناوين الأقسام بحجم واحد */
+main h1 { font-family: 'El Messiri', sans-serif; font-size: 22px; line-height: 1.4; font-weight: 700; color: var(--text-strong); letter-spacing: 0; }
+@media (max-width: 639px) { main h1 { font-size: 20px; } }
+
+/* ===== المرحلة 6: القوائم والبطاقات والتصفية ===== */
+/* رقائق التصفية: تلتف على الحاسوب، وتمرر أفقيًا على الهاتف بلا سطر ثانٍ */
+.chips { display: flex; gap: 6px; flex-wrap: wrap; min-width: 0; }
+.chip { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--card-border); background: var(--card-bg); color: var(--text-body); font-size: 12.5px; font-weight: 600; white-space: nowrap; transition: background var(--dur-2) ease, color var(--dur-2) ease, border-color var(--dur-2) ease; }
+.chip:hover { border-color: var(--accent); }
+.chip.is-active { background: var(--accent); border-color: var(--accent); color: #fff; }
+:root[data-theme="dark"] .chip.is-active { color: #1b120b; }
+.chip-count { min-width: 20px; height: 20px; padding: 0 6px; display: inline-grid; place-items: center; border-radius: 999px; font-size: 11px; font-weight: 700; background: var(--divider); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.chip.is-active .chip-count { background: rgba(255, 255, 255, .25); color: inherit; }
+@media (max-width: 639px) {
+  .list-toolbar > .chips { flex: 1 1 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -16px; padding-inline: 16px; scroll-padding-inline: 16px; -webkit-mask-image: linear-gradient(to left, transparent 0, #000 14px, #000 calc(100% - 22px), transparent 100%); mask-image: linear-gradient(to left, transparent 0, #000 14px, #000 calc(100% - 22px), transparent 100%); }
+  .list-toolbar > .chips::-webkit-scrollbar { display: none; }
+}
+/* شريط البحث والتصفية يثبت تحت ترويسة الهاتف عند التمرير */
+@media (max-width: 479px) {
+  .list-toolbar { position: sticky; top: var(--mh-h, calc(55px + env(safe-area-inset-top))); z-index: 20; margin-inline: -16px; padding: 8px 16px; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+}
+/* تمييز نص البحث */
+mark.hl { background: color-mix(in srgb, var(--accent) 24%, transparent); color: inherit; border-radius: 3px; padding: 0 1px; }
+/* حالة فارغة بفعل */
+.empty-icon { display: grid; place-items: center; width: 60px; height: 60px; margin-bottom: 12px; border-radius: 18px; color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.empty-action { margin-top: 14px; }
+/* البطاقات: ارتفاع خفيف عند المرور، وانضغاط عند اللمس */
+.project-card, button.item-card { transition: transform var(--dur-2) var(--ease), box-shadow var(--dur-2) ease, border-color var(--dur-2) ease; -webkit-tap-highlight-color: transparent; }
+.project-card:active, button.item-card:active, .dashboard-card.interactive:active { transform: scale(.985); box-shadow: var(--shadow-1); }
+button.item-card:focus-visible { outline: none; box-shadow: var(--ring); }
+@media (hover: none) { .project-card:hover, button.item-card:hover { transform: none; box-shadow: var(--shadow-1); } }
+/* التبديل بين البطاقات والجدول */
+.view-toggle { display: inline-flex; padding: 3px; gap: 2px; border-radius: var(--radius-md); border: 1px solid var(--card-border); background: var(--card-bg); }
+.vt-btn { display: grid; place-items: center; width: 36px; height: 34px; border-radius: 9px; color: var(--text-muted); }
+.vt-btn.is-active { background: var(--accent); color: #fff; }
+:root[data-theme="dark"] .vt-btn.is-active { color: #1b120b; }
+/* جدول الفواتير */
+.data-table-wrap { border: 1px solid var(--card-border); border-radius: var(--radius-lg); background: var(--card-bg); overflow: hidden; box-shadow: var(--shadow-1); }
+.data-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.data-table th { position: sticky; top: 0; z-index: 1; text-align: start; padding: 0; background: var(--divider); color: var(--text-muted); font-size: 12px; font-weight: 700; }
+.th-btn { display: inline-flex; align-items: center; gap: 6px; width: 100%; padding: 11px 14px; font: inherit; color: inherit; }
+.th-btn.is-active { color: var(--text-strong); }
+.th-arrow { font-size: 9px; opacity: .55; }
+.data-table th.is-num .th-btn { justify-content: flex-end; }
+.data-table td { padding: 11px 14px; border-top: 1px solid var(--divider); color: var(--text-body); vertical-align: middle; }
+.data-table td.is-num { text-align: end; font-variant-numeric: tabular-nums; }
+.data-table td.td-strong { color: var(--text-strong); font-weight: 700; }
+.data-table td.td-date { white-space: nowrap; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.data-table tbody tr { cursor: pointer; transition: background var(--dur-1) ease; }
+.data-table tbody tr td:first-child { box-shadow: inset -4px 0 0 var(--edge, transparent); }
+.data-table tbody tr:hover { background: color-mix(in srgb, var(--accent) 6%, transparent); }
+@media (prefers-reduced-motion: reduce) { .project-card, button.item-card, .app-btn, .fk-btn, .chip { transition: none !important; } }
+
+/* ===== المرحلة 7: الاختصارات ===== */
+.kbd-list { display: flex; flex-direction: column; }
+.kbd-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 11px 2px; font-size: 14px; color: var(--text-body); }
+.kbd-row + .kbd-row { border-top: 1px solid var(--divider); }
+.kbd-keys { flex: none; color: var(--text-muted); font-size: 12px; }
+kbd { display: inline-block; min-width: 26px; padding: 3px 8px; border-radius: 7px; border: 1px solid var(--card-border); border-bottom-width: 2px; background: var(--card-bg); color: var(--text-strong); font: 700 12px/1.4 ui-monospace, Menlo, Consolas, monospace; text-align: center; }
+
+/* ===== المرحلة 8: لوحة التحكم والمعاينة ===== */
+.stat-extra { margin-top: -4px; }
+.sparkline { display: block; width: 100%; max-width: 160px; height: 32px; overflow: visible; }
+.spark-zero { stroke: var(--card-border); stroke-width: 1; stroke-dasharray: 3 3; }
+.dashboard-card .stat-go { position: absolute; left: 12px; bottom: 12px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; color: var(--text-muted); background: var(--divider); transform: rotate(180deg); transition: background var(--dur-2) ease, color var(--dur-2) ease; }
+.dashboard-card.interactive:hover .stat-go, .dashboard-card.interactive:focus-visible .stat-go { color: #fff; background: var(--card-accent, var(--accent)); }
+.print-preview { display: flex; flex-direction: column; gap: 12px; }
+.print-frame { position: relative; width: 100%; height: min(70vh, 900px); overflow: hidden; border: 1px solid var(--card-border); border-radius: var(--radius-md); background: #e6ebea; }
+.print-frame iframe { position: absolute; top: 0; right: 0; border: 0; transform-origin: top right; background: #e6ebea; }
+.print-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.print-actions .is-main { flex: 1 1 220px; }
+@media (max-width: 639px) { .print-frame { height: 62vh; height: 62dvh; } }
+
+/* ===== المرحلة 9: إتاحة الوصول ===== */
+/* اسم القسم النشط في الشريط السفلي: لون أفتح يقرأ جيدًا فوق الخلفية الداكنة */
+.mnav-btn.is-active .mnav-label { color: #e0a274; }
+/* أزرار صغيرة في القوائم (تعديل، حذف، أيقونة السلة): مساحة لمس أكبر بلا تغيير في الشكل */
+@media (pointer: coarse) {
+  /* :not([role]) يستثني التبويبات وأزرار الاختيار: لها مؤشر ::after خاص بها */
+  main button.text-xs:not([role]), main button:not([class]):not([role]), [role=dialog] button.text-xs:not([role]), [role=dialog] button:not([class]):not([role]), .mc-toggle, .fk-link { position: relative; }
+  main button.text-xs:not([role])::after, main button:not([class]):not([role])::after, [role=dialog] button.text-xs:not([role])::after, [role=dialog] button:not([class]):not([role])::after, .mc-toggle::after, .fk-link::after { content: ""; position: absolute; inset: -12px -6px; }
+}
+
+/* ===== إصلاح: قفز النوافذ عند التنقل بين تبويباتها =====
+   كان ارتفاع النافذة يتبع محتوى التبويب، فتقفز النافذة كلها (حتى 320px) عند كل تبديل.
+   الهاتف: النوافذ الكبيرة والنماذج بارتفاع ثابت. الحاسوب: النافذة مثبتة من أعلاها، فلا يتحرك إلا حدها السفلي. */
+@media (max-width: 639px) {
+  .modal-card.is-wide, .modal-card.is-form { height: 94vh; height: 94dvh; }
+}
+@media (min-width: 640px) {
+  .modal-overlay { align-items: flex-start; padding-top: max(24px, 6vh); }
+  .modal-card { max-height: calc(100vh - max(24px, 6vh) - 24px); max-height: calc(100dvh - max(24px, 6vh) - 24px); }
+}

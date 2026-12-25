@@ -69,7 +69,7 @@
           h(PrimaryButton, { fab: true, onClick: () => setCreating(true) }, h(Icon, { name: "plus", size: 16 }), " مادة جديدة"),
         ),
         inventory.length === 0
-          ? h(EmptyState, { icon: "package", title: "لا توجد مواد مسجّلة في المخزون" })
+          ? h(EmptyState, { icon: "package", title: "لا توجد مواد مسجّلة في المخزون", action: { label: "مادة جديدة", icon: "plus", run: () => setCreating(true) } })
           : h(
               "div",
               { className: "grid sm:grid-cols-2 lg:grid-cols-3 gap-3" },

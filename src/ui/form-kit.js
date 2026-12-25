@@ -46,22 +46,31 @@
     }
 
     const Input = ({ className, icon, ...rest }) => {
-      const el = h("input", { ...rest, className: "fk-in text-sm " + (className || "") });
+      /* Enter يحفظ النموذج، فزر لوحة مفاتيح الهاتف يقول «تم» */
+      const el = h("input", { enterKeyHint: "done", ...rest, className: "fk-in text-sm " + (className || "") });
       return icon ? h("div", { className: "fk-with-icon" }, h(D, { name: icon, size: 16 }), el) : el;
     };
     const Area = (props) => h("textarea", { rows: 2, ...props, className: "fk-in text-sm" });
 
     /** مبلغ أو كمية: حقل الأرقام الوحيد في الموقع. big = المبلغ الرئيسي في النافذة، وتحته قيمته بالحروف.
         لا تستعمل type="number": المتصفح يحذف منه الفاصلة بصمت فتصبح 12,5 = 125. */
+    const grouped = (value) => {
+      const text = String(value == null ? "" : value);
+      if (!/^\d{4,}(\.\d+)?$/.test(text)) return text;
+      const [whole, part] = text.split(".");
+      return whole.replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f") + (part ? "." + part : "");
+    };
+
     function Amount({ value, onChange, big, unit, label, disabled, placeholder = "0", autoFocus, name, className, onKeyDown }) {
-      const ref = useRef(null), [typed, setTyped] = useState(null);
-      /* أثناء الكتابة يبقى النص كما كُتب (12,5) والقيمة المحسوبة 12.5، وعند الخروج من الحقل تظهر القيمة نفسها */
-      const shown = typed !== null && cleanNumber(typed) === String(value == null ? "" : value) ? typed : value;
+      const ref = useRef(null), [typed, setTyped] = useState(null), [focused, setFocused] = useState(false);
+      /* أثناء الكتابة يبقى النص كما كُتب (12,5) والقيمة المحسوبة 12.5. خارج الحقل تُجمَّع الآلاف بمسافة رفيعة (12 500) للقراءة فقط، لا بفاصلة حتى لا تُقرأ 1,250 على أنها 1.25:
+         القيمة المحفوظة لا تتغير، وعند العودة للحقل يرجع الرقم بلا فواصل حتى لا تُقرأ الفاصلة عشرية. */
+      const shown = typed !== null && cleanNumber(typed) === String(value == null ? "" : value) ? typed : focused ? value : grouped(value);
       useEffect(() => {
         /* على الهاتف لا نفتح لوحة المفاتيح من تلقاء أنفسنا */
         if (autoFocus && ref.current && window.matchMedia && window.matchMedia("(hover: hover)").matches) ref.current.focus();
       }, []);
-      const input = h("input", { ref, type: "text", inputMode: "decimal", autoComplete: "off", value: shown, disabled, placeholder, "aria-label": label, "data-f": name, onKeyDown, onBlur: () => setTyped(null), onChange: (e) => { (setTyped(e.target.value.replace(/[^\d٠-٩۰-۹.,،٫٬]/g, "")), onChange(cleanNumber(e.target.value))); }, className: big ? "fk-big-in" : "fk-in text-sm fk-num " + (className || "") });
+      const input = h("input", { ref, type: "text", inputMode: "decimal", autoComplete: "off", value: shown, disabled, placeholder, "aria-label": label, "data-f": name, onKeyDown, enterKeyHint: "done", onFocus: () => setFocused(true), onBlur: () => (setTyped(null), setFocused(false)), onChange: (e) => { (setTyped(e.target.value.replace(/[^\d٠-٩۰-۹.,،٫٬]/g, "")), onChange(cleanNumber(e.target.value))); }, className: big ? "fk-big-in" : "fk-in text-sm fk-num " + (className || "") });
       if (!big) return unit ? h("div", { className: "fk-unit" }, input, h("span", null, unit)) : input;
       const n = Number(value);
       return h("div", { className: "fk-big" },
