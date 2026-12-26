@@ -10,16 +10,15 @@
     Icon,
     PageHead,
     Period,
-    PrimaryButton,
-    SecondaryButton,
+    MonthReport,
     StatCard,
     Tabs,
     TextInput,
-    TypeBars,
     downloadBlob,
     loadXlsx,
     printAnnualReport,
     printMonthlyReport,
+    printSpendReport,
     toast,
   }) => {
     const { useState } = React;
@@ -55,44 +54,8 @@
         invoicesTotal = monthInvoices.reduce((sum, item) => round3(sum + Number(item.amount || 0)), 0),
         paidInvoices = paidInvoicesForMonth(invoices, suppliers, month),
         net = round3(incomeTotal - expensesTotal - paidInvoices),
-        /* الشهر السابق للمقارنة */
-        previousMonth = shiftMonth(month, -1),
-        sumOfMonth = (list, monthOf) =>
-          list.filter((item) => monthKey(item.date) === monthOf).reduce((sum, item) => round3(sum + Number(item.amount || 0)), 0),
-        previousIncome = sumOfMonth(allIncome, previousMonth),
-        previousExpenses = sumOfMonth(expenses, previousMonth),
-        previousInvoices = sumOfMonth(invoices, previousMonth),
-        previousPaid = paidInvoicesForMonth(invoices, suppliers, previousMonth),
-        previousNet = round3(previousIncome - previousExpenses - previousPaid),
-        /* سهم المقارنة: higherIsGood = هل الزيادة جيدة (الواردات والصافي) أم سيئة (المصاريف والفواتير) */
-        delta = (cur, prev, higherIsGood, extra) => {
-          const name = monthLabel(previousMonth).split(" ")[0];
-          let el;
-          if (!prev && !cur) el = null;
-          else if (!prev) el = h("span", { className: "delta flat" }, "لا بيانات في ", name);
-          else {
-            const pct = Math.round(((cur - prev) / Math.abs(prev)) * 100);
-            el =
-              pct === 0
-                ? h("span", { className: "delta flat" }, "= مثل ", name)
-                : h(
-                    "span",
-                    {
-                      className: "delta " + (pct > 0 ? (higherIsGood ? "up-good" : "up-bad") : higherIsGood ? "down-bad" : "down-good"),
-                      title: "الشهر السابق: " + formatNumber(prev),
-                    },
-                    pct > 0 ? "▲ " : "▼ ",
-                    Math.abs(pct),
-                    "% عن ",
-                    name,
-                  );
-          }
-          return h("span", { className: "flex items-center gap-1.5 flex-wrap" }, el, extra ? h("span", null, extra) : null);
-        },
         completedProjects = projects.filter((project) => project.completedAt && monthKey(project.completedAt) === month),
         newProjects = projects.filter((project) => monthKey(project.dateCreated) === month),
-        expensesByType = FD.types.totals("expenses", typeRecord, monthExpenses),
-        invoicesByType = FD.types.totals("invoices", typeRecord, monthInvoices),
         monthAttendance = attendance.filter((mark) => monthKey(mark.date) === month),
         attendanceSummary = workers
           .map((worker) => ({
@@ -127,6 +90,193 @@
         customersTotal = customerDebts.reduce((sum, item) => round3(sum + item.total), 0),
         suppliersTotal = supplierDebts.reduce((sum, item) => round3(sum + item.total), 0),
         creditFromSuppliers = suppliers.reduce((sum, supplier) => round3(sum + supplierStatement(supplier, invoices).credit), 0);
+      const exportExcel = async () => {
+        try {
+          await loadXlsx();
+        } catch {
+          toast("تعذر تحميل مكتبة التصدير، تحقق من الاتصال ثم حاول مجددًا.");
+          return;
+        }
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(
+          workbook,
+          XLSX.utils.json_to_sheet([
+            {
+              الشهر: month,
+              الواردات: incomeTotal,
+              المصاريف: expensesTotal,
+              الفواتير: invoicesTotal,
+              "الفواتير المدفوعة": paidInvoices,
+              الصافي: net,
+            },
+          ]),
+          "ملخص",
+        );
+        XLSX.utils.book_append_sheet(
+          workbook,
+          XLSX.utils.json_to_sheet(
+            monthIncome.map((item) => {
+              return {
+                الزبون: item.customerName,
+                المشروع: projects.find((project) => project.id === item.projectId)?.customerName || "",
+                "معرف المشروع": item.projectId || "",
+                المبلغ: item.amount,
+                التاريخ: excelDate(item.date),
+                الوصف: item.description,
+              };
+            }),
+          ),
+          "الواردات",
+        );
+        XLSX.utils.book_append_sheet(
+          workbook,
+          XLSX.utils.json_to_sheet(
+            monthExpenses.map((item) => ({ النوع: item.type, المبلغ: item.amount, التاريخ: excelDate(item.date) })),
+          ),
+          "المصاريف",
+        );
+        XLSX.utils.book_append_sheet(
+          workbook,
+          XLSX.utils.json_to_sheet(
+            monthInvoices.map((item) => ({
+              النوع: item.type,
+              المورد: item.supplierName,
+              المبلغ: item.amount,
+              التاريخ: excelDate(item.date),
+            })),
+          ),
+          "الفواتير",
+        );
+        XLSX.utils.book_append_sheet(
+          workbook,
+          XLSX.utils.json_to_sheet(
+            completedProjects.map((item) => ({
+              الزبون: item.customerName,
+              الموقع: item.location,
+              الحالة: item.status,
+              "تاريخ المشروع": excelDate(item.dateCreated),
+              "تاريخ الإكمال": excelDate(item.completedAt),
+              الإجمالي: projectCost(item),
+            })),
+          ),
+          "مشاريع مكتملة",
+        );
+        XLSX.utils.book_append_sheet(
+          workbook,
+          XLSX.utils.json_to_sheet(
+            Array.from(
+              new Map(
+                projects.flatMap((project) =>
+                  projectPayments(project, income)
+                    .filter((item) => monthKey(item.date) === month)
+                    .map((item) => [
+                      item.paymentId || item.id,
+                      {
+                        الزبون: project.customerName,
+                        "معرف المشروع": project.id,
+                        "تاريخ الدفعة": excelDate(item.date),
+                        المبلغ: item.amount,
+                        "وصف الدفعة": item.description || "",
+                      },
+                    ]),
+                ),
+              ).values(),
+            ),
+          ),
+          "دفعات المشاريع",
+        );
+        XLSX.utils.book_append_sheet(
+          workbook,
+          XLSX.utils.json_to_sheet(
+            workers.map((worker) => {
+              const workerMarks = monthAttendance.filter((item) => item.workerId === worker.id);
+              return {
+                العامل: worker.name,
+                حاضر: workerMarks.filter((item) => item.status === "حاضر").length,
+                "نصف يوم": workerMarks.filter((item) => item.status === "نصف يوم").length,
+                غائب: workerMarks.filter((item) => item.status === "غائب").length,
+              };
+            }),
+          ),
+          "حضور العمال",
+        );
+        (() => {
+          const workersSheet = FD.workers.monthlySheet(workers, month, attendance);
+          XLSX.utils.book_append_sheet(
+            workbook,
+            XLSX.utils.json_to_sheet(
+              workersSheet.rows.length
+                ? workersSheet.rows.map((row) => ({
+                    العامل: row.name,
+                    "الرصيد في بداية الشهر": row.previous,
+                    "أُضيف لرصيده": row.added,
+                    "صُرف له": row.paid,
+                    "الرصيد في نهاية الشهر": row.final,
+                    الحالة: FD.workers.balanceLabel(row.final),
+                  }))
+                : [{ "لا يوجد عمال": "" }],
+            ),
+            "أرصدة العمال",
+          );
+          const movements = FD.workers.monthMovements(workers, month);
+          XLSX.utils.book_append_sheet(
+            workbook,
+            XLSX.utils.json_to_sheet(
+              movements.length
+                ? movements.map((item) => ({
+                    التاريخ: excelDate(String(item.date || "").slice(0, 10)),
+                    العامل: item.worker,
+                    النوع: FD.workers.isOpening(item)
+                      ? "رصيد افتتاحي " + (item.type === FD.workers.ADD ? "(له)" : "(عليه)")
+                      : item.type === FD.workers.ADD
+                        ? "إضافة لرصيده"
+                        : "صرف للعامل",
+                    المبلغ: Number(item.amount || 0),
+                    ملاحظة: item.note || "",
+                  }))
+                : [{ "لا توجد حركات للعمال هذا الشهر": "" }],
+            ),
+            "حركات العمال",
+          );
+        })();
+        XLSX.utils.book_append_sheet(
+          workbook,
+          XLSX.utils.json_to_sheet(
+            customerDebts.length
+              ? customerDebts.map((item) => ({
+                  العميل: item.name,
+                  الهاتف: item.phone || "",
+                  "رصيد يدوي": item.ledger,
+                  "باقي مشاريع": item.projectsRemaining,
+                  "رصيد فائض المشاريع": item.projectsSurplus || 0,
+                  "دفعات مباشرة": item.directPaid || 0,
+                  "الإجمالي المستحق": item.total,
+                }))
+              : [{ "لا توجد مستحقات": "" }],
+          ),
+          "مستحقات العملاء",
+        );
+        XLSX.utils.book_append_sheet(
+          workbook,
+          XLSX.utils.json_to_sheet(
+            supplierDebts.length
+              ? supplierDebts.map((item) => ({ المورد: item.name, الهاتف: item.phone || "", "المبلغ المستحق": item.total }))
+              : [{ "لا توجد مستحقات": "" }],
+          ),
+          "مستحقات للموردين",
+        );
+        const bytes = XLSX.write(workbook, { type: "array", bookType: "xlsx" }),
+          blob = new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }),
+          filename = `تقرير-${month}.xlsx`;
+        if (downloadsNs)
+          try {
+            await downloadsNs.save({ filename, data: blob });
+          } catch (error) {
+            console.error(error);
+          }
+        else downloadBlob(blob, filename);
+      };
+      const report = FD.monthReport.build({ month, today: today(), income: allIncome, expenses, invoices, suppliers, projects, typeRecord });
       const modeTabs = h(Tabs, {
         label: "أقسام التقارير",
         value: mode,
@@ -152,274 +302,23 @@
         { className: "flex flex-col gap-5" },
         h(
           "div",
-          { className: "flex items-center justify-between flex-wrap gap-3" },
+          { className: "rp-head" },
+          h("h1", null, "التقارير الشهرية"),
           h(
             "div",
-            null,
-            h(
-              "h1",
-              { className: "text-xl font-bold", style: { fontFamily: "'El Messiri', sans-serif", color: "var(--text-strong)" } },
-              "التقارير الشهرية",
-            ),
-            h(
-              "p",
-              { className: "text-sm mt-0.5", style: { color: "var(--text-muted)" } },
-              "الصافي = الواردات − المصاريف − الفواتير المدفوعة (النقدية وسداد الموردين)",
-            ),
-          ),
-          h(
-            "div",
-            { className: "reports-actions flex items-center gap-2 flex-wrap w-full sm:w-auto" },
-            h(TextInput, {
-              type: "month",
-              value: month,
-              onChange: (ev) => ev.target.value && setMonth(ev.target.value),
-              className: "max-w-[170px]",
-            }),
-            h(
-              PrimaryButton,
-              {
-                onClick: async () => {
-                  try {
-                    await loadXlsx();
-                  } catch {
-                    toast("تعذر تحميل مكتبة التصدير، تحقق من الاتصال ثم حاول مجددًا.");
-                    return;
-                  }
-                  const workbook = XLSX.utils.book_new();
-                  XLSX.utils.book_append_sheet(
-                    workbook,
-                    XLSX.utils.json_to_sheet([
-                      {
-                        الشهر: month,
-                        الواردات: incomeTotal,
-                        المصاريف: expensesTotal,
-                        الفواتير: invoicesTotal,
-                        "الفواتير المدفوعة": paidInvoices,
-                        الصافي: net,
-                      },
-                    ]),
-                    "ملخص",
-                  );
-                  XLSX.utils.book_append_sheet(
-                    workbook,
-                    XLSX.utils.json_to_sheet(
-                      monthIncome.map((item) => {
-                        return {
-                          الزبون: item.customerName,
-                          المشروع: projects.find((project) => project.id === item.projectId)?.customerName || "",
-                          "معرف المشروع": item.projectId || "",
-                          المبلغ: item.amount,
-                          التاريخ: excelDate(item.date),
-                          الوصف: item.description,
-                        };
-                      }),
-                    ),
-                    "الواردات",
-                  );
-                  XLSX.utils.book_append_sheet(
-                    workbook,
-                    XLSX.utils.json_to_sheet(
-                      monthExpenses.map((item) => ({ النوع: item.type, المبلغ: item.amount, التاريخ: excelDate(item.date) })),
-                    ),
-                    "المصاريف",
-                  );
-                  XLSX.utils.book_append_sheet(
-                    workbook,
-                    XLSX.utils.json_to_sheet(
-                      monthInvoices.map((item) => ({
-                        النوع: item.type,
-                        المورد: item.supplierName,
-                        المبلغ: item.amount,
-                        التاريخ: excelDate(item.date),
-                      })),
-                    ),
-                    "الفواتير",
-                  );
-                  XLSX.utils.book_append_sheet(
-                    workbook,
-                    XLSX.utils.json_to_sheet(
-                      completedProjects.map((item) => ({
-                        الزبون: item.customerName,
-                        الموقع: item.location,
-                        الحالة: item.status,
-                        "تاريخ المشروع": excelDate(item.dateCreated),
-                        "تاريخ الإكمال": excelDate(item.completedAt),
-                        الإجمالي: projectCost(item),
-                      })),
-                    ),
-                    "مشاريع مكتملة",
-                  );
-                  XLSX.utils.book_append_sheet(
-                    workbook,
-                    XLSX.utils.json_to_sheet(
-                      Array.from(
-                        new Map(
-                          projects.flatMap((project) =>
-                            projectPayments(project, income)
-                              .filter((item) => monthKey(item.date) === month)
-                              .map((item) => [
-                                item.paymentId || item.id,
-                                {
-                                  الزبون: project.customerName,
-                                  "معرف المشروع": project.id,
-                                  "تاريخ الدفعة": excelDate(item.date),
-                                  المبلغ: item.amount,
-                                  "وصف الدفعة": item.description || "",
-                                },
-                              ]),
-                          ),
-                        ).values(),
-                      ),
-                    ),
-                    "دفعات المشاريع",
-                  );
-                  XLSX.utils.book_append_sheet(
-                    workbook,
-                    XLSX.utils.json_to_sheet(
-                      workers.map((worker) => {
-                        const workerMarks = monthAttendance.filter((item) => item.workerId === worker.id);
-                        return {
-                          العامل: worker.name,
-                          حاضر: workerMarks.filter((item) => item.status === "حاضر").length,
-                          "نصف يوم": workerMarks.filter((item) => item.status === "نصف يوم").length,
-                          غائب: workerMarks.filter((item) => item.status === "غائب").length,
-                        };
-                      }),
-                    ),
-                    "حضور العمال",
-                  );
-                  (() => {
-                    const workersSheet = FD.workers.monthlySheet(workers, month, attendance);
-                    XLSX.utils.book_append_sheet(
-                      workbook,
-                      XLSX.utils.json_to_sheet(
-                        workersSheet.rows.length
-                          ? workersSheet.rows.map((row) => ({
-                              العامل: row.name,
-                              "الرصيد في بداية الشهر": row.previous,
-                              "أُضيف لرصيده": row.added,
-                              "صُرف له": row.paid,
-                              "الرصيد في نهاية الشهر": row.final,
-                              الحالة: FD.workers.balanceLabel(row.final),
-                            }))
-                          : [{ "لا يوجد عمال": "" }],
-                      ),
-                      "أرصدة العمال",
-                    );
-                    const movements = FD.workers.monthMovements(workers, month);
-                    XLSX.utils.book_append_sheet(
-                      workbook,
-                      XLSX.utils.json_to_sheet(
-                        movements.length
-                          ? movements.map((item) => ({
-                              التاريخ: excelDate(String(item.date || "").slice(0, 10)),
-                              العامل: item.worker,
-                              النوع: FD.workers.isOpening(item)
-                                ? "رصيد افتتاحي " + (item.type === FD.workers.ADD ? "(له)" : "(عليه)")
-                                : item.type === FD.workers.ADD
-                                  ? "إضافة لرصيده"
-                                  : "صرف للعامل",
-                              المبلغ: Number(item.amount || 0),
-                              ملاحظة: item.note || "",
-                            }))
-                          : [{ "لا توجد حركات للعمال هذا الشهر": "" }],
-                      ),
-                      "حركات العمال",
-                    );
-                  })();
-                  XLSX.utils.book_append_sheet(
-                    workbook,
-                    XLSX.utils.json_to_sheet(
-                      customerDebts.length
-                        ? customerDebts.map((item) => ({
-                            العميل: item.name,
-                            الهاتف: item.phone || "",
-                            "رصيد يدوي": item.ledger,
-                            "باقي مشاريع": item.projectsRemaining,
-                            "رصيد فائض المشاريع": item.projectsSurplus || 0,
-                            "دفعات مباشرة": item.directPaid || 0,
-                            "الإجمالي المستحق": item.total,
-                          }))
-                        : [{ "لا توجد مستحقات": "" }],
-                    ),
-                    "مستحقات العملاء",
-                  );
-                  XLSX.utils.book_append_sheet(
-                    workbook,
-                    XLSX.utils.json_to_sheet(
-                      supplierDebts.length
-                        ? supplierDebts.map((item) => ({ المورد: item.name, الهاتف: item.phone || "", "المبلغ المستحق": item.total }))
-                        : [{ "لا توجد مستحقات": "" }],
-                    ),
-                    "مستحقات للموردين",
-                  );
-                  const bytes = XLSX.write(workbook, { type: "array", bookType: "xlsx" }),
-                    blob = new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }),
-                    filename = `تقرير-${month}.xlsx`;
-                  if (downloadsNs)
-                    try {
-                      await downloadsNs.save({ filename, data: blob });
-                    } catch (error) {
-                      console.error(error);
-                    }
-                  else downloadBlob(blob, filename);
-                },
-              },
-              h(Icon, { name: "download", size: 16 }),
-              " تصدير التقرير",
-            ),
-            h(
-              SecondaryButton,
-              { tone: "monthly", onClick: () => printMonthlyReport({ month, projects, invoices, expenses, income, customers, suppliers }) },
-              h(Icon, { name: "printer", size: 16 }),
-              " طباعة التقرير",
-            ),
-            h(
-              SecondaryButton,
-              {
-                tone: "annual",
-                onClick: () => printAnnualReport({ year: month.slice(0, 4), invoices, expenses, income: allIncome, suppliers }),
-              },
-              h(Icon, { name: "printer", size: 16 }),
-              " طباعة السنة كاملة",
-            ),
+            { className: "rp-tools" },
+            h("div", { className: "rp-month" },
+              h("button", { type: "button", "aria-label": "الشهر السابق", onClick: () => setMonth(shiftMonth(month, -1)) }, h("svg", { width: 18, height: 18, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.2, strokeLinecap: "round" }, h("path", { d: "m9 6 6 6-6 6" }))),
+              h(TextInput, { type: "month", value: month, "aria-label": "الشهر", onChange: (ev) => ev.target.value && setMonth(ev.target.value) }),
+              h("button", { type: "button", "aria-label": "الشهر التالي", disabled: month >= monthKey(today()), onClick: () => setMonth(shiftMonth(month, 1)) }, h("svg", { width: 18, height: 18, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.2, strokeLinecap: "round" }, h("path", { d: "m15 6-6 6 6 6" })))),
+            h("button", { type: "button", className: "mr-print is-main", onClick: () => printMonthlyReport({ month, projects, invoices, expenses, income, customers, suppliers }) }, h(Icon, { name: "printer", size: 16 }), "طباعة الشهر"),
+            h("button", { type: "button", className: "mr-print", onClick: () => printAnnualReport({ year: month.slice(0, 4), invoices, expenses, income: allIncome, suppliers }) }, h(Icon, { name: "printer", size: 16 }), "طباعة السنة"),
+            h("button", { type: "button", className: "mr-print", onClick: exportExcel }, h(Icon, { name: "download", size: 16 }), "Excel"),
           ),
         ),
         modeTabs,
         mode === "month" &&
-          h(
-            "div",
-            { className: "reports-summary-grid grid grid-cols-2 lg:grid-cols-4 gap-3" },
-            h(StatCard, {
-              icon: "trendUp",
-              label: "واردات الشهر",
-              value: formatNumber(incomeTotal),
-              sub: delta(incomeTotal, previousIncome, true),
-              accent: "var(--success)",
-            }),
-            h(StatCard, {
-              icon: "trendDown",
-              label: "مصاريف الشهر",
-              value: formatNumber(expensesTotal),
-              sub: delta(expensesTotal, previousExpenses, false),
-              accent: "var(--danger)",
-            }),
-            h(StatCard, {
-              icon: "receipt",
-              label: "فواتير الشهر",
-              value: formatNumber(invoicesTotal),
-              sub: delta(invoicesTotal, previousInvoices, false, "المدفوع فعليًا: " + formatNumber(paidInvoices)),
-              accent: "var(--warning)",
-            }),
-            h(StatCard, {
-              icon: net >= 0 ? "trendUp" : "trendDown",
-              label: "صافي الحركة النقدية",
-              value: formatNumber(net),
-              sub: delta(net, previousNet, true),
-              accent: net >= 0 ? "var(--success)" : "var(--danger)",
-            }),
-          ),
+          h(MonthReport.Summary, { r: report, chart: h(Period.MonthlyChart, { endMonth: month, income: allIncome, expenses, invoices, suppliers, onMonth: setMonth }) }),
         mode === "debts" &&
           h(
             "div",
@@ -549,29 +448,7 @@
               "مستحقات العملاء تشمل الرصيد اليدوي + باقي كل مشاريعهم غير المسددة بالكامل. هذه الأرقام لحظية (حتى اليوم) وليست خاصة بالشهر المختار فقط.",
             ),
           ),
-        mode === "month" &&
-          h(Period.MonthlyChart, { endMonth: month, income: allIncome, expenses, invoices, suppliers, onMonth: setMonth }),
-        mode === "types" &&
-          h(
-            "div",
-            { className: "grid lg:grid-cols-2 gap-4" },
-            h(
-              "div",
-              { className: "rounded-2xl border p-4", style: { background: "var(--card-bg)", borderColor: "var(--card-border)" } },
-              h("h3", { className: "font-semibold text-sm mb-3", style: { color: "var(--text-body)" } }, "المصاريف حسب النوع"),
-              expensesByType.length === 0
-                ? h(EmptyState, { icon: "wallet", title: "لا توجد مصاريف هذا الشهر" })
-                : h(TypeBars, { rows: expensesByType }),
-            ),
-            h(
-              "div",
-              { className: "rounded-2xl border p-4", style: { background: "var(--card-bg)", borderColor: "var(--card-border)" } },
-              h("h3", { className: "font-semibold text-sm mb-3", style: { color: "var(--text-body)" } }, "الفواتير حسب النوع"),
-              invoicesByType.length === 0
-                ? h(EmptyState, { icon: "receipt", title: "لا توجد فواتير هذا الشهر" })
-                : h(TypeBars, { rows: invoicesByType }),
-            ),
-          ),
+        mode === "types" && h(MonthReport.Spend, { key: month, r: report, onPrint: () => printSpendReport(report) }),
         mode === "work" &&
           h(
             "div",

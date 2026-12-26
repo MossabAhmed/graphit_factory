@@ -13,16 +13,15 @@
     IncomeForm,
     Modal,
     MonthNav,
+    MonthReport,
     PageHead,
     Pager,
     Period,
     PrimaryButton,
-    StatCard,
     Tabs,
-    TypeBars,
     usePaged,
   }) => {
-    const { useState } = React;
+    const { useState, useMemo } = React;
     const h = React.createElement;
     const { round3, monthKey } = FD.money;
     const { today, clockText, dayMonthYear, formatLongDate, compareEntriesByDate, monthLabel } = FD.dates;
@@ -75,17 +74,10 @@
           }
           return sum;
         }, []),
-        monthExpenses = expenses
-          .filter((expense) => monthKey(expense.date) === month)
-          .reduce((sum, expense) => round3(sum + Number(expense.amount || 0)), 0),
-        byType = FD.types.totals(
-          "expenses",
-          typeRecord,
-          expenses.filter((expense) => monthKey(expense.date) === month),
+        report = useMemo(
+          () => view === "sum" && FD.monthReport.build({ month, today: today(), income: counted, expenses, invoices, suppliers, projects, typeRecord }),
+          [view, month, income, expenses, invoices, suppliers, projects, typeRecord],
         ),
-        monthIncome = counted
-          .filter((item) => monthKey(item.date) === month)
-          .reduce((sum, item) => round3(sum + Number(item.amount || 0)), 0),
         segBtn = (key, label, cur, set, count) =>
           h(
             "button",
@@ -161,7 +153,7 @@
         h(
           PageHead,
           { title: "المصاريف والواردات", sub: "مصاريف تشغيل المصنع، وواردات المشاريع" },
-          h(
+          view !== "sum" && h(
             PrimaryButton,
             { fab: true, onClick: () => setCreating(true) },
             h(Icon, { name: "plus", size: 16 }),
@@ -201,41 +193,7 @@
               ),
           ),
         view === "sum" &&
-          h(
-            React.Fragment,
-            null,
-            h(
-              "div",
-              { className: "stat-grid cols-3" },
-              h(StatCard, {
-                icon: "trendDown",
-                label: "مصاريف " + monthLabel(month),
-                value: formatNumber(monthExpenses),
-                accent: "var(--danger)",
-                onClick: () => (setView("expenses"), setTab("expenses")),
-              }),
-              h(StatCard, {
-                icon: "trendUp",
-                label: "واردات " + monthLabel(month),
-                value: formatNumber(monthIncome),
-                accent: "var(--success)",
-                onClick: () => (setView("income"), setTab("income")),
-              }),
-              h(StatCard, {
-                icon: "wallet",
-                label: "الفرق (واردات − مصاريف)",
-                value: formatNumber(round3(monthIncome - monthExpenses)),
-                sub: monthIncome - monthExpenses >= 0 ? "فائض هذا الشهر" : "عجز هذا الشهر",
-                accent: monthIncome - monthExpenses >= 0 ? "var(--success)" : "var(--danger)",
-              }),
-            ),
-            h(
-              "div",
-              { className: "ui-card rounded-2xl border p-4", style: { background: "var(--card-bg)", borderColor: "var(--card-border)" } },
-              h("h3", { className: "font-semibold text-sm mb-3", style: { color: "var(--text-body)" } }, "المصاريف حسب النوع"),
-              byType.length ? h(TypeBars, { rows: byType }) : h(EmptyState, { icon: "wallet", title: "لا توجد مصاريف في هذا الشهر" }),
-            ),
-          ),
+          h(MonthReport.FinanceSummary, { key: month, r: report, income: counted, expenses, onMonth: setMonth, onOpen: (key) => (setTab(key), setView(key), setScope("month")) }),
         view !== "sum" &&
           h(
             React.Fragment,

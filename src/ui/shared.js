@@ -436,7 +436,7 @@
       };
       return h(
         "div",
-        { className: "tabs", role: "tablist", "aria-label": label, "data-n": tabs.length, style: { "--n": tabs.length, "--i": Math.max(0, index) }, ref: list, onKeyDown: onKey },
+        { className: "tabs", role: "tablist", "aria-label": label, ref: list, onKeyDown: onKey },
         tabs.map((item) =>
           h(
             "button",
@@ -453,8 +453,6 @@
             item.count > 0 && h("span", { className: "tabs-count" }, item.count),
           ),
         ),
-        /* خلفية التبويب المفتوح: تنزلق إليه. آخر عنصر حتى يبقى ترتيب children للأزرار */
-        index >= 0 && h("span", { className: "tabs-pill", "aria-hidden": "true" }),
       );
     }
 

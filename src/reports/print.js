@@ -99,12 +99,14 @@
     }) {
       const inc = countedIncome(projects, income),
         prev = shiftMonth(month, -1),
-        inMonth = (list, month) => list.filter((item) => monthKey(item.date) === month),
+        /* الشهر الجاري يُقارن بالأيام نفسها من السابق، كما في الصفحة */
+        upto = FD.monthReport.build({ month, today: today() }).uptoDay,
+        inMonth = (list, month) => list.filter((item) => monthKey(item.date) === month && !(upto && month === prev && Number(String(item.date).slice(8, 10)) > upto)),
         sum = (list) => list.reduce((sum, item) => round3(sum + Number(item.amount || 0)), 0),
         totals = (monthOf) => {
           const income = sum(inMonth(inc, monthOf)),
             expenses = sum(inMonth(expensesProp, monthOf)),
-            paidInvoices = paidInvoicesForMonth(invoices, suppliers, monthOf);
+            paidInvoices = paidInvoicesForMonth(inMonth(invoices, monthOf), suppliers.map((item) => ({ transactions: inMonth(item.transactions || [], monthOf) })), monthOf);
           return {
             income,
             expenses,
@@ -119,7 +121,7 @@
         templates.createMonthlyReportHtml &&
           templates.createMonthlyReportHtml({
             monthLabel: monthLabel(month),
-            prevLabel: monthLabel(prev).split(" ")[0],
+            prevLabel: monthLabel(prev).split(" ")[0] + (upto ? " (حتى يوم " + upto + ")" : ""),
             current: totals(month),
             previous: totals(prev),
             incomeCount: inMonth(inc, month).length,
@@ -156,6 +158,12 @@
       );
     }
 
-    return { openPrint, openPrintNow, reportTemplates, printProjectInvoice, printMonthlyReport, printAnnualReport };
+    function printSpendReport(report) {
+      const templates = reportTemplates(), html = templates.createSpendReportHtml && templates.createSpendReportHtml({ report, monthLabel: monthLabel(report.month),
+        prevLabel: monthLabel(report.previous).split(" ")[0] + (report.uptoDay ? " (حتى يوم " + report.uptoDay + ")" : ""), companyName: brandStore.current.name, companyDesc: brandStore.current.desc, logoUrl: logoUrl(), generatedAt: formatDateTime(now()) });
+      openPrint(html, "تقرير المصاريف والفواتير");
+    }
+
+    return { printSpendReport, openPrint, openPrintNow, reportTemplates, printProjectInvoice, printMonthlyReport, printAnnualReport };
   };
 })();

@@ -19,7 +19,7 @@ assert.equal(C.profileOf({ contacts: Array.from({ length: 20 }, () => ({ name: "
 const { read, list } = require("./helpers.js");
 const app = ["app.js", ...["app", "data", "pages", "reports", "ui"].flatMap((d) => list("src/" + d))].map(read).join("\n");
 assert.ok(!app.includes(C.DEFAULT_NAME) && !app.includes(C.DEFAULT_LOGO), "الاسم والشعار من company.js فقط");
-assert.equal((app.match(/companyName: brandStore\.current\.name,\s*companyDesc: brandStore\.current\.desc/g) || []).length, 5, "كل المطبوعات الخمس");
+assert.equal((app.match(/companyName: brandStore\.current\.name,\s*companyDesc: brandStore\.current\.desc/g) || []).length, 6, "كل المطبوعات الست");
 assert.ok(!app.includes(C.DEFAULT_ADDRESS) && !app.includes(C.DEFAULT_CONTACTS[0].phone), "العنوان والهواتف من company.js فقط");
 const { createProjectInvoiceHtml } = require("../src/reports/project-invoice.js");
 const page = (o) => createProjectInvoiceHtml({ project: {}, summary: { cost: 0, waived: 0, paid: 0, remaining: 0, surplus: 0, advance: 0 }, net: 0, netWords: "", statusLabel: "", items: [], invoiceNumber: "1", today: "2026-12-22", companyName: "س", logoUrl: "x", ...o });

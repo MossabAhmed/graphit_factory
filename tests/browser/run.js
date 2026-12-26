@@ -267,8 +267,19 @@ const TESTS = {
     await m.fill("");
     assert.equal(await m.inputValue(), before, "يبقى آخر شهر صحيح");
     await m.fill("2026-12");
-    const [d] = await Promise.all([p.waitForEvent("download"), btn(p, "تصدير التقرير").click()]);
+    const [d] = await Promise.all([p.waitForEvent("download"), btn(p, "Excel").last().click()]);
     assert.equal(fs.readFileSync(await d.path()).subarray(0, 2).toString(), "PK", "ملف xlsx صالح");
+    return [p];
+  },
+  "الملخص: بلا زر إضافة في المصاريف والواردات، ويفتح القسم المطابق": async () => {
+    const data = seed(); data.expenses = [{ id: "e1", type: "نفط", amount: 300, date: "2026-12-05", description: "" }]; data.income = [{ id: "i1", customerName: "أحمد السالم", amount: 1000, date: "2026-12-06", includeInIncome: true }];
+    const p = await open(new Cloud(data)); await tab(p, "المصاريف والواردات");
+    await p.locator("main .fab-action, main button", { hasText: "مصروف جديد" }).first().waitFor();
+    await p.getByRole("tab", { name: "الملخص" }).click(); await p.locator(".mr-hero").waitFor();
+    assert.equal(await p.locator("main button", { hasText: /مصروف جديد|وارد جديد/ }).count(), 0);
+    await p.locator("button.mr-figure", { hasText: "الواردات" }).click();
+    await p.locator("main button", { hasText: "وارد جديد" }).first().waitFor();
+    await tab(p, "الفواتير"); await p.getByRole("tab", { name: "الملخص" }).click(); await p.locator(".mr-debt.is-clear").waitFor();
     return [p];
   },
   "لوحة التحكم تفتح الفلتر المطابق، وأدوات الشريط والهاتف تعمل": async () => {
@@ -341,7 +352,7 @@ const TESTS = {
     await btn(p, "مصروف جديد").first().click(); await p.getByRole("radio", { name: "صيانة" }).waitFor();
     await p.keyboard.press("Escape");
     await tab(p, "التقارير الشهرية"); await p.getByRole("tab", { name: "المصاريف والفواتير" }).click();
-    await p.locator("main").getByText("صيانة").waitFor();
+    await p.locator("main .mr-t-name", { hasText: "صيانة" }).waitFor();
     return [p];
   },
   "مسح سجل التغييرات بتأكيد، ورسالة إن لم تُفعَّل الدالة": async () => {

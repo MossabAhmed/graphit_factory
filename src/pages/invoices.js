@@ -11,13 +11,12 @@
     InvoiceForm,
     Modal,
     MonthNav,
+    MonthReport,
     PageHead,
     Pager,
     PrimaryButton,
-    StatCard,
     Tabs,
     TextInput,
-    TypeBars,
     useOpenRequest,
     usePaged,
     Highlight,
@@ -32,9 +31,9 @@
       useDeferredValue = React.useDeferredValue || ((value) => value);
     const h = React.createElement;
     const { round3, monthKey, normalizeName, searchKey } = FD.money;
-    const { today, monthLabel, dayMonthYear } = FD.dates;
+    const { today, dayMonthYear } = FD.dates;
     const { formatNumber, signedNumber } = FD.text;
-    const { paidInvoicesForMonth, supplierStatement } = FD.suppliers;
+    const { supplierStatement } = FD.suppliers;
     const { withTransaction } = FD.records;
 
     function InvoicesPage({ types, onAddType, typeRecord, invoices, projects, suppliers, transact, remove, openReq, onOpened }) {
@@ -148,18 +147,10 @@
         }, [sorted, sort, asTable]),
         filteredTotal = useMemo(() => filtered.reduce((sum, item) => round3(sum + Number(item.amount || 0)), 0), [filtered]),
         pager = usePaged(ordered, asTable ? 25 : 12, [view, type, deferredSupplier, deferredNumber, month, asTable, sort.key, sort.dir].join("|")),
-        statMonth = sumMonth,
-        monthStats = useMemo(() => {
-          const monthInvoices = invoices.filter((invoice) => monthKey(invoice.date) === statMonth);
-          return {
-            monthInvoices,
-            monthTotal: monthInvoices.reduce((sum, item) => round3(sum + Number(item.amount || 0)), 0),
-            byType: FD.types.totals("invoices", typeRecord, monthInvoices),
-            monthDebtCount: monthInvoices.filter((item) => item.debtTransactionId).length,
-            paidThisMonth: paidInvoicesForMonth(invoices, suppliers, statMonth),
-          };
-        }, [invoices, suppliers, statMonth, typeRecord]),
-        { monthInvoices, monthTotal, byType, monthDebtCount, paidThisMonth } = monthStats,
+        report = useMemo(
+          () => view === "sum" && FD.monthReport.build({ month: sumMonth, today: today(), invoices, suppliers, typeRecord }),
+          [view, sumMonth, invoices, suppliers, typeRecord],
+        ),
         debtTotals = useMemo(() => {
           const rows = [...debtRows.values()];
           return {
@@ -277,45 +268,8 @@
           h(
             React.Fragment,
             null,
-            h(MonthNav, { value: statMonth, onChange: setSumMonth }),
-            h(
-              "div",
-              { className: "stat-grid cols-4" },
-              h(StatCard, {
-                icon: "receipt",
-                label: "فواتير " + monthLabel(statMonth),
-                value: formatNumber(monthTotal),
-                sub: monthInvoices.length + " فاتورة",
-                accent: "var(--accent)",
-              }),
-              h(StatCard, {
-                icon: "alert",
-                label: "الفواتير الآجلة",
-                value: formatNumber(debtLeft),
-                sub: debtOpen ? debtOpen + " فاتورة غير مسددة" : "كل الفواتير الآجلة مسددة",
-                accent: "var(--danger)",
-              }),
-              h(StatCard, {
-                icon: "check",
-                label: "الفواتير المدفوعة",
-                value: formatNumber(paidThisMonth),
-                sub: "نقدية + سداد الموردين في الشهر",
-                accent: "var(--success)",
-              }),
-              h(StatCard, {
-                icon: "barChart",
-                label: "عدد الفواتير",
-                value: monthInvoices.length,
-                sub: monthInvoices.length - monthDebtCount + " نقدية · " + monthDebtCount + " آجلة",
-                accent: "var(--progress-fg)",
-              }),
-            ),
-            h(
-              "div",
-              { className: "ui-card rounded-2xl border p-4", style: { background: "var(--card-bg)", borderColor: "var(--card-border)" } },
-              h("h3", { className: "font-semibold text-sm mb-3", style: { color: "var(--text-body)" } }, "حسب النوع"),
-              byType.length ? h(TypeBars, { rows: byType }) : h(EmptyState, { icon: "receipt", title: "لا توجد فواتير في هذا الشهر" }),
-            ),
+            h(MonthNav, { value: sumMonth, onChange: setSumMonth }),
+            h(MonthReport.InvoicesSummary, { key: sumMonth, r: report, debt: { left: debtLeft, open: debtOpen }, onOpenDebt: () => (setType("الكل"), setSupplierQuery(""), setNumberQuery(""), setMonth(""), setView("open")) }),
           ),
         view !== "sum" &&
           h(

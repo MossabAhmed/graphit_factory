@@ -3,7 +3,7 @@
 (() => {
   "use strict";
   const DOMAIN =
-    "money projects suppliers invoiceNumber backup workers company links merge period attention search importer changes dates text lists records types".split(
+    "money projects suppliers invoiceNumber backup workers company links merge period monthReport attention search importer changes dates text lists records types".split(
       " ",
     );
   const loaded =
@@ -105,6 +105,7 @@
     Changes: UI.changes({ ...base, PageHead: app.PageHead, Pager: app.Pager, Tiles: kit.Tiles }),
     SideNav: UI.sideNav(base),
   });
+  app.MonthReport = UI.monthReport({ ...base, monthLabel, Chart: app.Period.MonthlyChart });
 
   /* 4) الأقسام */
   use(Parts.importButton, Pages.login, Pages.dashboard, Pages.projects, Pages.projectGoods, Pages.projectMeasure, Pages.projectWindow);
