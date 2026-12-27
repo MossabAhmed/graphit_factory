@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   window.FactoryUI = window.FactoryUI || {};
-  window.FactoryUI.changes = ({ React, D, E, Select, N, FD, Empty, PageHead, Pager, today, Modal, Tiles, toast, useLock }) => {
+  window.FactoryUI.changes = ({ React, D, E, Select, N, FD, Empty, PageHead, Pager, usePagerHold, today, Modal, Tiles, toast, useLock }) => {
     const { useState, useEffect, useRef, useMemo } = React, h = React.createElement, C = FD.changes;
     /* CTX: صفوف مجاورة تُقرأ ولا تُعرض، ليعرف group أن الوارد في أول الصفحة هو نفسه دفعة مشروع في الصفحة المجاورة */
     const SIZE = 20, CTX = 10;
@@ -14,7 +14,7 @@
       const [st, setSt] = useState({ cards: [], total: 0, loading: true, error: "", missing: false });
       const [pos, setPos] = useState({ key, page: 1 });
       const page = pos.key === key ? pos.page : 1; /* أي تصفية جديدة تبدأ من الصفحة الأولى */
-      const run = useRef(0), anchor = useRef(null), lastKey = useRef(null);
+      const run = useRef(0), anchor = useRef(null), bar = useRef(null), lastKey = useRef(null);
       const load = async () => {
         const mine = ++run.current, offset = (page - 1) * SIZE, start = Math.max(0, offset - CTX);
         setSt((s) => ({ ...s, loading: true, error: "" })); /* الصفحة الحالية تبقى ظاهرة حتى تصل الجديدة فلا يقفز التصميم */
@@ -34,11 +34,14 @@
         return () => { run.current++; window.clearTimeout(t); };
       }, [key, page]);
       const pages = Math.max(1, Math.ceil(st.total / SIZE));
+      const hold = usePagerHold(anchor, bar, page, st.cards, key);
       const go = (n) => {
-        setPos({ key, page: Math.max(1, Math.min(pages, n)) });
-        if (anchor.current) anchor.current.scrollIntoView({ block: "start", behavior: "smooth" });
+        const to = Math.max(1, Math.min(pages, n));
+        if (to === page) return;
+        hold();
+        setPos({ key, page: to });
       };
-      const pg = { page, pages, total: st.total, from: (page - 1) * SIZE + 1, to: Math.min(st.total, page * SIZE), go };
+      const pg = { page, pages, total: st.total, from: (page - 1) * SIZE + 1, to: Math.min(st.total, page * SIZE), bar, go };
       return { ...st, pg, anchor, reload: load };
     }
 
@@ -114,7 +117,7 @@
         clearing && h(ClearDialog, { total: data.total, clearChanges, onClose: () => setClearing(false), onDone: () => { (setClearing(false), data.reload(), loadUsers()); } }),
         !data.missing && h("div", { className: "ch-filters" },
           h("div", { className: "seg", role: "group", "aria-label": "نوع التغيير" }, [["", "الكل"], ["add", "إضافة"], ["edit", "تعديل"], ["delete", "حذف"]].map(([k, l]) => h("button", { key: k, type: "button", "aria-pressed": action === k, className: "seg-btn" + (action === k ? " is-active" : ""), onClick: () => setAction(k) }, l))),
-          h("button", { type: "button", className: "dash-chip", "aria-expanded": more, onClick: () => setMore(!more) }, h(D, { name: "search", size: 14 }), more ? " إخفاء التصفية" : " بحث وتصفية"),
+          h("button", { type: "button", className: "dash-chip ch-toggle", "aria-expanded": more, onClick: () => setMore(!more) }, h(D, { name: "search", size: 14 }), more ? " إخفاء التصفية" : " بحث وتصفية"),
           more && h("div", { className: "ch-fields" },
             h(Select, { value: user, onChange: (e) => setUser(e.target.value), "aria-label": "المستخدم" }, h("option", { value: "" }, "كل المستخدمين"), users.map((u) => h("option", { key: u, value: u }, u))),
             h(Select, { value: section, onChange: (e) => setSection(e.target.value), "aria-label": "القسم" }, h("option", { value: "" }, "كل الأقسام"), Object.entries(C.SECTIONS).map(([k, s]) => h("option", { key: k, value: k }, s.label))),

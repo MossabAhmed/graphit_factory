@@ -83,7 +83,8 @@
         h(
           PageHead,
           { title: "العمال", sub: "أرصدة العمال (له / عليه) والحضور اليومي والكشوفات" },
-          sec === "list" && h(ImportButton, { kind: "workers", existing: workers, transact }),
+          /* يبقى مكان الزر محجوزًا في التبويبين الآخرين فلا تقفز التبويبات على الهاتف */
+          h("span", { className: sec === "list" ? "keep-place" : "keep-place is-held", "aria-hidden": sec !== "list" }, h(ImportButton, { kind: "workers", existing: workers, transact })),
           sec === "list" && h(PrimaryButton, { fab: true, onClick: () => setAdding(true) }, h(Icon, { name: "plus", size: 16 }), " إضافة عامل"),
         ),
         h(Tabs, {

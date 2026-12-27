@@ -83,7 +83,7 @@
       h("div", { className: "fk-tiles" + (compact ? " is-compact" : ""), role: "radiogroup", "aria-label": label, "data-n": options.length },
         options.map((o) =>
           h("button", { key: o.value, type: "button", role: "radio", "aria-checked": value === o.value, className: "fk-tile" + (o.tex ? " has-tex" : ""), style: o.tone ? { "--tone": o.tone } : undefined, onClick: () => onChange(o.value) },
-            o.tex ? h("i", { className: "fk-tex tex-" + o.tex, "aria-hidden": "true" }) : o.icon && h(D, { name: o.icon, size: compact ? 15 : 19 }),
+            o.tex ? h("i", { className: "fk-tex tex-" + o.tex, "aria-hidden": "true" }) : o.img ? h("img", { src: o.img, alt: "", className: "type-img", width: 28, height: 28 }) : o.icon && h(D, { name: o.icon, size: compact ? 15 : 19 }),
             h("span", null, o.label))));
 
     const Switch = ({ checked, onChange, title, sub, icon }) =>

@@ -4,6 +4,7 @@
   window.FactoryPages = window.FactoryPages || {};
   window.FactoryPages.companySettings = ({
     React,
+    TypeIconButton,
     FD,
     BrandLogo,
     FieldLabel,
@@ -64,10 +65,14 @@
     function TypesEditor({ types, onSave }) {
       const T = FD.types,
         [names, setNames] = useState({}),
+        [newIcons, setNewIcons] = useState({}),
         [add, busy] = useLock(async (kind) => {
-          const result = T.add(kind, types.record, names[kind] || "", types.rows[kind]);
+          const result = T.add(kind, types.record, names[kind] || "", types.rows[kind], newIcons[kind]);
           if (result.error) return toast(result.error);
-          if (await onSave(result.record)) setNames({ ...names, [kind]: "" });
+          if (await onSave(result.record)) {
+            setNames({ ...names, [kind]: "" });
+            setNewIcons({ ...newIcons, [kind]: "" });
+          }
         });
       return h(
         React.Fragment,
@@ -82,7 +87,13 @@
               return h(
                 "div",
                 { key: name, className: "type-row" },
-                h("span", null, name),
+                h(TypeIconButton, {
+                  value: T.icons(kind, types.record)[name],
+                  label: "أيقونة " + name,
+                  disabled: busy,
+                  onChange: (icon) => onSave(T.setIcon(kind, types.record, name, icon)),
+                }),
+                h("span", { className: "type-row-name" }, name),
                 used
                   ? h("small", null, "مستعمل في " + used + " سجل")
                   : h(
@@ -108,6 +119,11 @@
                   add(kind);
                 },
               },
+              h(TypeIconButton, {
+                value: newIcons[kind],
+                label: "أيقونة النوع الجديد",
+                onChange: (icon) => setNewIcons((current) => ({ ...current, [kind]: icon })),
+              }),
               h(TextInput, {
                 value: names[kind] || "",
                 maxLength: T.MAX_NAME,
@@ -123,7 +139,7 @@
             ),
           ),
         ),
-        h("div", { className: "fk-hint" }, "الأنواع الأصلية ثابتة. ما تضيفه يظهر في النماذج والتقارير فورًا."),
+        h("div", { className: "fk-hint" }, "الأنواع الأصلية ثابتة. ما تضيفه يظهر في النماذج والتقارير فورًا. اضغط المربع لرفع أيقونة من جهازك."),
       );
     }
 

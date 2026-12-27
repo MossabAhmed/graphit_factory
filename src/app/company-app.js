@@ -194,8 +194,9 @@
         typesOf = (kind) => ({
           types: FD.types.all(kind, typeRecord, data[kind]),
           typeRecord,
-          onAddType: async (name) => {
-            const result = FD.types.add(kind, typeRecord, name, data[kind]);
+          typeIcons: FD.types.icons(kind, typeRecord),
+          onAddType: async (name, icon) => {
+            const result = FD.types.add(kind, typeRecord, name, data[kind], icon);
             if (result.error) {
               toast(result.error);
               return false;

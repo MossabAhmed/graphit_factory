@@ -16,22 +16,31 @@
     submitOnEnter,
     toast,
   }) => {
-    const { useState, useRef } = React;
+    const { useState, useEffect, useRef } = React;
     const h = React.createElement;
     const { newId } = FD.records;
     const { today } = FD.dates;
     const { formatNumber } = FD.text;
     const { isPositive } = FD.money;
     const { MATERIALS } = FD.lists;
+    const { goodsKey, goodsTotals } = FD.projects;
 
     function GoodsTab({ project, update }) {
       const [direction, setDirection] = useState("إرسال"),
         [name, setName] = useState(""),
         [quantity, setQuantity] = useState(""),
         [unit, setUnit] = useState("كيس"),
+        [date, setDate] = useState(() => today()),
+        [done, setDone] = useState(false),
         [itemToDelete, setItemToDelete] = useState(null),
         box = useRef(null),
         goods = project.items || [],
+        totals = goodsTotals(goods),
+        /* الأحدث تاريخًا أولًا، وما في اليوم نفسه يبقى بترتيب تسجيله */
+        moves = goods.map((item, i) => ({ item, i })).sort((a, b) => String(b.item.date || "").localeCompare(String(a.item.date || "")) || a.i - b.i),
+        current = totals.find((row) => row.key === goodsKey(name, unit)),
+        before = current ? current.net : 0,
+        after = FD.money.round3(before + (direction === "مرتجع" ? -1 : 1) * FD.money.positiveAmount(quantity)),
         submit = () => {
           if (!name.trim()) {
             toast("أدخل اسم المادة.");
@@ -43,8 +52,12 @@
             focusIn(box, "[data-f=qty]", true);
             return;
           }
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+            toast("اختر تاريخ الحركة.");
+            return;
+          }
           const change = {
-            items: [{ id: newId(), date: today(), direction, name: name.trim(), quantity: Number(quantity), unit }, ...goods],
+            items: [{ id: newId(), date, direction, name: name.trim(), quantity: Number(quantity), unit }, ...goods],
           };
           if (project.status === "جديد") {
             change.status = "قيد التنفيذ";
@@ -52,6 +65,7 @@
           update(change, {});
           setName("");
           setQuantity("");
+          setDone(true);
           focusIn(box, "[data-f=name]");
         },
         removeItem = (id) => {
@@ -64,6 +78,11 @@
           إضافة: { icon: "plus", fg: "var(--warning)" },
         };
       formKit.useDraft(!!(name.trim() || quantity));
+      useEffect(() => {
+        if (!done) return undefined;
+        const timer = setTimeout(() => setDone(false), 1400);
+        return () => clearTimeout(timer);
+      }, [done]);
       return h(
         "div",
         { className: "flex flex-col gap-4" },
@@ -132,16 +151,69 @@
           h(
             "datalist",
             { id: "item-suggestions" },
-            MATERIALS.map((item) => h("option", { key: item, value: item })),
+            [...new Set([...totals.map((row) => row.name), ...MATERIALS])].map((item) => h("option", { key: item, value: item })),
           ),
-          h(PrimaryButton, { onClick: submit, enter: "item", full: true }, h(Icon, { name: "plus", size: 16 }), " تسجيل الحركة"),
+          h(formKit.When, { label: "التاريخ", value: date, onChange: setDate }),
+          /* سطر محجوز دائمًا: الرصيد قبل الحركة وبعدها */
+          h(
+            "div",
+            { className: "goods-now" + (after < 0 ? " is-over" : ""), "aria-live": "polite" },
+            !name.trim()
+              ? "العدّاد يُحسب لكل مادة بوحدتها"
+              : [
+                  "الموجود في المشروع ",
+                  h("b", { key: "b" }, formatNumber(before)),
+                  " " + unit,
+                  quantity !== "" && h("span", { key: "a" }, " ← يصبح ", h("b", null, formatNumber(after)), after < 0 ? "، المرتجع أكثر من المرسل" : ""),
+                ],
+          ),
+          h(
+            PrimaryButton,
+            { onClick: submit, enter: "item", full: true, done },
+            h(Icon, { name: done ? "check" : "plus", size: 16 }),
+            done ? " سُجّلت الحركة" : " تسجيل الحركة",
+          ),
         ),
+        totals.length > 0 &&
+          h(
+            "section",
+            { className: "goods-totals", "aria-label": "عدّاد البضاعة" },
+            h("h4", null, "الموجود في المشروع", h("small", null, "اضغط مادة لتسجيل حركة لها")),
+            h(
+              "div",
+              { className: "goods-grid" },
+              totals.map((row) =>
+                h(
+                  "button",
+                  {
+                    key: row.key,
+                    type: "button",
+                    className: "goods-card" + (current === row ? " is-picked" : "") + (row.net < 0 ? " is-over" : ""),
+                    onClick: () => {
+                      setName(row.name);
+                      setUnit(row.unit || "كيس");
+                    },
+                  },
+                  h("span", { className: "goods-name" }, row.name),
+                  h("strong", { key: row.net }, formatNumber(row.net), h("small", null, " ", row.unit)),
+                  h(
+                    "span",
+                    { className: "goods-parts" },
+                    [row.sent > 0 && "أُرسل " + formatNumber(row.sent), row.added > 0 && "أُضيف " + formatNumber(row.added), row.returned > 0 && "رُجع " + formatNumber(row.returned)]
+                      .filter(Boolean)
+                      .join(" · "),
+                  ),
+                ),
+              ),
+            ),
+          ),
         goods.length === 0
           ? h(EmptyState, { icon: "truck", title: "لا توجد حركات بضاعة مسجّلة" })
           : h(
               "div",
               { className: "flex flex-col divide-y", style: { borderColor: "var(--divider)" } },
-              goods.map((item) => {
+              h("h4", { className: "goods-log" }, "سجل الحركات"),
+              moves.map(({ item }) => {
                 const style = directions[item.direction] || directions.إرسال;
                 return h(
                   "div",

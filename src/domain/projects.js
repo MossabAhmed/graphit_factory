@@ -281,7 +281,30 @@
     return project.status === filter;
   };
 
+  /**
+   * عدّاد بضاعة المشروع: لكل مادة بوحدتها ما أُرسل وما أُضيف وما رُجع، والصافي = المرسل + المضاف − المرتجع.
+   * الحركات نفسها لا تُدمج ولا تتغير. الأسماء المتشابهة (الهمزة والتاء المربوطة) مادة واحدة، والوحدات المختلفة لا تُجمع معًا.
+   * الترتيب: الأحدث حركةً أولًا.
+   */
+  const goodsKey = (name, unit) => money.searchKey(name) + "|" + String(unit || "").trim();
+  const goodsTotals = (items = []) => {
+    const map = new Map();
+    (items || []).forEach((item) => {
+      if (!item) return;
+      const key = goodsKey(item.name, item.unit), qty = positiveAmount(item.quantity), date = String(item.date || "");
+      const row = map.get(key) || { key, name: item.name || "", unit: item.unit || "", sent: 0, added: 0, returned: 0, moves: 0, last: "" };
+      const side = item.direction === "مرتجع" ? "returned" : item.direction === "إضافة" ? "added" : "sent";
+      row[side] = round3(row[side] + qty);
+      row.moves++;
+      if (date > row.last) row.last = date;
+      map.set(key, row);
+    });
+    return [...map.values()].map((row) => ({ ...row, net: round3(row.sent + row.added - row.returned) })).sort((a, b) => b.last.localeCompare(a.last));
+  };
+
   return {
+    goodsKey,
+    goodsTotals,
     FILTER_ALL,
     FILTER_SETTLED,
     FILTER_OPEN,

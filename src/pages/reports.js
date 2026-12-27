@@ -289,24 +289,16 @@
           { key: "period", label: "فترة محددة", icon: "calendar" },
         ],
       });
-      if (mode === "period")
-        return h(
-          "div",
-          { className: "flex flex-col gap-5" },
-          h(PageHead, { title: "تقرير فترة", sub: "الواردات والمصاريف والفواتير المدفوعة بين أي تاريخين" }),
-          modeTabs,
-          h(Period.PeriodReport, { income: allIncome, expenses, invoices, suppliers, today: today() }),
-        );
-      return h(
-        "div",
-        { className: "flex flex-col gap-5" },
-        h(
+      /* رأس واحد لكل التبويبات: أدوات الشهر تبقى محجوزة المكان في «فترة محددة» فلا تقفز التبويبات */
+      const period = mode === "period";
+      const head = h(
           "div",
           { className: "rp-head" },
-          h("h1", null, "التقارير الشهرية"),
+          h("h1", null, period ? "تقرير فترة" : "التقارير الشهرية"),
+          period && h("p", { className: "rp-sub" }, "الواردات والمصاريف والفواتير المدفوعة بين أي تاريخين"),
           h(
             "div",
-            { className: "rp-tools" },
+            { className: "rp-tools" + (period ? " is-held" : ""), "aria-hidden": period },
             h("div", { className: "rp-month" },
               h("button", { type: "button", "aria-label": "الشهر السابق", onClick: () => setMonth(shiftMonth(month, -1)) }, h("svg", { width: 18, height: 18, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.2, strokeLinecap: "round" }, h("path", { d: "m9 6 6 6-6 6" }))),
               h(TextInput, { type: "month", value: month, "aria-label": "الشهر", onChange: (ev) => ev.target.value && setMonth(ev.target.value) }),
@@ -315,7 +307,19 @@
             h("button", { type: "button", className: "mr-print", onClick: () => printAnnualReport({ year: month.slice(0, 4), invoices, expenses, income: allIncome, suppliers }) }, h(Icon, { name: "printer", size: 16 }), "طباعة السنة"),
             h("button", { type: "button", className: "mr-print", onClick: exportExcel }, h(Icon, { name: "download", size: 16 }), "Excel"),
           ),
-        ),
+        );
+      if (period)
+        return h(
+          "div",
+          { className: "flex flex-col gap-5" },
+          head,
+          modeTabs,
+          h(Period.PeriodReport, { income: allIncome, expenses, invoices, suppliers, today: today() }),
+        );
+      return h(
+        "div",
+        { className: "flex flex-col gap-5" },
+        head,
         modeTabs,
         mode === "month" &&
           h(MonthReport.Summary, { r: report, chart: h(Period.MonthlyChart, { endMonth: month, income: allIncome, expenses, invoices, suppliers, onMonth: setMonth }) }),

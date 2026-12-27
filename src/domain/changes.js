@@ -115,6 +115,10 @@
     if (row.action === "edit") {
       lines = Object.keys(LISTS).filter((k) => k in before || k in after).flatMap((k) => diffList(row.collection, k, before[k], after[k]));
       lines = lines.concat(diffFields(before, after, LISTS));
+      ["expenseIcons", "invoiceIcons"].forEach((k) => {
+        const a = before[k] || {}, b = after[k] || {};
+        Object.keys({ ...a, ...b }).filter((name) => a[name] !== b[name]).forEach((name) => lines.push({ kind: "edit", text: (b[name] ? "أيقونة جديدة للنوع: " : "أُزيلت أيقونة النوع: ") + name }));
+      });
       if (after.logoChanged) lines.push({ kind: "edit", text: "تغيّر الشعار" });
     } else lines = summaryOf(row.collection, row.action === "add" ? after : before);
     return {

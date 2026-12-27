@@ -355,6 +355,62 @@ const TESTS = {
     await p.locator("main .mr-t-name", { hasText: "صيانة" }).waitFor();
     return [p];
   },
+  "بضاعة المشروع: التاريخ محفوظ، والعدّاد يجمع المرسل ويخصم المرتجع": async () => {
+    const cloud = new Cloud(seed()), p = await open(cloud); await openProject(p); await p.getByRole("tab", { name: "البضاعة" }).click();
+    const add = async (way, qty, day) => {
+      await p.getByRole("radio", { name: way }).click(); await field(p, "اسم المادة").fill("اسمنت"); await field(p, "الكمية").fill(qty);
+      if (day) await p.locator(".goods-now").locator("xpath=preceding-sibling::*[1]").getByRole("button", { name: day }).click();
+      await btn(p, "تسجيل الحركة").click(); await btn(p, "سُجّلت الحركة").waitFor(); await btn(p, "تسجيل الحركة").waitFor();
+    };
+    await add("إرسال", "10", "أمس"); await add("إضافة", "5", "اليوم"); await add("مرتجع", "3");
+    const items = await saved(() => { const x = cloud.get("projects", "p1").items; return x.length === 3 && x; }, "ثلاث حركات منفصلة");
+    assert.ok(items[2].date < items[1].date, "حركة أمس بتاريخ أمس");
+    assert.match(await p.locator(".goods-card").innerText(), /12\s+كيس/); assert.equal(await p.locator(".goods-card").count(), 1);
+    assert.equal(cloud.get("inventory", "n1").quantity, 20, "المخزون لا يتأثر"); assert.equal(cloud.get("projects", "p1").status, "قيد التنفيذ");
+    await field(p, "اسم المادة").fill("اسمنت"); await field(p, "الكمية").fill("20"); await p.getByRole("radio", { name: "مرتجع" }).click();
+    await p.getByText("المرتجع أكثر من المرسل").waitFor();
+    return [p];
+  },
+  "أيقونة نوع المصروف: تُرفع وتُصغَّر وتظهر في النموذج، وتتغير من بيانات الشركة": async () => {
+    const cloud = new Cloud(seed()), p = await open(cloud), file = path.join(root, "icons/icon-512.png");
+    await tab(p, "المصاريف والواردات"); await btn(p, "مصروف جديد").first().click(); await still(p);
+    const save = btn(p, "حفظ المصروف"), at = (await save.boundingBox()).y;
+    await p.getByRole("radio", { name: "نوع جديد" }).click(); await field(p, "اسم النوع الجديد").fill("صيانة");
+    assert.equal((await save.boundingBox()).y, at, "لوحة النوع الجديد لا تدفع النموذج");
+    await p.locator(".type-pop input[type=file]").setInputFiles(file); await p.locator(".type-pop img").waitFor();
+    await btn(p, "إضافة النوع").click(); await p.getByRole("radio", { name: "صيانة", checked: true }).locator("img").waitFor();
+    const first = cloud.get("meta", "custom-types").expenseIcons["صيانة"];
+    assert.ok(first.startsWith("data:image/") && first.length < 30000);
+    await p.keyboard.press("Escape"); await still(p);
+    const more = p.locator("aside .side-more"); if (await more.isVisible()) await more.click();
+    await p.locator("button:visible", { hasText: "بيانات الشركة" }).first().click(); await p.getByRole("tab", { name: "الأنواع" }).click();
+    await p.locator(".type-row input[type=file]").first().setInputFiles(path.join(root, "Earthlog.jpeg"));
+    await saved(() => cloud.get("meta", "custom-types").expenseIcons["صيانة"] !== first, "الأيقونة الجديدة");
+    return [p];
+  },
+  "ثبات الواجهة: الترقيم والتبويبات والتصفية لا تحرّك ما ضُغط عليه": async () => {
+    const data = seed(); data.expenses = Array.from({ length: 95 }, (_, i) => ({ id: "e" + i, type: "نفط", amount: 5, date: new Date().toISOString().slice(0, 8) + "01T09:00", description: "" }));
+    data.projects = Array.from({ length: 40 }, (_, i) => ({ ...data.projects[0], id: "p" + i, location: "موقع " + i, status: i ? "قيد التنفيذ" : "جديد", invoiceSerial: i + 1 }));
+    const pages = [];
+    for (const [width, height] of [[1366, 768], [390, 844]]) {
+      const p = await open(new Cloud(data), { width, height }), go = width > 479 ? tab : mnav, y = async (l) => Math.round((await l.boundingBox()).y); pages.push(p);
+      await go(p, "المصاريف والواردات");
+      for (const start of [0, 500, 99999]) {
+        await p.evaluate((t) => scrollTo(0, t), start); await still(p);
+        const next = btn(p, "الصفحة التالية"), before = await y(next);
+        while (await next.isEnabled()) { await next.click(); await p.waitForTimeout(80); assert.ok(Math.abs((await y(next)) - before) <= 1, "زر التالي تحرك عند عرض " + width); }
+        assert.ok((await p.locator("main .dash-list-row").first().boundingBox()).y < height, "أول سجل ظاهر");
+        await btn(p, "الصفحة السابقة").click(); await p.getByRole("tab", { name: "الواردات" }).click(); await p.getByRole("tab", { name: "المصاريف" }).click();
+      }
+      await go(p, "المشاريع"); await p.evaluate(() => scrollTo(0, 260)); await still(p);
+      const chip = p.locator("main .chip", { hasText: "جديد" }).first(), was = await y(chip); await chip.click(); await still(p);
+      assert.ok(Math.abs((await y(chip)) - was) <= 1, "التصفية تحركت عند عرض " + width);
+      await p.locator("main .project-card").first().click(); const card = p.locator(".modal-card"); await p.getByRole("tab", { name: "المكاييل" }).waitFor(); await still(p);
+      const box = JSON.stringify(await card.boundingBox());
+      for (const n of ["المكاييل", "البضاعة", "البيانات", "السجل", "الدفعات"]) { await p.getByRole("tab", { name: n }).click(); await p.waitForTimeout(60); assert.equal(JSON.stringify(await card.boundingBox()), box, "النافذة تغيّر حجمها في " + n); }
+    }
+    return pages;
+  },
   "مسح سجل التغييرات بتأكيد، ورسالة إن لم تُفعَّل الدالة": async () => {
     const cloud = new Cloud(seed());
     cloud.write({ user: "owner@test.ly", a: { p_upserts: [{ collection: "customers", id: "x", payload: { id: "x", name: "عميل", transactions: [] } }], p_deletes: [] } });

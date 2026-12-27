@@ -36,7 +36,7 @@
     const { supplierStatement } = FD.suppliers;
     const { withTransaction } = FD.records;
 
-    function InvoicesPage({ types, onAddType, typeRecord, invoices, projects, suppliers, transact, remove, openReq, onOpened }) {
+    function InvoicesPage({ types, typeIcons, onAddType, typeRecord, invoices, projects, suppliers, transact, remove, openReq, onOpened }) {
       const [creating, setCreating] = useState(false),
         [editing, setEditing] = useState(null),
         [type, setType] = useState("الكل"),
@@ -615,6 +615,7 @@
             },
             h(InvoiceForm, {
               types,
+              typeIcons,
               onAddType,
               projects,
               suppliers,
@@ -629,7 +630,7 @@
           h(
             Modal,
             { title: "تعديل الفاتورة", icon: "receipt", form: true, onClose: () => setEditing(null), wide: true },
-            h(InvoiceForm, { types, onAddType, initialInvoice: editing, projects, suppliers, onAdd: saveInvoice }),
+            h(InvoiceForm, { types, typeIcons, onAddType, initialInvoice: editing, projects, suppliers, onAdd: saveInvoice }),
           ),
       );
     }

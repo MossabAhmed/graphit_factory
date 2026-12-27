@@ -1,4 +1,4 @@
-/* العناصر المشتركة بين الأقسام: البطاقات والأزرار والحقول، والترقيم، والتنبيه، وقفل الحفظ. */
+/* العناصر المشتركة بين الأقسام: البطاقات والأزرار والحقول، والتنبيه، وقفل الحفظ. */
 (function () {
   "use strict";
   window.FactoryParts = window.FactoryParts || {};
@@ -106,104 +106,6 @@
         ),
         extra && h("div", { className: "stat-extra" }, extra),
         onClick && h("span", { className: "stat-go", "aria-hidden": "true" }, h(Icon, { name: "arrowRight", size: 14 })),
-      );
-    }
-
-    /* ترقيم الصفحات (pagination) موحّد لكل القوائم */
-    function usePaged(list, size, resetKey) {
-      const [requested, setP] = useState(1),
-        anchor = useRef(null);
-      useEffect(() => setP(1), [resetKey]);
-      const total = list.length,
-        pages = Math.max(1, Math.ceil(total / size)),
-        page = Math.min(requested, pages),
-        start = (page - 1) * size;
-      return {
-        items: list.slice(start, start + size),
-        page,
-        pages,
-        total,
-        from: total ? start + 1 : 0,
-        to: Math.min(total, start + size),
-        anchor,
-        go: (next) => {
-          setP(Math.max(1, Math.min(pages, next)));
-          try {
-            const element = anchor.current;
-            const top = element ? element.getBoundingClientRect().top + window.scrollY - 16 : 0;
-            window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
-          } catch {}
-        },
-      };
-    }
-
-    function pageList(page, pages) {
-      if (pages <= 7) return Array.from({ length: pages }, (_, i) => i + 1);
-      const out = [1];
-      const start = Math.max(2, page - 1),
-        end = Math.min(pages - 1, page + 1);
-      if (start > 2) out.push("…");
-      for (let i = start; i <= end; i++) out.push(i);
-      if (end < pages - 1) out.push("…");
-      out.push(pages);
-      return out;
-    }
-
-    function Pager({ pg: pager, unit }) {
-      if (!pager || pager.pages <= 1) return null;
-      const { page, pages, total, from, to, go } = pager;
-      return h(
-        "nav",
-        { className: "pager", "aria-label": "التنقل بين الصفحات" },
-        h("span", { className: "pager-info" }, "عرض ", h("b", null, from, "–", to), " من ", h("b", null, total), unit ? " " + unit : ""),
-        h(
-          "div",
-          { className: "pager-ctrl" },
-          h(
-            "button",
-            {
-              type: "button",
-              className: "pager-btn pager-step",
-              disabled: page <= 1,
-              onClick: () => go(page - 1),
-              "aria-label": "الصفحة السابقة",
-            },
-            h(Icon, { name: "arrowRight", size: 16 }),
-            h("span", { className: "pager-step-label" }, "السابق"),
-          ),
-          h(
-            "div",
-            { className: "pager-nums" },
-            pageList(page, pages).map((item, i) =>
-              item === "…"
-                ? h("span", { key: "g" + i, className: "pager-gap" }, "…")
-                : h(
-                    "button",
-                    {
-                      key: item,
-                      type: "button",
-                      className: "pager-btn pager-num" + (item === page ? " is-active" : ""),
-                      onClick: () => go(item),
-                      "aria-current": item === page ? "page" : undefined,
-                    },
-                    item,
-                  ),
-            ),
-          ),
-          h("span", { className: "pager-compact" }, "صفحة ", page, " من ", pages),
-          h(
-            "button",
-            {
-              type: "button",
-              className: "pager-btn pager-step",
-              disabled: page >= pages,
-              onClick: () => go(page + 1),
-              "aria-label": "الصفحة التالية",
-            },
-            h("span", { className: "pager-step-label" }, "التالي"),
-            h(Icon, { name: "arrowRight", size: 16, style: { transform: "scaleX(-1)" } }),
-          ),
-        ),
       );
     }
 
@@ -407,7 +309,7 @@
       const list = useRef(null),
         index = tabs.findIndex((item) => item.key === value),
         last = useRef(index);
-      /* قبل الرسم: جهة دخول المحتوى الجديد، وفي النوافذ الطويلة يبدأ التبويب من أوله لا من موضع تمرير السابق */
+      /* قبل الرسم: المحتوى الجديد يظهر بشفافية في مكانه بلا انزلاق، وفي النوافذ الطويلة يبدأ التبويب من أوله لا من موضع تمرير السابق */
       useLayoutEffect(() => {
         const el = list.current,
           from = last.current;
@@ -418,7 +320,6 @@
           body = el.closest(".modal-body"),
           content = bar.nextElementSibling;
         if (host) {
-          host.style.setProperty("--tab-dx", index > from ? "-14px" : "14px");
           host.style.setProperty("--tab-o", "0");
         }
         if (body && content) {
@@ -559,7 +460,7 @@
     function ConfirmInline({ onConfirm, onCancel, label }) {
       return h(
         "div",
-        { className: "flex items-center gap-1.5" },
+        { className: "confirm-inline flex items-center gap-1.5" },
         h("span", { className: "text-xs", style: { color: "var(--text-muted)" } }, label || "حذف؟"),
         h(
           "button",
@@ -653,8 +554,6 @@
       StatusPill,
       SettleMark,
       StatCard,
-      usePaged,
-      Pager,
       MonthNav,
       PageHead,
       EmptyState,

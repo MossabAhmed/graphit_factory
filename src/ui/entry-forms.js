@@ -3,27 +3,43 @@
 (function () {
   "use strict";
   window.FactoryUI = window.FactoryUI || {};
-  window.FactoryUI.entryForms = ({ React, D, N, FD, Modal, kit, useLock, lists, words, newId, today, now, toLocal, nameTaken, recalcLine }) => {
-    const { useState, useMemo } = React, h = React.createElement, M = FD.money, P = FD.projects;
+  window.FactoryUI.entryForms = ({ React, D, N, FD, Modal, kit, useLock, lists, words, newId, today, now, toLocal, nameTaken, recalcLine, TypeIconButton }) => {
+    const { useState, useMemo, useRef } = React, h = React.createElement, M = FD.money, P = FD.projects;
     const { useDraft, useErrors, Field, Input, Area, Amount, Tiles, Switch, When, Combo, CustomerField, Section, Sheet } = kit;
     const opts = (names, map) => names.map((n) => ({ value: n, label: n, ...(map[n] || {}) }));
     const PRODUCT = opts(lists.products, { تكس: { tex: "rough" }, سيليكات: { tex: "fine" }, كلاهما: { tex: "both" } });
     const EXPENSE_ICONS = { نفط: { icon: "fuel" }, حوالات: { icon: "send" }, رواتب: { icon: "users" }, إيجار: { icon: "home" }, "أجرة سيارة": { icon: "truck" }, أخرى: { icon: "more" } };
     const INVOICE_ICONS = { "مواد خام": { icon: "package" }, "مواد بناء": { icon: "bricks" }, كهرباء: { icon: "bolt" }, أخرى: { icon: "more" } };
     const UNITS = ["كيس", "لتر", "م", "قطعة"];
-    /** اختيار النوع، وآخر خانة تضيف نوعًا جديدًا يبقى للمرات القادمة ويظهر في التقارير. onAdd(name) ← الاسم المعتمد أو false. */
-    function TypeTiles({ types, icons, value, onChange, onAdd, label }) {
-      const [name, setName] = useState(null), [add, busy] = useLock(async () => {
-        const ok = await onAdd(name);
-        if (ok) { onChange(ok); setName(null); }
+    /** اختيار النوع، وآخر خانة تضيف نوعًا جديدًا يبقى للمرات القادمة ويظهر في التقارير. onAdd(name, icon) ← الاسم المعتمد أو false.
+        custom: أيقونات رفعها المستخدم. لوحة الإضافة تطفو فوق ما تحتها (أو فوق الأنواع إن ضاق المكان) فلا يتحرك النموذج. */
+    function TypeTiles({ types, icons, custom = {}, value, onChange, onAdd, label }) {
+      const [name, setName] = useState(null), [icon, setIcon] = useState(""), [up, setUp] = useState(false), root = useRef(null);
+      const close = () => { (setName(null), setIcon("")); };
+      const [add, busy] = useLock(async () => {
+        const ok = await onAdd(name, icon);
+        if (ok) { onChange(ok); close(); }
       });
-      const options = opts(types.includes(value) ? types : [...types, value], Object.fromEntries(types.map((t) => [t, icons[t] || { icon: "circleDot" }])));
-      return h("div", { className: "flex flex-col gap-2" },
-        h(Tiles, { options: onAdd ? [...options, { value: "+", label: "نوع جديد", icon: "plus" }] : options, value, label, onChange: (v) => (v === "+" ? setName("") : onChange(v)) }),
-        name !== null && h("div", { className: "type-add", onKeyDown: (e) => { if (e.key === "Enter") { e.preventDefault(); if (name.trim()) add(); } } },
-          h(Input, { value: name, autoFocus: true, maxLength: FD.types.MAX_NAME, placeholder: "اسم النوع، مثال: صيانة", "aria-label": "اسم النوع الجديد", onChange: (e) => setName(e.target.value) }),
-          h("button", { type: "button", className: "fk-btn is-main", disabled: busy || !name.trim(), onClick: add }, "إضافة النوع"),
-          h("button", { type: "button", className: "fk-btn", onClick: () => setName(null) }, "إلغاء")));
+      const start = () => {
+        const form = root.current.closest(".fk-form"), foot = form && form.querySelector(".fk-foot");
+        setUp(!!foot && foot.getBoundingClientRect().top - root.current.getBoundingClientRect().bottom < 150);
+        setName("");
+      };
+      const look = (t) => (custom[t] ? { img: custom[t] } : icons[t] || { icon: "circleDot" });
+      const options = opts(types.includes(value) ? types : [...types, value], Object.fromEntries(types.map((t) => [t, look(t)])));
+      return h("div", { className: "type-pick", ref: root },
+        h(Tiles, { options: onAdd ? [...options, { value: "+", label: "نوع جديد", icon: "plus" }] : options, value, label, onChange: (v) => (v === "+" ? (name === null ? start() : close()) : onChange(v)) }),
+        name !== null && h("div", { className: "type-pop" + (up ? " is-up" : ""), role: "group", "aria-label": "إضافة نوع جديد", onKeyDown: (e) => {
+          if (e.key === "Enter" && e.target.tagName === "INPUT") { e.preventDefault(); if (name.trim()) add(); }
+          if (e.key === "Escape") { e.stopPropagation(); e.nativeEvent.stopPropagation(); close(); }
+        } },
+          h("div", { className: "type-pop-row" },
+            h(TypeIconButton, { value: icon, onChange: setIcon, label: icon ? "تغيير الأيقونة" : "رفع أيقونة" }),
+            h(Input, { value: name, autoFocus: true, maxLength: FD.types.MAX_NAME, placeholder: "اسم النوع، مثال: صيانة", "aria-label": "اسم النوع الجديد", onChange: (e) => setName(e.target.value) })),
+          h("div", { className: "type-pop-row" },
+            h("small", null, icon ? h("button", { type: "button", className: "fk-link", onClick: () => setIcon("") }, "إزالة الأيقونة") : "الأيقونة اختيارية: أي صورة من جهازك"),
+            h("button", { type: "button", className: "fk-btn", onClick: close }, "إلغاء"),
+            h("button", { type: "button", className: "fk-btn is-main", disabled: busy || !name.trim(), onClick: add }, "إضافة النوع"))));
     }
 
     const line = (label, value) => h("div", { className: "fk-slip-line" }, h("span", null, label), h("b", null, value));
@@ -89,7 +105,7 @@
 
     const blankLine = () => ({ name: "", quantity: "", unit: "قطعة", unitPrice: "", total: "" });
     const str = (v) => (v == null ? "" : String(v));
-    function InvoiceForm({ types, onAddType, onAdd, projects, suppliers, initialInvoice: r = null }) {
+    function InvoiceForm({ types, typeIcons, onAddType, onAdd, projects, suppliers, initialInvoice: r = null }) {
       const gross0 = r ? Number(r.grossAmount != null ? r.grossAmount : Number(r.amount || 0) + Number(r.discountAmount || 0)) : 0;
       const [type, setType] = useState((r && r.type) || types[0]), [no, setNo] = useState((r && r.invoiceNumber) || ""), [date, setDate] = useState((r && r.date) || today());
       const [supplierId, setSupplierId] = useState((r && r.supplierId) || ""), [supplierName, setSupplierName] = useState((r && r.supplierName) || "");
@@ -139,7 +155,7 @@
             ? h(Tiles, { compact: true, label: "حالة الدفع", value: debt ? "debt" : "paid", onChange: (v) => setDebt(v === "debt"), options: [{ value: "paid", label: "مدفوعة نقدًا", icon: "check", tone: "var(--st-complete)" }, { value: "debt", label: "آجلة، دين علينا", icon: "alert", tone: "var(--st-bad)" }] })
             : h("div", { className: "fk-hint" }, "الفاتورة الآجلة تحتاج مورّدًا مسجّلًا حتى تدخل في حسابه.")),
 h(Section, { title: "نوع الفاتورة" },
-          h(TypeTiles, { types, icons: INVOICE_ICONS, onAdd: onAddType, value: type, onChange: setType, label: "نوع الفاتورة" }),
+          h(TypeTiles, { types, icons: INVOICE_ICONS, custom: typeIcons, onAdd: onAddType, value: type, onChange: setType, label: "نوع الفاتورة" }),
           type === "مواد بناء" && h(Field, { label: "تحميل التكلفة على مشروع", optional: true },
             h(Combo, {
               items: projects, value: projectId, onSelect: setProjectId, icon: "factory", label: "المشروع", placeholder: "اكتب اسم الزبون أو الموقع",
@@ -171,7 +187,7 @@ h(Section, { title: "نوع الفاتورة" },
       });
     }
 
-    function ExpenseForm({ types, onAddType, onAdd, initialExpense: a = null }) {
+    function ExpenseForm({ types, typeIcons, onAddType, onAdd, initialExpense: a = null }) {
       const [type, setType] = useState((a && a.type) || types[0]), [amount, setAmount] = useState(a && a.amount ? String(a.amount) : ""), [date, setDate] = useState(toLocal(a && a.date)), [desc, setDesc] = useState((a && a.description) || "");
       const { box, err, fail, clear } = useErrors();
       useDraft(amount !== (a && a.amount ? String(a.amount) : "") || desc !== ((a && a.description) || "") || (!!a && (type !== a.type || date !== toLocal(a.date))));
@@ -182,7 +198,7 @@ h(Section, { title: "نوع الفاتورة" },
       };
       return h(Sheet, { boxRef: box, enter: "expense", button: a ? "حفظ تعديل المصروف" : "حفظ المصروف", onSubmit: submit },
         h(Field, { name: "amount", error: err.amount }, h(Amount, { big: true, autoFocus: !a, label: "مبلغ المصروف", value: amount, onChange: (v) => { (setAmount(v), clear("amount")); } })),
-        h(Field, { label: "نوع المصروف" }, h(TypeTiles, { types, icons: EXPENSE_ICONS, onAdd: onAddType, value: type, onChange: setType, label: "نوع المصروف" })),
+        h(Field, { label: "نوع المصروف" }, h(TypeTiles, { types, icons: EXPENSE_ICONS, custom: typeIcons, onAdd: onAddType, value: type, onChange: setType, label: "نوع المصروف" })),
         h(When, { time: true, label: "التاريخ والساعة", name: "date", error: err.date, value: date, onChange: (v) => { (setDate(v), clear("date")); } }),
         h(Field, { label: "وصف", optional: true }, h(Input, { value: desc, "aria-label": "وصف المصروف", placeholder: "مثال: وقود المولّد", onChange: (e) => setDesc(e.target.value) })));
     }

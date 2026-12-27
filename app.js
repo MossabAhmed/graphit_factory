@@ -43,7 +43,7 @@
   const use = (...makers) => makers.forEach((make) => Object.assign(app, make(app)));
 
   /* 1) الأساس: الأيقونات والهوية والعناصر المشتركة والنافذة */
-  use(Parts.icons, Parts.brand, Parts.shared, Parts.status, Parts.listKit);
+  use(Parts.icons, Parts.brand, Parts.shared, Parts.pager, Parts.typeIcon, Parts.status, Parts.listKit);
   app.feedback = UI.feedback({ React, D: app.Icon, store: app.SAVE });
   use(Parts.modal);
 
@@ -84,6 +84,7 @@
     ...base,
     kit,
     recalcLine,
+    TypeIconButton: app.TypeIconButton,
     lists: { products: PRODUCT_TYPES, materials: MATERIALS },
   });
   Object.assign(app, forms, {
@@ -102,7 +103,7 @@
     AttentionPanel: UI.attentionPanel(base),
     Period: UI.periodReport({ ...base, Stat: app.StatCard, Bars: app.TypeBars, monthLabel }),
     ImportDialog: UI.importDialog({ ...base, loadXlsx: app.loadXlsx }),
-    Changes: UI.changes({ ...base, PageHead: app.PageHead, Pager: app.Pager, Tiles: kit.Tiles }),
+    Changes: UI.changes({ ...base, PageHead: app.PageHead, Pager: app.Pager, usePagerHold: app.usePagerHold, Tiles: kit.Tiles }),
     SideNav: UI.sideNav(base),
   });
   app.MonthReport = UI.monthReport({ ...base, monthLabel, Chart: app.Period.MonthlyChart });

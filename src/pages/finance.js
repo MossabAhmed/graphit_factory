@@ -30,6 +30,7 @@
 
     function FinancePage({
       types,
+      typeIcons,
       onAddType,
       typeRecord,
       expenses,
@@ -374,6 +375,7 @@
             { title: "مصروف جديد", icon: "trendDown", tone: "var(--st-bad)", form: true, onClose: () => setCreating(false) },
             h(ExpenseForm, {
               types,
+              typeIcons,
               onAddType,
               onAdd: (expense) => {
                 upsert("expenses", expense);
@@ -394,6 +396,7 @@
             { title: "تعديل المصروف", icon: "trendDown", tone: "var(--st-bad)", form: true, onClose: () => setEditingExpense(null) },
             h(ExpenseForm, {
               types,
+              typeIcons,
               onAddType,
               initialExpense: editingExpense,
               onAdd: (expense) => {
