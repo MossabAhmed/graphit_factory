@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   window.FactoryUI = window.FactoryUI || {};
-  window.FactoryUI.periodReport = ({ React, D, E, N, FD, Stat, Bars, Empty, monthLabel }) => {
+  window.FactoryUI.periodReport = ({ React, D, E, N, FD, Stat, Bars, Empty, monthLabel, printPeriodReport, Modal }) => {
     const { useState, useMemo } = React, h = React.createElement, P = FD.period;
 
     /** value = { key, from, to } */
@@ -18,20 +18,68 @@
       );
     }
 
-    function PeriodReport({ income, expenses, invoices, suppliers, today }) {
+    function PeriodReport({ income, expenses, invoices, suppliers, projects, rawIncome, workers, attendance, today, onManager }) {
       const [value, setValue] = useState(() => ({ key: "30d", ...P.rangeOf("30d", today) }));
       const range = P.rangeOf("custom", today, value);
       const s = useMemo(() => P.summary({ range, income, expenses, invoices, suppliers }), [range.from, range.to, income, expenses, invoices, suppliers]);
+      const { debts, staff } = useMemo(() => P.dues({ range, projects, income: rawIncome, workers, attendance }), [range.from, range.to, projects, rawIncome, workers, attendance]);
+      const print = (detailed) => printPeriodReport({ range, income, expenses, invoices, suppliers, projects, rawIncome, workers, attendance, detailed });
+      const balance = (v) => (v > 0 ? "له " + N(v) : v < 0 ? "عليه " + N(-v) : "—");
+      /* أول عمود نص (الاسم وتحته توضيح)، والباقي أرقام. foot: خلايا سطر الإجمالي */
+      const list = (title, note, heads, rows, foot, empty, icon) => h("div", { className: "ui-card rounded-2xl border p-4 period-card" },
+        h("h3", null, title), note && h("p", { className: "period-how" }, note),
+        rows.length ? h("div", { className: "statement-box" }, h("table", null,
+          h("thead", null, h("tr", null, heads.map((t) => h("th", { key: t }, t)))),
+          h("tbody", null,
+            rows.map((r) => h("tr", { key: r.key }, h("td", { className: "is-text" }, r.name, r.sub && h("small", null, r.sub)), r.cells.map((c, i) => h("td", { key: i }, c)))),
+            h("tr", { className: "is-sum" }, h("td", { className: "is-text" }, "الإجمالي"), foot.map((c, i) => h("td", { key: i }, c))))))
+          : h(Empty, { icon, title: empty }));
       const card = (title, rows, icon) => h("div", { className: "ui-card rounded-2xl border p-4 period-card" }, h("h3", null, title), rows.length ? h(Bars, { rows }) : h(Empty, { icon, title: "لا شيء في هذه الفترة" }));
       return h("div", { className: "flex flex-col gap-4" },
         h(PeriodPicker, { value, onChange: setValue, today }),
-        h("p", { className: "period-note" }, "من ", FD.dates.dayMonthYear(range.from), " إلى ", FD.dates.dayMonthYear(range.to), " · ", P.daysBetween(range.from, range.to) + 1, " يومًا"),
+        h("div", { className: "period-bar" },
+          h("p", { className: "period-note" }, "من ", FD.dates.dayMonthYear(range.from), " إلى ", FD.dates.dayMonthYear(range.to), " · ", P.daysBetween(range.from, range.to) + 1, " يومًا"),
+          h("div", { className: "period-prints" },
+            h("button", { type: "button", className: "mr-print is-main", onClick: () => print(true) }, h(D, { name: "printer", size: 16 }), "طباعة كشف الفترة"),
+            h("button", { type: "button", className: "mr-print", onClick: () => print(false) }, h(D, { name: "printer", size: 16 }), "الملخص فقط"),
+            h("button", { type: "button", className: "mr-print", onClick: () => onManager(range) }, h(D, { name: "printer", size: 16 }), "تقرير المدير"))),
         h("div", { className: "stat-grid cols-4" },
           h(Stat, { icon: "trendUp", label: "الواردات", value: N(s.income), sub: s.counts.income + " دفعة", accent: "var(--success)" }),
           h(Stat, { icon: "trendDown", label: "المصاريف", value: N(s.expenses), sub: s.counts.expenses + " مصروف", accent: "var(--danger)" }),
           h(Stat, { icon: "receipt", label: "فواتير مدفوعة", value: N(s.paidInvoices), sub: "نقدية + سداد الموردين", accent: "var(--warning)" }),
           h(Stat, { icon: "wallet", label: "الصافي", value: N(s.net), sub: s.net >= 0 ? "فائض" : "عجز", accent: s.net >= 0 ? "var(--success)" : "var(--danger)" })),
-        h("div", { className: "grid lg:grid-cols-2 gap-4" }, card("المصاريف حسب النوع", s.expensesByType, "wallet"), card("الفواتير حسب النوع", s.invoicesByType, "receipt")));
+        h("div", { className: "grid lg:grid-cols-2 gap-4" }, card("المصاريف حسب النوع", s.expensesByType, "wallet"), card("الفواتير حسب النوع", s.invoicesByType, "receipt")),
+        list("ديون المشاريع المكتملة في الفترة" + (debts.rows.length ? ": " + N(debts.debt) : ""),
+          "التكلفة − المتغاضى − كل ما وصل من المشروع حتى اليوم. لا يدخل في الصافي.",
+          ["المشروع", "التكلفة", "المتغاضى", "الواصل", "الدين"],
+          debts.rows.map((r) => ({ key: r.id, name: r.name, sub: [r.location, "اكتمل " + FD.dates.dayMonthYear(r.date)].filter(Boolean).join(" · "), cells: [N(r.cost), N(r.waived), N(r.paid), h("b", null, N(r.debt))] })),
+          [N(debts.cost), N(debts.waived), N(debts.paid), N(debts.debt)], "لم يكتمل مشروع في هذه الفترة", "factory"),
+        list("العمال في الفترة",
+          staff.rows.length ? "في نهاية الفترة: لهم " + N(staff.owedToWorkers) + "، وعليهم " + N(staff.owedByWorkers) : "",
+          ["العامل", "السابق", "أُضيف", "صُرف", "النهائي"],
+          staff.rows.map((r) => ({ key: r.id, name: r.name, sub: "حاضر " + r.present + " · نصف يوم " + r.half, cells: [balance(r.previous), N(r.added), N(r.paid), h("b", null, balance(r.final))] })),
+          ["", N(staff.added), N(staff.paid), ""], "لا يوجد عمال", "users"));
+    }
+
+    /** اختيار مدة تقرير المدير. range: يفتح على «فترة» بتاريخيها. مكان الحقول ثابت فلا يتغير حجم النافذة. */
+    function ManagerDialog({ today, month, range, onClose, onPrint }) {
+      const [kind, setKind] = useState(range ? "custom" : "month"),
+        [ym, setYm] = useState(month),
+        [year, setYear] = useState(+month.slice(0, 4)),
+        [span, setSpan] = useState(() => range || { from: today.slice(0, 8) + "01", to: today }),
+        [appendix, setAppendix] = useState(false);
+      const date = (key, label) => h("label", null, label, h(E, { type: "date", value: span[key], onChange: (e) => e.target.value && setSpan({ ...span, [key]: e.target.value }) }));
+      const step = (n, label, disabled) => h("button", { type: "button", className: "mr-print", disabled, onClick: () => setYear(year + n) }, label);
+      return h(Modal, { title: "تقرير المدير", onClose },
+        h("div", { className: "mgr" },
+          h("div", { className: "seg", role: "group", "aria-label": "مدة التقرير" },
+            [["month", "شهر"], ["year", "سنة"], ["custom", "فترة"]].map(([key, label]) => h("button", { key, type: "button", "aria-pressed": kind === key, className: "seg-btn" + (kind === key ? " is-active" : ""), onClick: () => setKind(key) }, label))),
+          h("div", { className: "mgr-when" },
+            kind === "month" ? h(E, { type: "month", value: ym, "aria-label": "شهر التقرير", onChange: (e) => e.target.value && setYm(e.target.value) })
+              : kind === "year" ? h("div", { className: "mgr-year" }, step(-1, "السابقة"), h("b", null, year), step(1, "التالية", year >= +today.slice(0, 4)))
+                : h("div", { className: "mgr-span" }, date("from", "من"), date("to", "إلى"))),
+          h("label", { className: "mgr-check" }, h("input", { type: "checkbox", checked: appendix, onChange: (e) => setAppendix(e.target.checked) }), "أضف الملحق: العمال وكل الحركات"),
+          h("button", { type: "button", className: "mr-print is-go", onClick: () => onPrint({ kind, value: kind === "month" ? ym : kind === "year" ? String(year) : span, appendix }) }, h(D, { name: "printer", size: 16 }), "عرض التقرير")));
     }
 
     const niceMax = (v) => {
@@ -71,6 +119,6 @@
                   cur.month !== endMonth && h("button", { type: "button", className: "mc-toggle", onClick: () => onMonth(cur.month) }, openLabel))));
     }
 
-    return { PeriodPicker, PeriodReport, MonthlyChart };
+    return { PeriodPicker, PeriodReport, ManagerDialog, MonthlyChart };
   };
 })();

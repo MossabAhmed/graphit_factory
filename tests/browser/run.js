@@ -64,6 +64,53 @@ async function mnav(p, name) {
 async function openProject(p, place = "جنزور") { await tab(p, "المشاريع"); await p.locator("main button", { hasText: place }).first().click(); await p.getByRole("tab", { name: "المكاييل" }).waitFor(); }
 
 const TESTS = {
+  "تقرير المدير: شهر وسنة وفترة، ونافذته لا يتغير حجمها": async () => {
+    const pages = [];
+    for (const size of [{ width: 1366, height: 800 }, { width: 390, height: 844 }]) {
+      const p = await open(new Cloud(seed()), size); pages.push(p);
+      await (size.width < 480 ? mnav(p, "التقارير الشهرية") : tab(p, "التقارير الشهرية"));
+      await p.evaluate(() => { window.__printed = []; window.addEventListener("factory:print-preview", (e) => window.__printed.push(e.detail.html)); });
+      for (const kind of ["شهر", "سنة", "فترة"]) {
+        await btn(p, "تقرير المدير").first().click(); await still(p);
+        const card = p.locator(".modal-card").first(), box = JSON.stringify(await card.boundingBox());
+        for (const k of ["سنة", "فترة", "شهر", kind]) { await card.getByRole("button", { name: k, exact: true }).click(); await p.waitForTimeout(80); assert.equal(JSON.stringify(await card.boundingBox()), box, "النافذة تغيّرت عند " + k); }
+        await btn(p, "عرض التقرير").click(); await still(p); await p.keyboard.press("Escape"); await still(p);
+      }
+      const html = await p.evaluate(() => window.__printed);
+      assert.ok(html.length === 3 && html.every((h) => h.includes("تقرير المدير")) && html[1].includes("سنة "));
+    }
+    return pages;
+  },
+  "إغلاق النافذة لا يترك فراغًا أسفل الصفحة، ولا ينتقل فراغ إلى قسم آخر": async () => {
+    const data = seed(); for (let i = 0; i < 30; i++) data.expenses.push({ id: "e" + i, date: "2026-12-10", type: "نفط", amount: 5 });
+    const pages = [];
+    for (const size of [{ width: 1366, height: 700 }, { width: 390, height: 844 }]) {
+      const p = await open(new Cloud(data), size), go = (n) => (size.width < 480 ? mnav(p, n) : tab(p, n));
+      const gap = () => p.evaluate(() => [document.querySelector("main.app-main").style.marginBottom, Math.round(scrollY)].join("|"));
+      for (const [section, opener] of [["المشاريع", "main .project-card"], ["العمال", "main button:has-text('حسن')"], ["الحسابات والديون", "main button:has-text('أحمد')"]]) {
+        await go(section); await still(p);
+        await p.locator(opener).first().click(); await still(p);
+        await p.locator(".modal-close").last().click(); await p.locator(".modal-card").waitFor({ state: "detached" }); await still(p);
+        assert.equal(await gap(), "|0", section + " على عرض " + size.width);
+      }
+      pages.push(p);
+    }
+    return pages;
+  },
+  "كشف فترة محددة يُطبع مفصلًا أو ملخصًا": async () => {
+    const data = seed(); data.expenses.push({ id: "e", date: new Date().toISOString().slice(0, 10), type: "نفط", amount: 5, description: "بيان-للفحص" });
+    Object.assign(data.projects[0], { status: "مكتمل", completedAt: new Date().toISOString().slice(0, 10), measurements: [{ id: "m", totalAmount: 1000, entries: [] }], payments: [{ id: "y", date: "2026-01-01", amount: 400 }] });
+    const p = await open(new Cloud(data));
+    await tab(p, "التقارير الشهرية"); await p.getByRole("tab", { name: "فترة محددة" }).click();
+    await p.evaluate(() => { window.__printed = []; window.addEventListener("factory:print-preview", (e) => window.__printed.push(e.detail.html)); });
+    await btn(p, "طباعة كشف الفترة").click(); await still(p); await p.keyboard.press("Escape"); await still(p);
+    await btn(p, "الملخص فقط").click(); await still(p);
+    const [full, brief] = await p.evaluate(() => window.__printed);
+    assert.ok([full, brief].every((h) => h.includes("ديون المشاريع المكتملة") && h.includes("العمال في الفترة") && h.includes("<b>600</b>")), "الدين والعمال في الورقتين");
+    await p.getByRole("heading", { name: "ديون المشاريع المكتملة في الفترة: 600" }).waitFor();
+    assert.ok(full.includes("كشف فترة محددة") && full.includes("بيان-للفحص") && !brief.includes("بيان-للفحص"));
+    return [p];
+  },
   "كل الأقسام تفتح بلا أخطاء، على الحاسوب والهاتف": async () => {
     const names = ["المشاريع", "الفواتير", "المصاريف والواردات", "الحسابات والديون", "العمال", "المخزون", "التقارير الشهرية", "سجلي الشخصي", "سجل التغييرات", "لوحة التحكم"];
     const p = await open(new Cloud(seed()));

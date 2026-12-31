@@ -1,7 +1,8 @@
 /* ثبات الواجهة: الزر أو التبويب الذي ضُغط يبقى تحت الإصبع في مكانه نفسه مهما تغيّر المحتوى فوقه أو تحته.
    يعمل على كل الموقع من مكان واحد، فلا يحتاج أي قسم أو زر جديد إلى شيء خاص به:
    - قبل الضغطة يُحفظ موضع العنصر، وبعد تغيّر المحتوى وقبل الرسم يُعدَّل التمرير بمقدار الفرق.
-   - إن قصر المحتوى فلم يعد التمرير كافيًا، تُضاف مساحة مؤقتة في الأسفل، وتختفي وحدها مع التمرير لأعلى.
+   - إن قصر المحتوى فلم يعد التمرير كافيًا، تُضاف مساحة مؤقتة في الأسفل، وتختفي وحدها مع التمرير لأعلى،
+     وعند الانتقال إلى قسم آخر. والضغط داخل نافذة لا يحرّك الصفحة التي خلفها.
    الترقيم مستثنى: له طريقته في src/ui/pager.js. ارتفاع النوافذ الثابت في آخر styles.css. */
 (function () {
   "use strict";
@@ -45,8 +46,16 @@
   let watch = null;
   const stop = () => (watch = null);
 
+  /** قسم آخر: الفراغ الذي تُرك للقسم السابق لا ينتقل معه. يستدعيه التطبيق عند تغيير القسم. */
+  window.FactoryUI.releaseSteady = () => {
+    watch = null;
+    setPad(page(), 0);
+  };
+
   const settle = (w) => {
     if (watch !== w) return;
+    /* النافذة تُغلق: أزرارها تتحرك مع حركة الخروج، وليس هناك ما يُثبَّت */
+    if (w.el.closest(".modal-overlay.is-leaving")) return stop();
     const focus = document.activeElement;
     const typing = focus !== w.focus && focus && /^(INPUT|TEXTAREA|SELECT)$/.test(focus.tagName);
     /* انتقل المؤشر إلى حقل (خطأ يحتاج إكمالًا)، أو فُتحت نافذة، أو اختفى العنصر: لا شيء يُثبَّت */
@@ -76,7 +85,10 @@
         requestAnimationFrame(() => requestAnimationFrame(() => trim(page())));
         return;
       }
-      const w = (watch = { el, box: scrollerOf(el), top: el.getBoundingClientRect().top, focus: document.activeElement, windows: document.querySelectorAll(".modal-card").length });
+      const box = scrollerOf(el);
+      /* رأس النافذة (ومنه زر الإغلاق) لا يمرّ مع أي محتوى: لا تُحرَّك الصفحة التي خلف النافذة من أجله */
+      if (box === page() && el.closest(".modal-card")) return stop();
+      const w = (watch = { el, box, top: el.getBoundingClientRect().top, focus: document.activeElement, windows: document.querySelectorAll(".modal-card").length });
       let frames = 0;
       const step = () => {
         settle(w);

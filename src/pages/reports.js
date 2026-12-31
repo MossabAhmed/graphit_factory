@@ -17,6 +17,7 @@
     downloadBlob,
     loadXlsx,
     printAnnualReport,
+    printManagerReport,
     printMonthlyReport,
     printSpendReport,
     toast,
@@ -43,7 +44,8 @@
       downloadsNs,
       typeRecord,
     }) {
-      const [mode, setMode] = useState("month"),
+      const [manager, setManager] = useState(null),
+        [mode, setMode] = useState("month"),
         inMonth = (list, dateField) => list.filter((item) => monthKey(item[dateField || "date"]) === month),
         allIncome = countedIncome(projects, income),
         monthIncome = inMonth(allIncome),
@@ -291,6 +293,11 @@
       });
       /* رأس واحد لكل التبويبات: أدوات الشهر تبقى محجوزة المكان في «فترة محددة» فلا تقفز التبويبات */
       const period = mode === "period";
+      const managerDialog = manager &&
+        h(Period.ManagerDialog, {
+          today: today(), month, range: manager.range, onClose: () => setManager(null),
+          onPrint: (choice) => { setManager(null); printManagerReport({ ...choice, projects, invoices, expenses, income, customers, suppliers, workers, attendance }); },
+        });
       const head = h(
           "div",
           { className: "rp-head" },
@@ -303,6 +310,7 @@
               h("button", { type: "button", "aria-label": "الشهر السابق", onClick: () => setMonth(shiftMonth(month, -1)) }, h("svg", { width: 18, height: 18, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.2, strokeLinecap: "round" }, h("path", { d: "m9 6 6 6-6 6" }))),
               h(TextInput, { type: "month", value: month, "aria-label": "الشهر", onChange: (ev) => ev.target.value && setMonth(ev.target.value) }),
               h("button", { type: "button", "aria-label": "الشهر التالي", disabled: month >= monthKey(today()), onClick: () => setMonth(shiftMonth(month, 1)) }, h("svg", { width: 18, height: 18, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.2, strokeLinecap: "round" }, h("path", { d: "m15 6-6 6 6 6" })))),
+            h("button", { type: "button", className: "mr-print", onClick: () => setManager({}) }, h(Icon, { name: "printer", size: 16 }), "تقرير المدير"),
             h("button", { type: "button", className: "mr-print is-main", onClick: () => printMonthlyReport({ month, projects, invoices, expenses, income, customers, suppliers }) }, h(Icon, { name: "printer", size: 16 }), "طباعة الشهر"),
             h("button", { type: "button", className: "mr-print", onClick: () => printAnnualReport({ year: month.slice(0, 4), invoices, expenses, income: allIncome, suppliers }) }, h(Icon, { name: "printer", size: 16 }), "طباعة السنة"),
             h("button", { type: "button", className: "mr-print", onClick: exportExcel }, h(Icon, { name: "download", size: 16 }), "Excel"),
@@ -314,13 +322,15 @@
           { className: "flex flex-col gap-5" },
           head,
           modeTabs,
-          h(Period.PeriodReport, { income: allIncome, expenses, invoices, suppliers, today: today() }),
+          h(Period.PeriodReport, { income: allIncome, expenses, invoices, suppliers, projects, rawIncome: income, workers, attendance, today: today(), onManager: (range) => setManager({ range }) }),
+          managerDialog,
         );
       return h(
         "div",
         { className: "flex flex-col gap-5" },
         head,
         modeTabs,
+        managerDialog,
         mode === "month" &&
           h(MonthReport.Summary, { r: report, chart: h(Period.MonthlyChart, { endMonth: month, income: allIncome, expenses, invoices, suppliers, onMonth: setMonth }) }),
         mode === "debts" &&

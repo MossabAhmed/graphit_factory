@@ -76,5 +76,5 @@
       <div class="note">المستحقات محسوبة حتى تاريخ الطباعة، وليست خاصة بهذا الشهر وحده.</div>`,
     });
   }
-  return { createMonthlyReportHtml, groupByType };
+  return { createMonthlyReportHtml, groupByType, compare };
 });

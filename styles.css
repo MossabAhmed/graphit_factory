@@ -2609,3 +2609,23 @@ main button:active:not(:disabled), .modal-card button:active:not(:disabled), .ap
 .fk-next { min-width: 172px; justify-content: center; } @media (max-width: 479px) { .fk-next { min-width: 0; flex: 1 1 0; } }
 @media (min-width: 860px) { .rp-month .dt-box { width: 172px; } }
 @media (min-width: 1100px) { .rp-head:has(.is-held) .rp-sub { inset-inline-start: 140px; top: 11px; } }
+/* تقرير الفترة: التاريخ وزرا الطباعة في سطر واحد، وعلى الهاتف تحت بعضهما. */
+.period-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+.period-prints { display: flex; flex-wrap: wrap; gap: 8px; }
+.period-prints .mr-print { align-self: auto; justify-content: center; background: var(--card-bg); color: var(--text-body); }
+.period-prints .mr-print.is-main { color: #fff; background: var(--accent); border-color: var(--accent); }
+@media (max-width: 639px) { .period-prints { width: 100%; } .period-prints .mr-print { flex: 1 1 auto; padding: 0 10px; } }
+.period-how { font-size: 12.5px; color: var(--text-muted); margin: 0 0 10px; }
+@media (max-width: 639px) { .period-card .statement-box td, .period-card .statement-box th { padding-inline: 4px; font-size: 11.5px; } .period-card .statement-box td.is-text { min-width: 84px; } }
+/* نافذة تقرير المدير: ارتفاع الحقول ثابت فلا تتغير النافذة عند تبديل المدة. */
+.mgr { display: flex; flex-direction: column; gap: 14px; }
+.mgr-when { height: 176px; display: flex; flex-direction: column; justify-content: center; }
+.mgr-year { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 22px; color: var(--text-strong); }
+.mgr-year button:disabled { opacity: .4; cursor: default; }
+.mgr-span { display: flex; flex-direction: column; gap: 10px; }
+.mgr-span label { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; line-height: 44px; color: var(--text-muted); }
+.mgr-span label > :last-child { flex: 1; min-width: 0; line-height: 1.5; }
+.mgr-check { display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--text-body); }
+.mgr .mr-print.is-go { align-self: stretch; justify-content: center; color: #fff; background: var(--accent); border-color: var(--accent); }
+/* أربعة أزرار في صف واحد على الهاتف: بلا أيقونات حتى يبقى كل اسم في سطر. */
+@media (max-width: 639px) { .rp-tools .mr-print { flex: 1 0 auto; white-space: nowrap; padding: 0 6px; font-size: 12px; } .rp-tools .mr-print svg { display: none; } }

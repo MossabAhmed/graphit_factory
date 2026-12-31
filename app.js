@@ -101,7 +101,7 @@
     }),
     QuickSearch: UI.quickSearch(base),
     AttentionPanel: UI.attentionPanel(base),
-    Period: UI.periodReport({ ...base, Stat: app.StatCard, Bars: app.TypeBars, monthLabel }),
+    Period: UI.periodReport({ ...base, Stat: app.StatCard, Bars: app.TypeBars, monthLabel, printPeriodReport: app.printPeriodReport }),
     ImportDialog: UI.importDialog({ ...base, loadXlsx: app.loadXlsx }),
     Changes: UI.changes({ ...base, PageHead: app.PageHead, Pager: app.Pager, usePagerHold: app.usePagerHold, Tiles: kit.Tiles }),
     SideNav: UI.sideNav(base),

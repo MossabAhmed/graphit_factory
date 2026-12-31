@@ -183,6 +183,10 @@
         ev.returnValue = "";
       });
       useBackNavigation({ section, setSection, moreOpen, setMoreOpen });
+      useEffect(() => {
+        const release = window.FactoryUI && window.FactoryUI.releaseSteady;
+        if (release) release();
+      }, [section]);
       const [shortcutsOpen, setShortcutsOpen] = useState(false);
       useShortcuts({ onHelp: () => setShortcutsOpen(true) });
 

@@ -164,6 +164,58 @@
       openPrint(html, "تقرير المصاريف والفواتير");
     }
 
-    return { printSpendReport, openPrint, openPrintNow, reportTemplates, printProjectInvoice, printMonthlyReport, printAnnualReport };
+    function printPeriodReport({ range, income = [], expenses = [], invoices = [], suppliers = [], projects = [], rawIncome = [], workers = [], attendance = [], detailed = true }) {
+      const templates = reportTemplates(), period = FD.period;
+      openPrint(
+        templates.createPeriodReportHtml &&
+          templates.createPeriodReportHtml({
+            statement: period.statement({ range, income, expenses, invoices, suppliers }),
+            dues: period.dues({ range, projects, income: rawIncome, workers, attendance }),
+            range,
+            days: period.daysBetween(range.from, range.to) + 1,
+            detailed,
+            companyName: brandStore.current.name,
+            companyDesc: brandStore.current.desc,
+            logoUrl: logoUrl(),
+            generatedAt: formatDateTime(now()),
+          }),
+        "كشف الفترة",
+      );
+    }
+
+    function printManagerReport({ kind, value, appendix, projects = [], invoices = [], expenses = [], income = [], customers = [], suppliers = [], workers = [], attendance = [] }) {
+      const templates = reportTemplates(), period = FD.period,
+        { range, previous, partial } = period.managerRange(kind, value, today()),
+        data = { income: countedIncome(projects, income), expenses, invoices, suppliers },
+        ranked = (list) => list.filter((item) => item.total > 0).sort((left, right) => right.total - left.total),
+        /* جدول الأشهر للسنة، حتى الشهر الحالي فقط */
+        months = kind === "year"
+          ? period.monthlySeries({ endMonth: range.to.slice(0, 7), ...data }).filter((m) => m.month <= today().slice(0, 7)).map((m) => ({ ...m, label: monthLabel(m.month) }))
+          : null;
+      openPrint(
+        templates.createManagerReportHtml &&
+          templates.createManagerReportHtml({
+            kind,
+            label: kind === "month" ? monthLabel(String(value)) : kind === "year" ? "سنة " + value : "من " + FD.dates.dayMonthYear(range.from) + " إلى " + FD.dates.dayMonthYear(range.to),
+            statement: period.statement({ range, ...data }),
+            previous: period.summary({ range: previous, ...data }),
+            partial,
+            dues: period.dues({ range, projects, income, workers, attendance }),
+            started: projects.filter((p) => period.inRange(p.dateCreated, range)).length,
+            customers: ranked(customers.map((c) => ({ name: c.name, total: customerOutstanding(c, projects, income).total }))),
+            suppliers: ranked(suppliers.map((s) => ({ name: s.name, total: supplierStatement(s, invoices).owed }))),
+            workers: FD.workers.workersTotals(workers),
+            months,
+            appendix,
+            companyName: brandStore.current.name,
+            companyDesc: brandStore.current.desc,
+            logoUrl: logoUrl(),
+            generatedAt: formatDateTime(now()),
+          }),
+        "تقرير المدير",
+      );
+    }
+
+    return { printManagerReport, printPeriodReport, printSpendReport, openPrint, openPrintNow, reportTemplates, printProjectInvoice, printMonthlyReport, printAnnualReport };
   };
 })();
